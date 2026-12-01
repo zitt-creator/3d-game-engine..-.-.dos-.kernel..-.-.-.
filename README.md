@@ -11,6 +11,8 @@ s u s e  start..  . ./.
 ##
 #####
 #
+http://ledene.net  ----  (test area)).
+#
 ::
 <img width="2816" height="1536" alt="1000069688" src="https://github.com/user-attachments/assets/42948544-bd7d-46f3-ade7-b13b63f80e1f" />
 #
