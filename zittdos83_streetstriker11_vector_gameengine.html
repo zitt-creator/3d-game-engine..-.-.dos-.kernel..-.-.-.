@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Z.ITT-DOS v8.3 // STREET--STRIKER // vector game-engine v.1.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #04070e;
+    --panel-glass: rgba(7, 12, 24, 0.88);
+    --cyan: #00f3ff;
+    --cyan-glow: rgba(0, 243, 255, 0.35);
+    --amber: #ffaa00;
+    --amber-glow: rgba(255, 170, 0, 0.35);
+    --crimson: #ff2a55;
+    --emerald: #00ff99;
+    --violet: #b84dff;
+    --text-main: #eef5ff;
+    --text-dim: #7b8da8;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: 'Chakra Petch', sans-serif;
+  }
+
+  #webgl-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1;
+    display: block;
+  }
+
+  #crt-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at center, transparent 56%, rgba(2, 4, 10, 0.72) 100%),
+      repeating-linear-gradient(0deg, rgba(0, 243, 255, 0.03) 0px, rgba(0, 243, 255, 0.03) 1px, transparent 1px, transparent 3px);
+  }
+
+  #hud-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(8px, var(--safe-top)) max(12px, var(--safe-right)) max(10px, var(--safe-bottom)) max(12px, var(--safe-left));
+  }
+
+  .interactive {
+    pointer-events: auto;
+  }
+
+  .top-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(5px, 0.8dvh, 8px);
+    width: 100%;
+    max-width: 1760px;
+    margin: 0 auto;
+  }
+
+  .kernel-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--panel-glass);
+    border: 1px solid rgba(0, 243, 255, 0.34);
+    border-radius: 10px;
+    padding: clamp(5px, 0.6dvh, 7px) clamp(8px, 1.2vw, 14px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  .kernel-id {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(10px, 1.05vw, 12.5px);
+    font-weight: 800;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  .chip-tag {
+    background: rgba(0, 255, 153, 0.14);
+    border: 1px solid var(--emerald);
+    color: var(--emerald);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: clamp(8px, 0.85vw, 10px);
+  }
+
+  .chip-crimson {
+    background: rgba(255, 42, 85, 0.16);
+    border: 1px solid var(--crimson);
+    color: #ff809b;
+  }
+
+  .fft-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    max-width: 240px;
+    min-width: 72px;
+  }
+
+  #fft-canvas {
+    width: 100%;
+    height: clamp(18px, 2.3dvh, 25px);
+    background: rgba(0, 0, 0, 0.56);
+    border-radius: 5px;
+    border: 1px solid rgba(0, 243, 255, 0.25);
+  }
+
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: clamp(4px, 0.5vw, 6px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .sys-btn {
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid rgba(0, 243, 255, 0.38);
+    color: var(--text-main);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(8.5px, 0.92vw, 11px);
+    font-weight: 700;
+    padding: clamp(4px, 0.55dvh, 6px) clamp(6px, 0.8vw, 10px);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .sys-btn:hover, .sys-btn:active {
+    background: rgba(0, 243, 255, 0.22);
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan-glow);
+  }
+
+  .sys-btn.active {
+    background: rgba(255, 170, 0, 0.24);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .sys-btn.fight-on {
+    background: rgba(255, 42, 85, 0.28);
+    border-color: var(--crimson);
+    color: #ff809b;
+    box-shadow: 0 0 12px rgba(255, 42, 85, 0.45);
+  }
+
+  .combat-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: clamp(8px, 1.4vw, 16px);
+  }
+
+  .fighter-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--panel-glass);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: clamp(5px, 0.75dvh, 9px) clamp(8px, 1.1vw, 14px);
+    backdrop-filter: blur(8px);
+  }
+
+  .fighter-card.p2 {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .fighter-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: clamp(11px, 1.3vw, 15px);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .fighter-card.p2 .fighter-title-row {
+    flex-direction: row-reverse;
+  }
+
+  .hp-bar-outer {
+    width: 100%;
+    height: clamp(10px, 1.45dvh, 15px);
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .hp-bar-inner {
+    height: 100%;
+    width: 100%;
+    border-radius: 7px;
+    transition: width 0.11s ease-out;
+  }
+
+  .hp-bar-inner.p1 {
+    background: linear-gradient(90deg, var(--crimson), var(--cyan));
+    box-shadow: 0 0 12px var(--cyan);
+  }
+
+  .hp-bar-inner.p2 {
+    background: linear-gradient(270deg, #1d4ed8, var(--amber));
+    box-shadow: 0 0 12px var(--amber);
+    float: right;
+  }
+
+  .meter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .fighter-card.p2 .meter-row {
+    flex-direction: row-reverse;
+  }
+
+  .sub-track {
+    flex: 1;
+    height: clamp(5px, 0.65dvh, 7px);
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .sub-fill.stamina {
+    height: 100%;
+    width: 100%;
+    background: var(--emerald);
+    transition: width 0.08s linear;
+  }
+
+  .sub-fill.kirlian {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--amber), var(--violet));
+    transition: width 0.12s ease;
+  }
+
+  .round-pips {
+    display: flex;
+    gap: 4px;
+  }
+
+  .pip {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid var(--amber);
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .pip.lit {
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  .bolt-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(9px, 0.95vw, 11px);
+    color: var(--cyan);
+  }
+
+  .clock-module {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-glass);
+    border: 1.5px solid var(--amber);
+    border-radius: 12px;
+    padding: clamp(4px, 0.65dvh, 8px) clamp(10px, 1.4vw, 18px);
+    box-shadow: 0 0 22px rgba(255, 170, 0, 0.25);
+    min-width: clamp(72px, 8.5vw, 108px);
+  }
+
+  .clock-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(8px, 0.85vw, 10px);
+    color: var(--amber);
+    letter-spacing: 0.08em;
+  }
+
+  #clock-digits {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(20px, 2.7vw, 32px);
+    font-weight: 800;
+    line-height: 1.05;
+    color: #ffffff;
+    text-shadow: 0 0 12px var(--amber);
+  }
+
+  .stage-overlay {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  #announcer-text {
+    font-size: clamp(24px, 5vw, 60px);
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 24px var(--cyan), 0 4px 0 #000;
+    opacity: 0;
+    transform: scale(0.86);
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  #announcer-text.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .combo-pill {
+    position: absolute;
+    top: 10%;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: clamp(13px, 1.9vw, 22px);
+    padding: 4px 12px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    opacity: 0;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  #p1-combo-pill { left: 2%; }
+  #p2-combo-pill { right: 2%; border-color: var(--amber); color: var(--amber); }
+  .combo-pill.show { opacity: 1; transform: translateY(-4px); }
+
+  .bottom-controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1760px;
+    margin: 0 auto;
+    gap: 12px;
+    padding-bottom: clamp(2px, 0.5dvh, 6px);
+  }
+
+  .stick-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #touch-stick-base {
+    position: relative;
+    width: clamp(114px, 16vmin, 154px);
+    height: clamp(114px, 16vmin, 154px);
+    border-radius: 50%;
+    background: radial-gradient(circle at center, rgba(0, 243, 255, 0.14) 0%, rgba(6, 12, 24, 0.86) 72%);
+    border: 2px solid rgba(0, 243, 255, 0.52);
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.22), inset 0 0 18px rgba(0, 0, 0, 0.8);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #touch-stick-base::before {
+    content: '';
+    position: absolute;
+    inset: 20%;
+    border-radius: 50%;
+    border: 1px dashed rgba(0, 243, 255, 0.28);
+    pointer-events: none;
+  }
+
+  #touch-stick-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: clamp(46px, 6.4vmin, 62px);
+    height: clamp(46px, 6.4vmin, 62px);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #77ffff, #0088cc 65%, #002b44 100%);
+    border: 2px solid #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 16px rgba(0, 243, 255, 0.7);
+    pointer-events: none;
+  }
+
+  .vec-readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(9px, 0.95vw, 11px);
+    color: var(--cyan);
+    background: rgba(5, 10, 18, 0.82);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 243, 255, 0.28);
+  }
+
+  .deck-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: clamp(5px, 0.8dvh, 9px);
+  }
+
+  .mobility-bar {
+    display: flex;
+    gap: clamp(6px, 0.9vw, 10px);
+  }
+
+  .mob-key {
+    background: rgba(10, 18, 34, 0.9);
+    border: 1.5px solid rgba(0, 255, 153, 0.5);
+    color: var(--emerald);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(9.5px, 1.1vw, 12.5px);
+    font-weight: 800;
+    padding: clamp(6px, 1dvh, 10px) clamp(10px, 1.4vw, 16px);
+    border-radius: 9px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    transition: transform 0.07s ease, background 0.1s ease;
+  }
+
+  .mob-key:active, .mob-key.active {
+    transform: scale(0.93);
+    background: rgba(0, 255, 153, 0.28);
+  }
+
+  .combat-matrix-8 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(clamp(56px, 8.2vw, 88px), 1fr));
+    gap: clamp(5px, 0.75vw, 8px);
+  }
+
+  .pad-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(7px, 1.05dvh, 11px) 4px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(18, 28, 48, 0.94), rgba(7, 11, 22, 0.96));
+    border: 1.5px solid rgba(0, 243, 255, 0.44);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+    transition: transform 0.07s ease, border-color 0.1s ease, background 0.1s ease;
+  }
+
+  .pad-btn:active, .pad-btn.active {
+    transform: scale(0.92);
+    border-color: #fff;
+    background: rgba(0, 243, 255, 0.34);
+  }
+
+  .pad-btn.heavy { border-color: rgba(255, 170, 0, 0.6); }
+  .pad-btn.heavy:active, .pad-btn.heavy.active { background: rgba(255, 170, 0, 0.35); }
+
+  .pad-btn.vortex { border-color: rgba(184, 77, 255, 0.7); }
+  .pad-btn.vortex:active, .pad-btn.vortex.active { background: rgba(184, 77, 255, 0.38); }
+
+  .pad-btn.shield { border-color: rgba(255, 42, 85, 0.65); }
+  .pad-btn.shield:active, .pad-btn.shield.active { background: rgba(255, 42, 85, 0.36); }
+
+  .pad-label {
+    font-size: clamp(9px, 1.02vw, 11.5px);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+  }
+
+  .pad-bind {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(8px, 0.82vw, 9.5px);
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .modal-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(2, 5, 12, 0.84);
+    backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-veil.open {
+    display: flex;
+  }
+
+  .modal-panel {
+    width: 100%;
+    max-width: 840px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background: rgba(8, 14, 28, 0.97);
+    border: 1.5px solid var(--cyan);
+    border-radius: 16px;
+    padding: clamp(14px, 2.2vw, 24px);
+    box-shadow: 0 0 44px rgba(0, 243, 255, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(0, 243, 255, 0.24);
+    padding-bottom: 8px;
+  }
+
+  .modal-heading {
+    font-size: clamp(14px, 2vw, 20px);
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 0.05em;
+  }
+
+  .diag-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 9px;
+  }
+
+  .diag-cell {
+    background: rgba(3, 7, 15, 0.88);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  .diag-key {
+    color: var(--amber);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+    letter-spacing: 0.07em;
+  }
+
+  .diag-val {
+    color: #fff;
+    font-weight: 700;
+    word-break: break-word;
+  }
+
+  .synth-unit.fight-unit {
+    background: rgba(4, 9, 19, 0.94);
+    border: 1px solid rgba(255, 42, 85, 0.5);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .synth-unit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text-dim);
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--crimson);
+    cursor: pointer;
+  }
+
+  .atlas-preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(0, 243, 255, 0.18);
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+
+  .atlas-thumbs {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .atlas-thumbs canvas {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    border: 1px solid var(--cyan);
+  }
+
+  .setting-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 9px 12px;
+    border-radius: 10px;
+  }
+
+  @media (max-width: 740px) {
+    .fft-strip, .hide-sm { display: none; }
+    .combat-matrix-8 {
+      grid-template-columns: repeat(4, minmax(52px, 1fr));
+      gap: 4px;
+    }
+    .pad-btn { padding: 7px 2px; }
+    .pad-bind { display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 3D WebGL Colosseum Viewport -->
+  <canvas id="webgl-canvas"></canvas>
+  <div id="crt-mask"></div>
+
+  <!-- Heads-Up Display Overlay -->
+  <div id="hud-shell">
+    <div class="top-cluster">
+      <div class="kernel-banner interactive">
+        <div class="kernel-id">
+          <span>STREET--STRIKER</span>
+          <span class="chip-tag">ARCADE</span>
+          <span class="chip-tag hide-sm">game-engine</span>
+          <span class="chip-tag chip-crimson hide-sm">SFX</span>
+        </div>
+
+        <div class="fft-strip" title="Master Combat SFX DSP Bus FFT (HPF 24Hz / Presence EQ / -1.2 dBTP Limiter)">
+          <canvas id="fft-canvas" width="240" height="32"></canvas>
+        </div>
+
+        <div class="nav-controls">
+          <button class="sys-btn fight-on" id="btn-fight-sfx" title="Toggle Real-Time Physical Combat Foley & Fight SFX (Zero Music)">FIGHT SFX: ON</button>
+          <button class="sys-btn active" id="btn-invariant" title="Cycle Physics & Resonance Invariant">π/2 = 1.5708</button>
+          <button class="sys-btn" id="btn-cam">CAM: BROADCAST</button>
+          <button class="sys-btn" id="btn-ai">AI: HUNTER</button>
+          <button class="sys-btn" id="btn-sys-modal">SYS / DSP</button>
+        </div>
+      </div>
+
+      <div class="combat-header">
+        <div class="fighter-card p1">
+          <div class="fighter-title-row">
+            <span style="color: var(--cyan);">P1 // STRIKER-01</span>
+            <div class="round-pips" id="p1-pips">
+              <span class="pip"></span><span class="pip"></span>
+            </div>
+          </div>
+          <div class="hp-bar-outer"><div class="hp-bar-inner p1" id="p1-hp"></div></div>
+          <div class="meter-row">
+            <div class="sub-track"><div class="sub-fill stamina" id="p1-stam"></div></div>
+            <div class="sub-track"><div class="sub-fill kirlian" id="p1-super"></div></div>
+            <span class="bolt-counter" id="p1-bolts">.45: 6/6</span>
+          </div>
+        </div>
+
+        <div class="clock-module">
+          <span class="clock-sub" id="round-tag">ROUND 1</span>
+          <div id="clock-digits">99</div>
+          <span class="clock-sub" id="invariant-tag"TIME</span>
+        </div>
+
+        <div class="fighter-card p2">
+          <div class="fighter-title-row">
+            <span style="color: var(--amber);">P2 // VECTOR-BOT</span>
+            <div class="round-pips" id="p2-pips">
+              <span class="pip"></span><span class="pip"></span>
+            </div>
+          </div>
+          <div class="hp-bar-outer"><div class="hp-bar-inner p2" id="p2-hp"></div></div>
+          <div class="meter-row">
+            <span class="bolt-counter" id="p2-bolts">.45: 6/6</span>
+            <div class="sub-track"><div class="sub-fill kirlian" id="p2-super"></div></div>
+            <div class="sub-track"><div class="sub-fill stamina" id="p2-stam"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-overlay">
+      <div id="p1-combo-pill" class="combo-pill">2 HIT COMBO!</div>
+      <div id="p2-combo-pill" class="combo-pill">2 HIT COMBO!</div>
+      <div id="announcer-text">// FIGHT!</div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="stick-cluster interactive">
+        <div id="touch-stick-base" aria-label="360 Degree Vector Movement Stick">
+          <div id="touch-stick-knob"></div>
+        </div>
+        <div class="vec-readout" id="stick-vec-hud">VEC: +0.00, +0.00</div>
+      </div>
+
+      <div class="deck-right interactive">
+        <div class="mobility-bar">
+          <button class="mob-key" data-cmd="JUMP">JUMP [SPC]</button>
+          <button class="mob-key" data-cmd="DASH">DASH [SHF]</button>
+          <button class="mob-key" data-cmd="DUCK">DUCK [C]</button>
+        </div>
+
+        <div class="combat-matrix-8">
+          <button class="pad-btn" data-cmd="HIGH_STRIKE">
+            <span class="pad-label">HIGH STRIKE</span>
+            <span class="pad-bind">[J]</span>
+          </button>
+          <button class="pad-btn" data-cmd="MID_SPIN">
+            <span class="pad-label">MID SPIN</span>
+            <span class="pad-bind">[K]</span>
+          </button>
+          <button class="pad-btn" data-cmd="LOW_SWEEP">
+            <span class="pad-label">LOW SWEEP</span>
+            <span class="pad-bind">[L]</span>
+          </button>
+          <button class="pad-btn heavy" data-cmd="BOLT_45">
+            <span class="pad-label">.45 BOLT</span>
+            <span class="pad-bind">[;]</span>
+          </button>
+
+          <button class="pad-btn heavy" data-cmd="LAUNCHER">
+            <span class="pad-label">LAUNCHER</span>
+            <span class="pad-bind">[U]</span>
+          </button>
+          <button class="pad-btn heavy" data-cmd="BLADE_SLASH">
+            <span class="pad-label">BLADE SLASH</span>
+            <span class="pad-bind">[I]</span>
+          </button>
+          <button class="pad-btn vortex" data-cmd="KIRLIAN_VORTEX">
+            <span class="pad-label">π/2 VORTEX</span>
+            <span class="pad-bind">[O]</span>
+          </button>
+          <button class="pad-btn shield" data-cmd="GUARD">
+            <span class="pad-label">GUARD</span>
+            <span class="pad-bind">[E]</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System Diagnostics & Combat SFX DSP Modal -->
+  <div class="modal-veil" id="sys-modal">
+    <div class="modal-panel">
+      <div class="modal-top">
+        <span class="modal-heading">street--striker</span>
+        <button class="sys-btn" id="btn-close-modal">CLOSE [ESC]</button>
+      </div>
+
+      <div class="synth-unit fight-unit">
+        <div class="synth-unit-head">
+          <div>
+            <strong style="font-size: 13px; color: #ff6b86;">FIGHT SFX DSP ENGINE</strong>
+            <div style="font-size: 10.5px; color: var(--text-dim);">Event-Driven Kinetic Impacts • Plasma Blade Whoosh • .45 Discharge • Shield Deflect • π/2 Vortex</div>
+          </div>
+          <button class="sys-btn fight-on" id="modal-fight-sfx-btn">FIGHT SFX: ON</button>
+        </div>
+        <div class="slider-row">
+          <span>COMBAT SFX GAIN</span>
+          <input type="range" id="fight-vol-slider" min="0" max="100" value="85">
+          <span id="fight-vol-label">85%</span>
+        </div>
+        <div class="slider-row">
+          <span>AUDIO ARCHITECTURE</span>
+          <span style="color: var(--emerald);">5+1</span>
+        </div>
+      </div>
+
+      <div class="diag-grid">
+        <div class="diag-cell">
+          <div class="diag-key">POST-PROCESS SFX MASTER BUS</div>
+          <div class="diag-val">HPF 24Hz (2-Pole) → Q-EQ (260Hz/3.2kHz) → LPF 18.5kHz → Limiter (-1.2 dBTP)</div>
+        </div>
+        <div class="diag-cell">
+          <div class="diag-key">ANALOGUE VECTOR</div>
+          <div class="diag-val" id="diag-stick">X: +0.000 | Y: +0.000 | MAG: 0.00</div>
+        </div>
+        <div class="diag-cell">
+          <div class="diag-key">GAMEPAD / HID DIAGNOSTICS</div>
+          <div class="diag-val" id="diag-gamepad">SCANNING HID CONTROLLERS...</div>
+        </div>
+        <div class="diag-cell">
+          <div class="diag-key">CAMERA ORBIT &amp; INVARIANT</div>
+          <div class="diag-val" id="diag-cam">YAW: 0.0° | PITCH: 15.0° | ZOOM: 11.5m</div>
+        </div>
+      </div>
+
+      <div class="atlas-preview-row">
+        <div>
+          <strong style="font-size: 12px; color: var(--cyan);">PROCEDURAL 2D VECTOR TEXTURE ATLAS (ZERO EXTERNAL ASSETS)</strong>
+          <div style="font-size: 10.5px; color: var(--text-dim);">Concentric Arena Grid • Titanium Armor • Gardiner R4 Monolith Runes • CRT Mask</div>
+        </div>
+        <div class="atlas-thumbs" id="atlas-thumbs-container"></div>
+      </div>
+
+      <div class="setting-strip">
+        <div>
+          <strong style="font-size: 12px;">MATCH &amp; SIMULATION CONTROLS</strong>
+          <div style="font-size: 10.5px; color: var(--text-dim);">Drag viewport in ORBIT mode; mouse wheel controls zoom</div>
+        </div>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+          <button class="sys-btn" id="modal-inv-btn">INVARIANT</button>
+          <button class="sys-btn" id="modal-cam-btn">CAMERA</button>
+          <button class="sys-btn" id="modal-ai-btn">AI MODE</button>
+          <button class="sys-btn" id="modal-reset-btn">RESET MATCH</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. Z.ITT-DOS v8.3 KERNEL MATHEMATICAL INVARIANTS (π/2 = √5)
+     ============================================================================ */
+  const PI_DIV_2 = Math.PI / 2.0;
+  const SQRT_5 = Math.sqrt(5.0);
+  const PHI = (1.0 + SQRT_5) / 2.0;
+
+  const INVARIANTS = [
+    { id: 'QUADRATURE',     btnLabel: 'π/2 = 1.5708',  tag: 'QUADRATURE', speedMult: 1.0,  gravityMult: 1.0,  kirlianBoost: 1.0 },
+    { id: 'GOLDEN_RADICAL', btnLabel: '√5 = 2.2361',   tag: '√5 RADICAL', speedMult: 1.16, gravityMult: 0.92, kirlianBoost: 1.45 },
+    { id: 'TURBO_VECTOR',   btnLabel: 'TURBO π/2·√5',  tag: 'TURBO VEC',  speedMult: 1.32, gravityMult: 1.12, kirlianBoost: 1.85 }
+  ];
+
+  const EngineState = {
+    invariantIdx: 0,
+    roundNum: 1,
+    timer: 99,
+    timerAccum: 0,
+    roundActive: true,
+    hitstop: 0,
+    cameraMode: 'BROADCAST',
+    aiMode: 'HUNTER',
+    bannerTimer: null
+  };
+
+  /* Prevent unwanted mobile rubber-band scrolling outside modal panels */
+  const lockViewportScroll = (e) => {
+    if (e.target && e.target.closest && e.target.closest('.modal-panel')) return;
+    e.preventDefault();
+  };
+  window.addEventListener('wheel', lockViewportScroll, { passive: false });
+  window.addEventListener('touchmove', lockViewportScroll, { passive: false });
+
+  /* ============================================================================
+     2. PURE COMBAT FOLEY & FIGHT SFX DSP ENGINE
+     ============================================================================ */
+  class PureCombatSFXEngine {
+    constructor() {
+      this.ctx = null;
+      this.sfxBus = null;
+      this.masterBus = null;
+      this.analyser = null;
+      this.bins = new Uint8Array(64);
+      this.noiseBuffer = null;
+
+      this.sfxEnabled = true;
+      this.sfxGainVal = 0.85;
+      this.lastStepSoundTime = 0;
+    }
+
+    boot() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioContextCtor();
+
+      /* Pre-generate 1.5s white noise buffer for transient combat impacts & wind whooshes */
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 1.5);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2.0 - 1.0;
+      }
+
+      /* Dedicated Combat SFX Gain Bus */
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = this.sfxEnabled ? this.sfxGainVal : 0.0;
+
+      /* Studio Master DSP Chain: HPF 24Hz -> 260Hz Notch -> 3.2kHz Presence -> LPF 18.5kHz -> Glue -> Limiter */
+      this.masterBus = this.ctx.createGain();
+      this.masterBus.gain.value = 0.92;
+
+      const masterHPF = this.ctx.createBiquadFilter();
+      masterHPF.type = 'highpass';
+      masterHPF.frequency.value = 24.0;
+      masterHPF.Q.value = 0.707;
+
+      const mudNotch = this.ctx.createBiquadFilter();
+      mudNotch.type = 'peaking';
+      mudNotch.frequency.value = 260.0;
+      mudNotch.Q.value = 4.2;
+      mudNotch.gain.value = -2.2;
+
+      const presencePeak = this.ctx.createBiquadFilter();
+      presencePeak.type = 'peaking';
+      presencePeak.frequency.value = 3200.0;
+      presencePeak.Q.value = 1.0;
+      presencePeak.gain.value = 2.0;
+
+      const masterLPF = this.ctx.createBiquadFilter();
+      masterLPF.type = 'lowpass';
+      masterLPF.frequency.value = 18500.0;
+      masterLPF.Q.value = 0.707;
+
+      const glueComp = this.ctx.createDynamicsCompressor();
+      glueComp.threshold.value = -15.0;
+      glueComp.knee.value = 6.0;
+      glueComp.ratio.value = 3.0;
+      glueComp.attack.value = 0.008;
+      glueComp.release.value = 0.12;
+
+      const peakLimiter = this.ctx.createDynamicsCompressor();
+      peakLimiter.threshold.value = -1.2;
+      peakLimiter.knee.value = 0.0;
+      peakLimiter.ratio.value = 20.0;
+      peakLimiter.attack.value = 0.001;
+      peakLimiter.release.value = 0.05;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 128;
+      this.bins = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.sfxBus.connect(this.masterBus);
+      this.masterBus.connect(masterHPF);
+      masterHPF.connect(mudNotch);
+      mudNotch.connect(presencePeak);
+      presencePeak.connect(masterLPF);
+      masterLPF.connect(glueComp);
+      glueComp.connect(peakLimiter);
+      peakLimiter.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+    }
+
+    toggleSFX() {
+      this.boot();
+      this.sfxEnabled = !this.sfxEnabled;
+      const now = this.ctx.currentTime;
+      this.sfxBus.gain.setTargetAtTime(this.sfxEnabled ? this.sfxGainVal : 0.0, now, 0.02);
+      return this.sfxEnabled;
+    }
+
+    setSFXVolume(norm) {
+      this.sfxGainVal = norm;
+      if (this.ctx && this.sfxEnabled) {
+        this.sfxBus.gain.setTargetAtTime(this.sfxGainVal, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    /* Filtered Noise Burst Helper for Kinetic Slashes, Impacts, and Footsteps */
+    emitNoiseBurst(t, dur, filterType, freqStart, freqEnd, qVal, amp) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = filterType;
+      flt.Q.value = qVal;
+      flt.frequency.setValueAtTime(freqStart, t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t + dur);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(amp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(this.sfxBus);
+
+      src.start(t, Math.random() * 0.5, dur + 0.02);
+      src.stop(t + dur + 0.03);
+    }
+
+    /* Non-Musical Transient Thud/Crack Helper for Physical Collisions */
+    emitTransientBody(t, dur, waveType, freqStart, freqEnd, amp) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freqStart, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), t + dur);
+
+      g.gain.setValueAtTime(amp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    /* Event-Driven Pure Combat Foley Trigger */
+    triggerCombatSFX(kind) {
+      if (!this.sfxEnabled) return;
+      if (!this.ctx) this.boot();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+
+      const t = this.ctx.currentTime;
+
+      switch (kind) {
+        case 'SWING_LIGHT':
+          /* Fast aerodynamic limb/fist whoosh */
+          this.emitNoiseBurst(t, 0.13, 'bandpass', 1450, 420, 2.2, 0.34);
+          break;
+
+        case 'SWING_HEAVY':
+          /* Heavy plasma blade / sweeping strike air-shear */
+          this.emitNoiseBurst(t, 0.22, 'bandpass', 980, 260, 1.8, 0.52);
+          this.emitTransientBody(t, 0.16, 'sawtooth', 190, 62, 0.22);
+          break;
+
+        case 'HIT_LIGHT':
+          /* Crisp kinetic armor punch impact */
+          this.emitTransientBody(t, 0.12, 'triangle', 175, 42, 0.68);
+          this.emitNoiseBurst(t, 0.09, 'bandpass', 2200, 750, 1.4, 0.48);
+          break;
+
+        case 'HIT_HEAVY':
+          /* Heavy chest-rattling collision + metallic armor crunch */
+          this.emitTransientBody(t, 0.21, 'sine', 145, 28, 0.88);
+          this.emitTransientBody(t, 0.14, 'sawtooth', 260, 52, 0.45);
+          this.emitNoiseBurst(t, 0.18, 'highpass', 1100, 400, 1.0, 0.62);
+          break;
+
+        case 'BLOCK':
+          /* Metallic titanium shield deflection clank */
+          this.emitTransientBody(t, 0.09, 'square', 920, 480, 0.38);
+          this.emitNoiseBurst(t, 0.11, 'bandpass', 3400, 1800, 4.5, 0.46);
+          break;
+
+        case 'BOLT_FIRE':
+          /* .45 electromagnetic plasma bolt discharge crack */
+          this.emitTransientBody(t, 0.14, 'sawtooth', 880, 58, 0.64);
+          this.emitNoiseBurst(t, 0.15, 'bandpass', 2800, 450, 1.6, 0.58);
+          break;
+
+        case 'VORTEX':
+          /* π/2 Kirlian electrostatic plasma discharge & vacuum implosion */
+          this.emitNoiseBurst(t, 0.34, 'bandpass', 600, 3200, 3.0, 0.66);
+          this.emitTransientBody(t, 0.30, 'sawtooth', 135, 32, 0.72);
+          break;
+
+        case 'RELOAD':
+          /* Mechanical .45 magnetic cylinder click-clack */
+          this.emitTransientBody(t, 0.045, 'square', 1400, 950, 0.30);
+          this.emitTransientBody(t + 0.075, 0.055, 'square', 1850, 1250, 0.35);
+          break;
+
+        case 'JUMP':
+          /* Hydraulic servo launch & air burst */
+          this.emitTransientBody(t, 0.11, 'sine', 95, 230, 0.34);
+          this.emitNoiseBurst(t, 0.10, 'bandpass', 650, 1300, 1.5, 0.26);
+          break;
+
+        case 'LAND':
+          /* Heavy mech footfall thud on arena floor */
+          this.emitTransientBody(t, 0.10, 'sine', 115, 34, 0.44);
+          this.emitNoiseBurst(t, 0.07, 'lowpass', 480, 140, 1.2, 0.28);
+          break;
+
+        case 'DASH':
+          /* Thruster boost jet burst */
+          this.emitNoiseBurst(t, 0.18, 'bandpass', 1600, 520, 1.3, 0.48);
+          this.emitTransientBody(t, 0.14, 'triangle', 140, 55, 0.32);
+          break;
+
+        case 'STEP': {
+          /* Subtle servo footstep (rate-limited) */
+          if (t - this.lastStepSoundTime < 0.24) return;
+          this.lastStepSoundTime = t;
+          this.emitTransientBody(t, 0.045, 'sine', 110, 48, 0.18);
+          this.emitNoiseBurst(t, 0.035, 'bandpass', 900, 420, 2.0, 0.12);
+          break;
+        }
+
+        case 'KO':
+          /* Round K.O. heavy shockwave impact */
+          this.emitTransientBody(t, 0.45, 'sine', 120, 24, 0.92);
+          this.emitNoiseBurst(t, 0.42, 'lowpass', 1400, 120, 1.1, 0.72);
+          break;
+      }
+    }
+
+    drawFFT(canvas) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (this.sfxEnabled && this.analyser) {
+        this.analyser.getByteFrequencyData(this.bins);
+      } else {
+        this.bins.fill(0);
+      }
+
+      const count = 28;
+      const bw = (w / count) - 2;
+      for (let i = 0; i < count; i++) {
+        const norm = this.bins[i] / 255;
+        const bh = Math.max(2, norm * (h - 4));
+        ctx.fillStyle = norm > 0.45 ? '#ff2a55' : (i % 3 === 0 ? '#ffaa00' : '#00f3ff');
+        ctx.fillRect(i * (bw + 2) + 1, h - bh - 2, bw, bh);
+      }
+    }
+  }
+
+  const combatAudio = new PureCombatSFXEngine();
+
+  /* Unlock AudioContext on first user interaction so fight sounds fire immediately */
+  const unlockAudioOnGesture = () => {
+    combatAudio.boot();
+    window.removeEventListener('pointerdown', unlockAudioOnGesture);
+    window.removeEventListener('keydown', unlockAudioOnGesture);
+  };
+  window.addEventListener('pointerdown', unlockAudioOnGesture);
+  window.addEventListener('keydown', unlockAudioOnGesture);
+
+  /* ============================================================================
+     3. 360° TOUCH STICK, KEYBOARD, GAMEPAD & ORBIT INPUT SYSTEM
+     ============================================================================ */
+  const Input = {
+    vecX: 0, vecY: 0,
+    touchX: 0, touchY: 0, touchActive: false, pointerId: null,
+    keys: new Set(),
+    padName: 'NONE DETECTED', padX: 0, padY: 0, prevPadBtns: {},
+    draggingOrbit: false, lastMouseX: 0, lastMouseY: 0,
+    camYaw: 0, camPitch: 0.26, camZoom: 11.5
+  };
+
+  const stickBase = document.getElementById('touch-stick-base');
+  const stickKnob = document.getElementById('touch-stick-knob');
+  const stickHudEl = document.getElementById('stick-vec-hud');
+
+  function updateTouchAnalogue(clientX, clientY) {
+    const rect = stickBase.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const maxR = rect.width * 0.42;
+
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+    Input.touchX = +(dx / maxR).toFixed(3);
+    Input.touchY = +(dy / maxR).toFixed(3);
+    stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  }
+
+  function clearTouchAnalogue() {
+    Input.touchActive = false;
+    Input.pointerId = null;
+    Input.touchX = 0;
+    Input.touchY = 0;
+    stickKnob.style.transform = 'translate(-50%, -50%)';
+  }
+
+  stickBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    stickBase.setPointerCapture(e.pointerId);
+    Input.touchActive = true;
+    Input.pointerId = e.pointerId;
+    updateTouchAnalogue(e.clientX, e.clientY);
+  });
+
+  stickBase.addEventListener('pointermove', (e) => {
+    if (!Input.touchActive || e.pointerId !== Input.pointerId) return;
+    e.preventDefault();
+    updateTouchAnalogue(e.clientX, e.clientY);
+  });
+
+  const endStick = (e) => { if (e.pointerId === Input.pointerId) clearTouchAnalogue(); };
+  stickBase.addEventListener('pointerup', endStick);
+  stickBase.addEventListener('pointercancel', endStick);
+
+  let dispatchCombatCmd = null;
+
+  document.querySelectorAll('[data-cmd]').forEach((el) => {
+    const cmd = el.getAttribute('data-cmd');
+    const onDown = (e) => {
+      e.preventDefault();
+      el.classList.add('active');
+      if (dispatchCombatCmd) dispatchCombatCmd(cmd, true);
+    };
+    const onUp = (e) => {
+      e.preventDefault();
+      el.classList.remove('active');
+      if (dispatchCombatCmd) dispatchCombatCmd(cmd, false);
+    };
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointerleave', onUp);
+    el.addEventListener('pointercancel', onUp);
+  });
+
+  const KEY_BINDINGS = {
+    'Space': 'JUMP', 'ShiftLeft': 'DASH', 'ShiftRight': 'DASH',
+    'KeyC': 'DUCK', 'KeyQ': 'DUCK',
+    'KeyJ': 'HIGH_STRIKE', 'KeyK': 'MID_SPIN', 'KeyL': 'LOW_SWEEP',
+    'Semicolon': 'BOLT_45', 'KeyU': 'LAUNCHER', 'KeyI': 'BLADE_SLASH',
+    'KeyO': 'KIRLIAN_VORTEX', 'KeyE': 'GUARD'
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      document.getElementById('sys-modal').classList.toggle('open');
+      return;
+    }
+    if (!Input.keys.has(e.code)) {
+      Input.keys.add(e.code);
+      const cmd = KEY_BINDINGS[e.code];
+      if (cmd && dispatchCombatCmd) dispatchCombatCmd(cmd, true);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    Input.keys.delete(e.code);
+    const cmd = KEY_BINDINGS[e.code];
+    if (cmd && dispatchCombatCmd) dispatchCombatCmd(cmd, false);
+  });
+
+  const webglCanvas = document.getElementById('webgl-canvas');
+  webglCanvas.addEventListener('pointerdown', (e) => {
+    Input.draggingOrbit = true;
+    Input.lastMouseX = e.clientX;
+    Input.lastMouseY = e.clientY;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!Input.draggingOrbit) return;
+    const dx = e.clientX - Input.lastMouseX;
+    const dy = e.clientY - Input.lastMouseY;
+    Input.lastMouseX = e.clientX;
+    Input.lastMouseY = e.clientY;
+    Input.camYaw -= dx * 0.0065;
+    Input.camPitch = Math.max(0.08, Math.min(1.18, Input.camPitch + dy * 0.005));
+  });
+
+  window.addEventListener('pointerup', () => { Input.draggingOrbit = false; });
+
+  window.addEventListener('wheel', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.modal-panel')) return;
+    Input.camZoom = Math.max(6.2, Math.min(20.0, Input.camZoom + e.deltaY * 0.008));
+  }, { passive: true });
+
+  function pollUnifiedInputs() {
+    let kx = 0, ky = 0;
+    if (Input.keys.has('KeyA') || Input.keys.has('ArrowLeft')) kx -= 1;
+    if (Input.keys.has('KeyD') || Input.keys.has('ArrowRight')) kx += 1;
+    if (Input.keys.has('KeyW') || Input.keys.has('ArrowUp')) ky -= 1;
+    if (Input.keys.has('KeyS') || Input.keys.has('ArrowDown')) ky += 1;
+    if (kx !== 0 && ky !== 0) { const inv = 1 / Math.SQRT2; kx *= inv; ky *= inv; }
+
+    let gx = 0, gy = 0;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let pad = null;
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
+    }
+
+    if (pad) {
+      Input.padName = pad.id.slice(0, 26);
+      const dz = 0.14;
+      gx = Math.abs(pad.axes[0] || 0) > dz ? pad.axes[0] : 0;
+      gy = Math.abs(pad.axes[1] || 0) > dz ? pad.axes[1] : 0;
+      const rx = pad.axes[2] || 0;
+      const ry = pad.axes[3] || 0;
+      if (Math.abs(rx) > dz) Input.camYaw -= rx * 0.03;
+      if (Math.abs(ry) > dz) Input.camPitch = Math.max(0.08, Math.min(1.18, Input.camPitch + ry * 0.02));
+
+      const btnBindings = [
+        [0, 'LOW_SWEEP'], [1, 'MID_SPIN'], [2, 'HIGH_STRIKE'], [3, 'LAUNCHER'],
+        [4, 'GUARD'], [5, 'BLADE_SLASH'], [6, 'DUCK'], [7, 'BOLT_45'],
+        [8, 'DASH'], [9, 'KIRLIAN_VORTEX'], [12, 'JUMP']
+      ];
+      btnBindings.forEach(([idx, cmd]) => {
+        const down = !!(pad.buttons[idx] && pad.buttons[idx].pressed);
+        const prev = !!Input.prevPadBtns[idx];
+        if (down !== prev) {
+          Input.prevPadBtns[idx] = down;
+          if (dispatchCombatCmd) dispatchCombatCmd(cmd, down);
+        }
+      });
+    } else {
+      Input.padName = 'NONE DETECTED';
+    }
+
+    Input.padX = gx; Input.padY = gy;
+    let vx = Input.touchActive ? Input.touchX : (Math.abs(gx) > 0.01 ? gx : kx);
+    let vy = Input.touchActive ? Input.touchY : (Math.abs(gy) > 0.01 ? gy : ky);
+    const mag = Math.hypot(vx, vy);
+    if (mag > 1) { vx /= mag; vy /= mag; }
+
+    Input.vecX = vx; Input.vecY = vy;
+    stickHudEl.textContent = `VEC: ${vx >= 0 ? '+' : ''}${vx.toFixed(2)}, ${vy >= 0 ? '+' : ''}${vy.toFixed(2)}`;
+  }
+
+  /* ============================================================================
+     4. PROCEDURAL 2D VECTOR TEXTURE ATLAS (ZERO EXTERNAL ASSETS)
+     ============================================================================ */
+  const VectorAtlas = {
+    canvases: {},
+    textures: {},
+    buildAll() {
+      this.canvases.arenaGrid = this.makeCanvas(512, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#070c18';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.14)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= w; i += 32) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+        }
+        [
+          { r: 244, col: '#00f3ff', lw: 5 },
+          { r: 205, col: '#ffaa00', lw: 3 },
+          { r: 158, col: 'rgba(0, 243, 255, 0.55)', lw: 2 },
+          { r: 108, col: '#b84dff', lw: 3 },
+          { r: 52,  col: '#00ff99', lw: 3 }
+        ].forEach(rg => {
+          ctx.beginPath(); ctx.arc(w / 2, h / 2, rg.r, 0, Math.PI * 2);
+          ctx.strokeStyle = rg.col; ctx.lineWidth = rg.lw; ctx.stroke();
+        });
+        ctx.strokeStyle = 'rgba(255, 170, 0, 0.28)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(w / 2 + Math.cos(a) * 52, h / 2 + Math.sin(a) * 52);
+          ctx.lineTo(w / 2 + Math.cos(a) * 244, h / 2 + Math.sin(a) * 244);
+          ctx.stroke();
+        }
+      });
+
+      this.canvases.titaniumArmor = this.makeCanvas(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#1b263b';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.lineWidth = 1;
+        for (let y = 0; y < h; y += 3) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 3;
+        ctx.strokeRect(8, 8, w - 16, h - 16);
+        ctx.beginPath();
+        ctx.moveTo(8, h / 2); ctx.lineTo(w - 8, h / 2);
+        ctx.moveTo(w / 2, 8); ctx.lineTo(w / 2, h - 8);
+        ctx.stroke();
+      });
+
+      this.canvases.monolithRunes = this.makeCanvas(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#090e1c';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#ffaa00'; ctx.lineWidth = 3;
+        ctx.strokeRect(14, 14, w - 28, h - 28);
+        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 2.5;
+        [64, 128, 192].forEach(x => {
+          ctx.beginPath();
+          ctx.moveTo(x, 14); ctx.lineTo(x, 86);
+          ctx.lineTo(x + 14, 104); ctx.lineTo(x + 14, 160);
+          ctx.lineTo(x, 178); ctx.lineTo(x, h - 14);
+          ctx.stroke();
+          ctx.fillStyle = '#ffaa00';
+          ctx.fillRect(x + 9, 124, 10, 16);
+        });
+      });
+
+      this.canvases.crtScanline = this.makeCanvas(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#040812';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.22)';
+        for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1.5);
+        ctx.strokeStyle = '#00f3ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      });
+
+      Object.keys(this.canvases).forEach((key) => {
+        const tex = new THREE.CanvasTexture(this.canvases[key]);
+        tex.anisotropy = 4;
+        this.textures[key] = tex;
+      });
+
+      const thumbHolder = document.getElementById('atlas-thumbs-container');
+      if (thumbHolder) {
+        thumbHolder.innerHTML = '';
+        Object.values(this.canvases).forEach((srcCanvas) => {
+          const thumb = document.createElement('canvas');
+          thumb.width = 64; thumb.height = 64;
+          thumb.getContext('2d').drawImage(srcCanvas, 0, 0, 64, 64);
+          thumbHolder.appendChild(thumb);
+        });
+      }
+    },
+    makeCanvas(w, h, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      drawFn(c.getContext('2d'), w, h);
+      return c;
+    }
+  };
+  VectorAtlas.buildAll();
+
+  /* ============================================================================
+     5. THREE.JS 3D COLOSSEUM ARENA, MONOLITHS & KIRLIAN SHADERS
+     ============================================================================ */
+  const KirlianShaderUniforms = {
+    uTime: { value: 0.0 },
+    uIntensity: { value: 1.0 }
+  };
+
+  function createKirlianShaderMaterial(colorA = 0x00f3ff, colorB = 0xffaa00, transparent = false) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: KirlianShaderUniforms.uTime,
+        uIntensity: KirlianShaderUniforms.uIntensity,
+        uColorA: { value: new THREE.Color(colorA) },
+        uColorB: { value: new THREE.Color(colorB) }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uIntensity;
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        const float PI_DIV_2 = 1.57079633;
+        const float SQRT_5   = 2.23606798;
+        const float PHI      = 1.61803399;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float gx = smoothstep(0.92, 0.99, abs(cos(p.x * 12.0 * PI_DIV_2)));
+          float gy = smoothstep(0.92, 0.99, abs(cos(p.y * 12.0 * PI_DIV_2)));
+          float grid = max(gx, gy);
+          float corona = exp(-abs(length(p) - 0.62) * 5.5) *
+                         (0.65 + 0.35 * sin(uTime * SQRT_5 * 2.2 + atan(p.y, p.x) * PHI));
+          vec3 base = mix(vec3(0.03, 0.06, 0.14), uColorA, grid * 0.85);
+          vec3 kirlian = uColorB * corona * 1.35 * uIntensity;
+          float fresnel = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.0);
+          vec3 finalCol = base + kirlian + uColorA * fresnel * 0.45;
+          gl_FragColor = vec4(finalCol, ${transparent ? 'clamp(grid + corona + 0.35, 0.25, 0.95)' : '1.0'});
+        }
+      `,
+      transparent
+    });
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04070e);
+  scene.fog = new THREE.FogExp2(0x04070e, 0.02);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 160);
+  const renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  function resizeViewport() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  }
+  resizeViewport();
+  window.addEventListener('resize', resizeViewport);
+  if (window.ResizeObserver) new ResizeObserver(resizeViewport).observe(document.body);
+
+  const ARENA_RADIUS = 11.5;
+  const floorMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(ARENA_RADIUS, ARENA_RADIUS + 0.5, 0.7, 64),
+    new THREE.MeshStandardMaterial({ map: VectorAtlas.textures.arenaGrid, roughness: 0.35, metalness: 0.55 })
+  );
+  floorMesh.position.y = -0.35;
+  floorMesh.receiveShadow = true;
+  scene.add(floorMesh);
+
+  const perimeterRing = new THREE.Mesh(
+    new THREE.TorusGeometry(ARENA_RADIUS, 0.11, 16, 84),
+    new THREE.MeshBasicMaterial({ color: 0x00f3ff })
+  );
+  perimeterRing.rotation.x = Math.PI / 2;
+  perimeterRing.position.y = 0.04;
+  scene.add(perimeterRing);
+
+  const monolithGroup = new THREE.Group();
+  scene.add(monolithGroup);
+
+  const monolithShaderMat = createKirlianShaderMaterial(0x00f3ff, 0xffaa00, false);
+  const monolithRuneMat = new THREE.MeshStandardMaterial({
+    map: VectorAtlas.textures.monolithRunes,
+    emissive: 0x00f3ff,
+    emissiveIntensity: 0.25,
+    roughness: 0.4,
+    metalness: 0.6
+  });
+
+  const MONOLITH_COUNT = 12;
+  const monolithBeacons = [];
+  for (let i = 0; i < MONOLITH_COUNT; i++) {
+    const ang = (i / MONOLITH_COUNT) * Math.PI * 2;
+    const r = 13.8;
+    const mx = Math.cos(ang) * r;
+    const mz = Math.sin(ang) * r;
+
+    const pillar = new THREE.Mesh(
+      new THREE.BoxGeometry(1.05, 6.8, 1.05),
+      [monolithRuneMat, monolithRuneMat, monolithShaderMat, monolithShaderMat, monolithShaderMat, monolithRuneMat]
+    );
+    pillar.position.set(mx, 3.4, mz);
+    pillar.lookAt(0, 3.4, 0);
+    monolithGroup.add(pillar);
+
+    if (i % 2 === 0) {
+      const beacon = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.45, 0),
+        createKirlianShaderMaterial(0xffaa00, 0x00f3ff, true)
+      );
+      beacon.position.set(mx, 7.45, mz);
+      monolithGroup.add(beacon);
+      monolithBeacons.push({ mesh: beacon, phase: i * 0.6 });
+    }
+  }
+
+  const SPECTATOR_COUNT = 420;
+  const specGeo = new THREE.ConeGeometry(0.22, 0.78, 4);
+  const specMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.5 });
+  const specInstanced = new THREE.InstancedMesh(specGeo, specMat, SPECTATOR_COUNT);
+  const specStates = [];
+  const specDummy = new THREE.Object3D();
+
+  for (let i = 0; i < SPECTATOR_COUNT; i++) {
+    const tier = i % 3;
+    const radius = 14.6 + tier * 0.72;
+    const angle = (i / SPECTATOR_COUNT) * Math.PI * 2 * 3 + tier * 0.18;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    const y = 1.4 + tier * 1.25;
+    specStates.push({ x, y, z, phase: Math.random() * Math.PI * 2 });
+    specDummy.position.set(x, y, z);
+    specDummy.updateMatrix();
+    specInstanced.setMatrixAt(i, specDummy.matrix);
+    specInstanced.setColorAt(i, new THREE.Color(i % 2 === 0 ? 0x00f3ff : 0xffaa00));
+  }
+  monolithGroup.add(specInstanced);
+
+  const tesseractCore = new THREE.Group();
+  tesseractCore.position.set(0, 7.4, 0);
+  const tessOuter = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.65, 1.65, 1.65)),
+    new THREE.LineBasicMaterial({ color: 0x00f3ff })
+  );
+  const tessInner = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.86, 0.86, 0.86)),
+    new THREE.LineBasicMaterial({ color: 0xffaa00 })
+  );
+  tesseractCore.add(tessOuter, tessInner);
+  scene.add(tesseractCore);
+
+  scene.add(new THREE.AmbientLight(0x3a4f7a, 1.15));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+  keyLight.position.set(9, 17, 11);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  scene.add(keyLight);
+
+  const cyanRim = new THREE.PointLight(0x00f3ff, 1.8, 28);
+  cyanRim.position.set(-9, 5, 6);
+  scene.add(cyanRim);
+
+  const amberRim = new THREE.PointLight(0xffaa00, 1.8, 28);
+  amberRim.position.set(9, 5, -6);
+  scene.add(amberRim);
+
+  /* ============================================================================
+     6. COMBAT FRAME DATA & ARTICULATED 3D VECTOR MECH FIGHTERS
+     ============================================================================ */
+  const MOVE_DATA = {
+    HIGH_STRIKE:    { dmg: 65,  range: 2.35, dur: 0.32, start: 0.10, end: 0.22, kb: 3.2, lift: 0.6, stam: 8,  type: 'HIGH', swingSfx: 'SWING_LIGHT', hitSfx: 'HIT_LIGHT' },
+    MID_SPIN:       { dmg: 85,  range: 2.55, dur: 0.42, start: 0.14, end: 0.28, kb: 4.8, lift: 1.1, stam: 12, type: 'MID',  swingSfx: 'SWING_LIGHT', hitSfx: 'HIT_LIGHT' },
+    LOW_SWEEP:      { dmg: 75,  range: 2.50, dur: 0.40, start: 0.14, end: 0.26, kb: 3.6, lift: 3.4, stam: 11, type: 'LOW',  swingSfx: 'SWING_LIGHT', hitSfx: 'HIT_LIGHT' },
+    BOLT_45:        { dmg: 95,  range: 18.0, dur: 0.35, start: 0.10, end: 0.14, kb: 4.2, lift: 1.2, stam: 10, type: 'PROJ', swingSfx: 'BOLT_FIRE',   hitSfx: 'HIT_HEAVY' },
+    LAUNCHER:       { dmg: 115, range: 2.45, dur: 0.50, start: 0.16, end: 0.32, kb: 2.6, lift: 7.9, stam: 18, type: 'MID',  swingSfx: 'SWING_HEAVY', hitSfx: 'HIT_HEAVY' },
+    BLADE_SLASH:    { dmg: 135, range: 3.05, dur: 0.54, start: 0.18, end: 0.34, kb: 6.4, lift: 1.8, stam: 20, type: 'HIGH', swingSfx: 'SWING_HEAVY', hitSfx: 'HIT_HEAVY' },
+    KIRLIAN_VORTEX: { dmg: 215, range: 3.65, dur: 0.72, start: 0.20, end: 0.52, kb: 9.6, lift: 5.6, stam: 34, type: 'UNBLOCKABLE', swingSfx: 'VORTEX', hitSfx: 'HIT_HEAVY' }
+  };
+
+  class VectorMechFighter {
+    constructor(opts) {
+      this.id = opts.id;
+      this.label = opts.label;
+      this.primaryHex = opts.primaryHex;
+      this.accentHex = opts.accentHex;
+      this.isBot = opts.isBot;
+
+      this.maxHp = 1000;
+      this.hp = 1000;
+      this.stamina = 100;
+      this.kirlianCharge = 0;
+      this.bolts = 6;
+      this.roundsWon = 0;
+
+      this.pos = new THREE.Vector3(opts.startX, 0, 0);
+      this.vel = new THREE.Vector3(0, 0, 0);
+      this.facing = opts.facing;
+      this.grounded = true;
+      this.ducking = false;
+      this.guarding = false;
+
+      this.state = 'IDLE';
+      this.activeMove = null;
+      this.stateTimer = 0;
+      this.hitLanded = false;
+      this.combo = 0;
+      this.comboDecay = 0;
+      this.aiThinkTimer = 0.35;
+
+      this.assembleRig();
+    }
+
+    assembleRig() {
+      this.root = new THREE.Group();
+      this.root.position.copy(this.pos);
+      scene.add(this.root);
+
+      const armorMat = new THREE.MeshStandardMaterial({
+        map: VectorAtlas.textures.titaniumArmor,
+        color: this.primaryHex,
+        roughness: 0.28,
+        metalness: 0.75
+      });
+
+      const neonMat = new THREE.MeshStandardMaterial({
+        color: this.accentHex,
+        emissive: this.accentHex,
+        emissiveIntensity: 0.42,
+        roughness: 0.2,
+        metalness: 0.8
+      });
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0d1322, roughness: 0.55 });
+
+      this.pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.32, 0.42), frameMat);
+      this.pelvis.position.y = 1.05;
+      this.pelvis.castShadow = true;
+      this.root.add(this.pelvis);
+
+      this.torso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.48), armorMat);
+      this.torso.position.y = 0.62;
+      this.torso.castShadow = true;
+      this.pelvis.add(this.torso);
+
+      const chestCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), neonMat);
+      chestCore.position.set(0, 0.12, 0.25);
+      this.torso.add(chestCore);
+
+      this.headGroup = new THREE.Group();
+      this.headGroup.position.set(0, 0.68, 0);
+      this.torso.add(this.headGroup);
+
+      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), armorMat);
+      helm.castShadow = true;
+      this.headGroup.add(helm);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.32), neonMat);
+      visor.position.set(0, 0.04, 0.12);
+      this.headGroup.add(visor);
+
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.30, 0.56), neonMat);
+      crest.position.set(0, 0.33, -0.02);
+      this.headGroup.add(crest);
+
+      this.cape = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 1.15, 0.05),
+        new THREE.MeshStandardMaterial({
+          map: VectorAtlas.textures.crtScanline,
+          color: this.accentHex,
+          emissive: this.accentHex,
+          emissiveIntensity: 0.22,
+          roughness: 0.45
+        })
+      );
+      this.cape.position.set(0, -0.15, -0.31);
+      this.cape.rotation.x = 0.24;
+      this.torso.add(this.cape);
+
+      this.leftArm = this.buildLimb(0.24, 0.78, armorMat, neonMat);
+      this.leftArm.position.set(-0.56, 0.34, 0);
+      this.torso.add(this.leftArm);
+
+      this.rightArm = this.buildLimb(0.24, 0.78, armorMat, neonMat);
+      this.rightArm.position.set(0.56, 0.34, 0);
+      this.torso.add(this.rightArm);
+
+      const plasmaBlade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 1.16), neonMat);
+      plasmaBlade.position.set(0, -0.72, 0.48);
+      this.rightArm.add(plasmaBlade);
+
+      const boltEmitter = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.42), frameMat);
+      boltEmitter.position.set(0, -0.72, 0.22);
+      this.leftArm.add(boltEmitter);
+
+      this.leftLeg = this.buildLimb(0.28, 0.95, armorMat, frameMat);
+      this.leftLeg.position.set(-0.22, -0.12, 0);
+      this.pelvis.add(this.leftLeg);
+
+      this.rightLeg = this.buildLimb(0.28, 0.95, armorMat, frameMat);
+      this.rightLeg.position.set(0.22, -0.12, 0);
+      this.pelvis.add(this.rightLeg);
+
+      this.guardDome = new THREE.Mesh(
+        new THREE.SphereGeometry(1.18, 22, 16),
+        createKirlianShaderMaterial(this.accentHex, this.primaryHex, true)
+      );
+      this.guardDome.position.y = 1.1;
+      this.guardDome.visible = false;
+      this.root.add(this.guardDome);
+    }
+
+    buildLimb(w, len, matUpper, matLower) {
+      const grp = new THREE.Group();
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(w, len * 0.52, w), matUpper);
+      upper.position.y = -len * 0.25;
+      upper.castShadow = true;
+      grp.add(upper);
+
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, len * 0.5, w * 0.9), matLower);
+      lower.position.y = -len * 0.74;
+      lower.castShadow = true;
+      grp.add(lower);
+      return grp;
+    }
+
+    resetForRound(startX, facing) {
+      this.hp = this.maxHp;
+      this.stamina = 100;
+      this.bolts = 6;
+      this.pos.set(startX, 0, 0);
+      this.vel.set(0, 0, 0);
+      this.facing = facing;
+      this.state = 'IDLE';
+      this.activeMove = null;
+      this.stateTimer = 0;
+      this.combo = 0;
+      this.ducking = false;
+      this.guarding = false;
+    }
+  }
+
+  const p1 = new VectorMechFighter({
+    id: 'P1', label: 'STRIKER-01', primaryHex: 0x00d8ff, accentHex: 0xff2a55,
+    startX: -3.2, facing: Math.PI / 2, isBot: false
+  });
+
+  const p2 = new VectorMechFighter({
+    id: 'P2', label: 'VECTOR-BOT', primaryHex: 0x2563eb, accentHex: 0xffaa00,
+    startX: 3.2, facing: -Math.PI / 2, isBot: true
+  });
+
+  const activeBolts = [];
+  const hitParticles = [];
+
+  function launchVectorBolt(owner) {
+    const dir = new THREE.Vector3(Math.sin(owner.facing), 0, Math.cos(owner.facing)).normalize();
+    const mesh = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.24, 1),
+      createKirlianShaderMaterial(owner.accentHex, owner.primaryHex, true)
+    );
+    mesh.position.copy(owner.pos).add(new THREE.Vector3(0, 1.35, 0)).addScaledVector(dir, 0.95);
+    scene.add(mesh);
+    activeBolts.push({ owner, mesh, vel: dir.multiplyScalar(28), life: 0.85 });
+  }
+
+  function spawnVectorSparks(origin, colorHex, count = 18) {
+    const geo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(origin);
+      scene.add(m);
+      hitParticles.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 9.5, Math.random() * 6.5 + 1.5, (Math.random() - 0.5) * 9.5),
+        life: 0.35 + Math.random() * 0.25
+      });
+    }
+  }
+
+  const announcerEl = document.getElementById('announcer-text');
+  function announce(msg, ms = 1500) {
+    announcerEl.textContent = msg;
+    announcerEl.classList.add('visible');
+    if (EngineState.bannerTimer) clearTimeout(EngineState.bannerTimer);
+    EngineState.bannerTimer = setTimeout(() => announcerEl.classList.remove('visible'), ms);
+  }
+
+  function performCombatCommand(fighter, cmd, isPressed) {
+    if (!EngineState.roundActive) return;
+
+    if (cmd === 'GUARD') {
+      if (isPressed && !fighter.guarding) combatAudio.triggerCombatSFX('BLOCK');
+      fighter.guarding = isPressed;
+      return;
+    }
+    if (cmd === 'DUCK') { fighter.ducking = isPressed; return; }
+    if (!isPressed) return;
+
+    if (cmd === 'JUMP' && fighter.grounded && fighter.state !== 'HITSTUN') {
+      fighter.vel.y = 8.5;
+      fighter.grounded = false;
+      combatAudio.triggerCombatSFX('JUMP');
+      return;
+    }
+
+    if (cmd === 'DASH' && fighter.stamina >= 15 && fighter.state !== 'HITSTUN') {
+      fighter.stamina -= 15;
+      const fwd = new THREE.Vector3(Math.sin(fighter.facing), 0, Math.cos(fighter.facing));
+      fighter.vel.addScaledVector(fwd, 11.8);
+      spawnVectorSparks(fighter.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), fighter.accentHex, 8);
+      combatAudio.triggerCombatSFX('DASH');
+      return;
+    }
+
+    const move = MOVE_DATA[cmd];
+    if (!move || fighter.state === 'ATTACK' || fighter.state === 'HITSTUN' || fighter.stamina < move.stam) return;
+
+    if (cmd === 'BOLT_45') {
+      if (fighter.bolts <= 0) {
+        fighter.bolts = 6;
+        combatAudio.triggerCombatSFX('RELOAD');
+        announce(`${fighter.id} RELOADING .45 BOLTS!`, 850);
+        return;
+      }
+      fighter.bolts -= 1;
+    }
+
+    if (cmd === 'KIRLIAN_VORTEX' && fighter.kirlianCharge >= 50) {
+      fighter.kirlianCharge = Math.max(0, fighter.kirlianCharge - 50);
+    }
+
+    fighter.stamina = Math.max(0, fighter.stamina - move.stam);
+    fighter.state = 'ATTACK';
+    fighter.activeMove = cmd;
+    fighter.stateTimer = 0;
+    fighter.hitLanded = false;
+    combatAudio.triggerCombatSFX(move.swingSfx);
+  }
+
+  dispatchCombatCmd = (cmd, isPressed) => performCombatCommand(p1, cmd, isPressed);
+
+  function resolveStrike(attacker, defender, move, impactPos) {
+    const isBlocked = defender.guarding && defender.grounded && move.type !== 'UNBLOCKABLE' &&
+      !(move.type === 'LOW' && !defender.ducking);
+
+    if (isBlocked) {
+      const chipDmg = Math.round(move.dmg * 0.16);
+      defender.hp = Math.max(0, defender.hp - chipDmg);
+      defender.vel.x += Math.sin(attacker.facing) * (move.kb * 0.45);
+      defender.vel.z += Math.cos(attacker.facing) * (move.kb * 0.45);
+      spawnVectorSparks(impactPos, 0xffffff, 10);
+      combatAudio.triggerCombatSFX('BLOCK');
+      return;
+    }
+
+    const inv = INVARIANTS[EngineState.invariantIdx];
+    const scaledDmg = Math.round(move.dmg * (0.9 + 0.1 * inv.kirlianBoost));
+    defender.hp = Math.max(0, defender.hp - scaledDmg);
+    defender.state = 'HITSTUN';
+    defender.stateTimer = 0.28;
+    defender.activeMove = null;
+    defender.vel.x += Math.sin(attacker.facing) * move.kb;
+    defender.vel.z += Math.cos(attacker.facing) * move.kb;
+    if (move.lift > 0) { defender.vel.y = move.lift; defender.grounded = false; }
+
+    attacker.kirlianCharge = Math.min(100, attacker.kirlianCharge + scaledDmg * 0.16);
+    defender.kirlianCharge = Math.min(100, defender.kirlianCharge + scaledDmg * 0.10);
+
+    attacker.combo += 1;
+    attacker.comboDecay = 2.0;
+    EngineState.hitstop = 0.045;
+    spawnVectorSparks(impactPos, attacker.accentHex, 20);
+    combatAudio.triggerCombatSFX(move.hitSfx);
+  }
+
+  function stepVectorBotAI(dt) {
+    if (EngineState.aiMode === 'DUMMY' || !EngineState.roundActive) {
+      p2.guarding = false;
+      return;
+    }
+    p2.aiThinkTimer -= dt;
+    const toP1 = new THREE.Vector3().subVectors(p1.pos, p2.pos);
+    const dist = toP1.length();
+    toP1.y = 0;
+    if (dist > 0.01) toP1.normalize();
+
+    const inv = INVARIANTS[EngineState.invariantIdx];
+    const chaseSpeed = (EngineState.aiMode === 'HUNTER' ? 4.3 : 2.9) * inv.speedMult;
+
+    if (p2.state === 'IDLE' || p2.state === 'WALK') {
+      if (dist > 2.35) { p2.pos.addScaledVector(toP1, chaseSpeed * dt); p2.state = 'WALK'; }
+      else if (dist < 1.55) { p2.pos.addScaledVector(toP1, -2.6 * dt); }
+    }
+
+    if (p2.aiThinkTimer <= 0) {
+      p2.aiThinkTimer = EngineState.aiMode === 'HUNTER' ? (0.30 + Math.random() * 0.34) : (0.45 + Math.random() * 0.4);
+      p2.guarding = false;
+      const guardChance = EngineState.aiMode === 'GUARD' ? 0.72 : 0.42;
+      if (p1.state === 'ATTACK' && dist < 3.3 && Math.random() < guardChance) { p2.guarding = true; return; }
+
+      if (dist > 4.6 && p2.bolts > 0 && Math.random() < 0.55) {
+        performCombatCommand(p2, 'BOLT_45', true);
+      } else if (dist <= 2.95) {
+        const arsenal = ['HIGH_STRIKE', 'MID_SPIN', 'LOW_SWEEP', 'LAUNCHER', 'BLADE_SLASH'];
+        if (p2.kirlianCharge >= 50) arsenal.push('KIRLIAN_VORTEX');
+        performCombatCommand(p2, arsenal[Math.floor(Math.random() * arsenal.length)], true);
+      }
+    }
+  }
+
+  function stepFighterPhysics(f, other, dt, isP1) {
+    const inv = INVARIANTS[EngineState.invariantIdx];
+    f.stamina = Math.min(100, f.stamina + 16 * dt);
+    if (f.comboDecay > 0) { f.comboDecay -= dt; if (f.comboDecay <= 0) f.combo = 0; }
+    f.facing = Math.atan2(other.pos.x - f.pos.x, other.pos.z - f.pos.z);
+
+    if (isP1 && (f.state === 'IDLE' || f.state === 'WALK') && !f.guarding) {
+      const vx = Input.vecX, vy = Input.vecY;
+      const mag = Math.hypot(vx, vy);
+      if (mag > 0.08) {
+        const moveYaw = Math.atan2(vx, vy) + Input.camYaw;
+        const speed = (f.ducking ? 2.7 : 5.5) * inv.speedMult * Math.min(1, mag);
+        f.pos.x += Math.sin(moveYaw) * speed * dt;
+        f.pos.z += Math.cos(moveYaw) * speed * dt;
+        f.state = 'WALK';
+        if (f.grounded) combatAudio.triggerCombatSFX('STEP');
+      } else if (f.state === 'WALK') {
+        f.state = 'IDLE';
+      }
+    }
+
+    f.pos.addScaledVector(f.vel, dt);
+    f.vel.x *= Math.pow(0.06, dt);
+    f.vel.z *= Math.pow(0.06, dt);
+
+    if (!f.grounded) {
+      f.vel.y -= 21.0 * inv.gravityMult * dt;
+      if (f.pos.y <= 0) {
+        f.pos.y = 0;
+        f.vel.y = 0;
+        f.grounded = true;
+        combatAudio.triggerCombatSFX('LAND');
+      }
+    }
+
+    const r = Math.hypot(f.pos.x, f.pos.z);
+    if (r > ARENA_RADIUS - 0.85) {
+      const s = (ARENA_RADIUS - 0.85) / r;
+      f.pos.x *= s; f.pos.z *= s;
+    }
+
+    const sep = new THREE.Vector3().subVectors(f.pos, other.pos);
+    sep.y = 0;
+    const sepLen = sep.length();
+    if (sepLen < 1.15 && sepLen > 0.001) {
+      sep.normalize().multiplyScalar((1.15 - sepLen) * 0.5);
+      f.pos.add(sep);
+    }
+
+    if (f.state === 'ATTACK' && f.activeMove) {
+      const move = MOVE_DATA[f.activeMove];
+      f.stateTimer += dt;
+      if (!f.hitLanded && f.stateTimer >= move.start && f.stateTimer <= move.end) {
+        if (move.type === 'PROJ') {
+          launchVectorBolt(f);
+          f.hitLanded = true;
+        } else if (f.pos.distanceTo(other.pos) <= move.range) {
+          f.hitLanded = true;
+          const hitPt = new THREE.Vector3().lerpVectors(f.pos, other.pos, 0.5).add(new THREE.Vector3(0, 1.25, 0));
+          resolveStrike(f, other, move, hitPt);
+        }
+      }
+      if (f.stateTimer >= move.dur) { f.state = 'IDLE'; f.activeMove = null; f.stateTimer = 0; }
+    } else if (f.state === 'HITSTUN') {
+      f.stateTimer -= dt;
+      if (f.stateTimer <= 0) f.state = 'IDLE';
+    }
+
+    f.root.position.copy(f.pos);
+    f.root.rotation.y = f.facing;
+    f.guardDome.visible = f.guarding;
+
+    const t = performance.now() * 0.008;
+    f.pelvis.position.y = f.ducking ? 0.68 : 1.05 + Math.abs(Math.sin(t)) * (f.state === 'WALK' ? 0.06 : 0.015);
+    f.torso.rotation.x = f.ducking ? 0.35 : (f.state === 'HITSTUN' ? -0.35 : 0.06);
+
+    if (f.state === 'ATTACK' && f.activeMove) {
+      const prog = Math.min(1, f.stateTimer / MOVE_DATA[f.activeMove].dur);
+      const swing = Math.sin(prog * Math.PI);
+      if (f.activeMove === 'KIRLIAN_VORTEX') {
+        f.root.rotation.y = f.facing + prog * Math.PI * 4;
+        f.rightArm.rotation.x = -PI_DIV_2; f.leftArm.rotation.x = -PI_DIV_2;
+      } else if (f.activeMove === 'BOLT_45') {
+        f.leftArm.rotation.x = -PI_DIV_2 * 1.04; f.rightArm.rotation.x = 0.2;
+      } else if (f.activeMove === 'LOW_SWEEP') {
+        f.pelvis.position.y = 0.62; f.rightLeg.rotation.x = -swing * 1.45;
+      } else {
+        f.rightArm.rotation.x = -swing * 2.1; f.leftArm.rotation.x = swing * 0.8; f.torso.rotation.y = swing * 0.55;
+      }
+    } else if (f.guarding) {
+      f.rightArm.rotation.x = -1.35; f.leftArm.rotation.x = -1.35; f.torso.rotation.y = 0;
+    } else if (f.state === 'WALK') {
+      f.leftLeg.rotation.x = Math.sin(t * 1.4) * 0.65; f.rightLeg.rotation.x = -Math.sin(t * 1.4) * 0.65;
+      f.leftArm.rotation.x = -Math.sin(t * 1.4) * 0.45; f.rightArm.rotation.x = Math.sin(t * 1.4) * 0.45;
+      f.torso.rotation.y = 0;
+    } else {
+      f.leftLeg.rotation.x = 0; f.rightLeg.rotation.x = 0;
+      f.leftArm.rotation.x = -0.35 + Math.sin(t * 0.6) * 0.06; f.rightArm.rotation.x = -0.45 - Math.sin(t * 0.6) * 0.06;
+      f.torso.rotation.y = 0;
+    }
+
+    f.cape.rotation.x = 0.22 + Math.abs(Math.sin(t * 0.9)) * 0.16 + (f.vel.length() * 0.05);
+  }
+
+  function evaluateRoundOutcome() {
+    if (!EngineState.roundActive) return;
+    if (p1.hp <= 0 || p2.hp <= 0 || EngineState.timer <= 0) {
+      EngineState.roundActive = false;
+      combatAudio.triggerCombatSFX('KO');
+      let victor = p1.hp > p2.hp ? p1 : (p2.hp > p1.hp ? p2 : null);
+      if (victor) { victor.roundsWon += 1; announce(`${victor.label} WINS ROUND ${EngineState.roundNum}!`, 2100); }
+      else { announce('DOUBLE K.O. // DRAW!', 2100); }
+
+      setTimeout(() => {
+        if (p1.roundsWon >= 2 || p2.roundsWon >= 2) {
+          announce(`${p1.roundsWon >= 2 ? 'STRIKER-01' : 'VECTOR-BOT'} — CHAMPION!`, 2600);
+          p1.roundsWon = 0; p2.roundsWon = 0; EngineState.roundNum = 1;
+        } else {
+          EngineState.roundNum += 1;
+        }
+        p1.resetForRound(-3.2, Math.PI / 2);
+        p2.resetForRound(3.2, -Math.PI / 2);
+        EngineState.timer = 99;
+        EngineState.roundActive = true;
+        announce(`ROUND ${EngineState.roundNum} — FIGHT!`, 1400);
+      }, 2300);
+    }
+  }
+
+  /* ============================================================================
+     7. HUD SYNCHRONIZATION & MODAL BINDINGS
+     ============================================================================ */
+  const p1HpEl = document.getElementById('p1-hp');
+  const p2HpEl = document.getElementById('p2-hp');
+  const p1StamEl = document.getElementById('p1-stam');
+  const p2StamEl = document.getElementById('p2-stam');
+  const p1SuperEl = document.getElementById('p1-super');
+  const p2SuperEl = document.getElementById('p2-super');
+  const p1BoltsEl = document.getElementById('p1-bolts');
+  const p2BoltsEl = document.getElementById('p2-bolts');
+  const clockEl = document.getElementById('clock-digits');
+  const roundTagEl = document.getElementById('round-tag');
+  const p1ComboEl = document.getElementById('p1-combo-pill');
+  const p2ComboEl = document.getElementById('p2-combo-pill');
+  const fftCanvas = document.getElementById('fft-canvas');
+  const sysModal = document.getElementById('sys-modal');
+
+  function syncInterfaceHUD() {
+    p1HpEl.style.width = `${(p1.hp / p1.maxHp) * 100}%`;
+    p2HpEl.style.width = `${(p2.hp / p2.maxHp) * 100}%`;
+    p1StamEl.style.width = `${p1.stamina}%`;
+    p2StamEl.style.width = `${p2.stamina}%`;
+    p1SuperEl.style.width = `${p1.kirlianCharge}%`;
+    p2SuperEl.style.width = `${p2.kirlianCharge}%`;
+    p1BoltsEl.textContent = `.45: ${p1.bolts}/6`;
+    p2BoltsEl.textContent = `.45: ${p2.bolts}/6`;
+    clockEl.textContent = String(Math.ceil(EngineState.timer)).padStart(2, '0');
+    roundTagEl.textContent = `ROUND ${EngineState.roundNum}`;
+
+    const p1Pips = document.getElementById('p1-pips').children;
+    const p2Pips = document.getElementById('p2-pips').children;
+    for (let i = 0; i < 2; i++) {
+      p1Pips[i].classList.toggle('lit', i < p1.roundsWon);
+      p2Pips[i].classList.toggle('lit', i < p2.roundsWon);
+    }
+
+    p1ComboEl.textContent = `${p1.combo} HIT COMBO!`;
+    p1ComboEl.classList.toggle('show', p1.combo >= 2);
+    p2ComboEl.textContent = `${p2.combo} HIT COMBO!`;
+    p2ComboEl.classList.toggle('show', p2.combo >= 2);
+
+    if (sysModal.classList.contains('open')) {
+      const mag = Math.hypot(Input.vecX, Input.vecY);
+      document.getElementById('diag-stick').textContent =
+        `X: ${Input.vecX >= 0 ? '+' : ''}${Input.vecX.toFixed(3)} | Y: ${Input.vecY >= 0 ? '+' : ''}${Input.vecY.toFixed(3)} | MAG: ${mag.toFixed(2)}`;
+      document.getElementById('diag-gamepad').textContent =
+        `${Input.padName} (${Input.padX.toFixed(2)}, ${Input.padY.toFixed(2)})`;
+      document.getElementById('diag-cam').textContent =
+        `YAW: ${(Input.camYaw * 57.2958).toFixed(1)}° | PITCH: ${(Input.camPitch * 57.2958).toFixed(1)}° | ZOOM: ${Input.camZoom.toFixed(1)}m`;
+    }
+  }
+
+  const btnFightSfx = document.getElementById('btn-fight-sfx');
+  const modalFightSfxBtn = document.getElementById('modal-fight-sfx-btn');
+  const handleToggleFightSFX = () => {
+    const isOn = combatAudio.toggleSFX();
+    btnFightSfx.textContent = isOn ? 'FIGHT SFX: ON' : 'FIGHT SFX: OFF';
+    modalFightSfxBtn.textContent = isOn ? 'FIGHT SFX: ON' : 'FIGHT SFX: OFF';
+    btnFightSfx.classList.toggle('fight-on', isOn);
+    modalFightSfxBtn.classList.toggle('fight-on', isOn);
+    if (isOn) combatAudio.triggerCombatSFX('RELOAD');
+    announce(isOn ? 'FIGHT: ARMED (NO MUSIC)' : 'FIGHT SFX: MUTED', 950);
+  };
+  btnFightSfx.addEventListener('click', handleToggleFightSFX);
+  modalFightSfxBtn.addEventListener('click', handleToggleFightSFX);
+
+  document.getElementById('fight-vol-slider').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('fight-vol-label').textContent = `${v}%`;
+    combatAudio.setSFXVolume(v / 100);
+  });
+
+  const btnInvariant = document.getElementById('btn-invariant');
+  const invariantTagEl = document.getElementById('invariant-tag');
+  const cycleInvariant = () => {
+    EngineState.invariantIdx = (EngineState.invariantIdx + 1) % INVARIANTS.length;
+    const inv = INVARIANTS[EngineState.invariantIdx];
+    btnInvariant.textContent = inv.btnLabel;
+    invariantTagEl.textContent = inv.tag;
+    KirlianShaderUniforms.uIntensity.value = inv.kirlianBoost;
+    announce(`INVARIANT: ${inv.btnLabel}`, 950);
+  };
+  btnInvariant.addEventListener('click', cycleInvariant);
+  document.getElementById('modal-inv-btn').addEventListener('click', cycleInvariant);
+
+  const btnCam = document.getElementById('btn-cam');
+  const cycleCam = () => {
+    const modes = ['BROADCAST', 'ORBIT', 'ACTION'];
+    EngineState.cameraMode = modes[(modes.indexOf(EngineState.cameraMode) + 1) % modes.length];
+    btnCam.textContent = `CAM: ${EngineState.cameraMode}`;
+    announce(`CAMERA: ${EngineState.cameraMode}`, 900);
+  };
+  btnCam.addEventListener('click', cycleCam);
+  document.getElementById('modal-cam-btn').addEventListener('click', cycleCam);
+
+  const btnAi = document.getElementById('btn-ai');
+  const cycleAi = () => {
+    const modes = ['HUNTER', 'GUARD', 'DUMMY'];
+    EngineState.aiMode = modes[(modes.indexOf(EngineState.aiMode) + 1) % modes.length];
+    btnAi.textContent = `AI: ${EngineState.aiMode}`;
+    announce(`VECTOR-BOT AI: ${EngineState.aiMode}`, 950);
+  };
+  btnAi.addEventListener('click', cycleAi);
+  document.getElementById('modal-ai-btn').addEventListener('click', cycleAi);
+
+  document.getElementById('btn-sys-modal').addEventListener('click', () => sysModal.classList.add('open'));
+  document.getElementById('btn-close-modal').addEventListener('click', () => sysModal.classList.remove('open'));
+
+  document.getElementById('modal-reset-btn').addEventListener('click', () => {
+    p1.roundsWon = 0; p2.roundsWon = 0;
+    EngineState.roundNum = 1; EngineState.timer = 99; EngineState.roundActive = true;
+    p1.resetForRound(-3.2, Math.PI / 2);
+    p2.resetForRound(3.2, -Math.PI / 2);
+    sysModal.classList.remove('open');
+    combatAudio.triggerCombatSFX('RELOAD');
+    announce('ROUND 1 — FIGHT!', 1400);
+  });
+
+  /* ============================================================================
+     8. MAIN 60FPS WEBGL RENDER & COMBAT SIMULATION LOOP
+     ============================================================================ */
+  let lastFrameTime = performance.now();
+
+  function renderLoop(now) {
+    requestAnimationFrame(renderLoop);
+    const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    pollUnifiedInputs();
+    combatAudio.drawFFT(fftCanvas);
+
+    KirlianShaderUniforms.uTime.value = now * 0.001;
+    tesseractCore.rotation.y += rawDt * 0.85;
+    tesseractCore.rotation.x += rawDt * 0.45;
+    tessInner.rotation.y -= rawDt * 1.65;
+
+    monolithBeacons.forEach((b) => {
+      b.mesh.rotation.y += rawDt * 1.4;
+      b.mesh.position.y = 7.45 + Math.sin(now * 0.004 + b.phase) * 0.22;
+    });
+
+    for (let i = 0; i < SPECTATOR_COUNT; i++) {
+      const st = specStates[i];
+      const bounce = Math.max(0, Math.sin(now * 0.0065 + st.phase)) * 0.14;
+      specDummy.position.set(st.x, st.y + bounce, st.z);
+      specDummy.updateMatrix();
+      specInstanced.setMatrixAt(i, specDummy.matrix);
+    }
+    specInstanced.instanceMatrix.needsUpdate = true;
+
+    if (EngineState.hitstop > 0) {
+      EngineState.hitstop -= rawDt;
+      renderer.render(scene, camera);
+      syncInterfaceHUD();
+      return;
+    }
+
+    const dt = rawDt;
+
+    if (EngineState.roundActive) {
+      EngineState.timerAccum += dt;
+      if (EngineState.timerAccum >= 1.0) {
+        EngineState.timerAccum -= 1.0;
+        EngineState.timer = Math.max(0, EngineState.timer - 1);
+      }
+      if (EngineState.aiMode === 'DUMMY') {
+        p2.hp = Math.min(p2.maxHp, p2.hp + 140 * dt);
+      }
+    }
+
+    stepVectorBotAI(dt);
+    stepFighterPhysics(p1, p2, dt, true);
+    stepFighterPhysics(p2, p1, dt, false);
+
+    for (let i = activeBolts.length - 1; i >= 0; i--) {
+      const bolt = activeBolts[i];
+      bolt.mesh.position.addScaledVector(bolt.vel, dt);
+      bolt.mesh.rotation.y += dt * 12;
+      bolt.life -= dt;
+
+      const target = bolt.owner === p1 ? p2 : p1;
+      const dist = bolt.mesh.position.distanceTo(target.pos.clone().add(new THREE.Vector3(0, 1.25, 0)));
+      if (dist < 0.88) {
+        resolveStrike(bolt.owner, target, MOVE_DATA.BOLT_45, bolt.mesh.position.clone());
+        scene.remove(bolt.mesh);
+        activeBolts.splice(i, 1);
+        continue;
+      }
+      if (bolt.life <= 0) {
+        scene.remove(bolt.mesh);
+        activeBolts.splice(i, 1);
+      }
+    }
+
+    for (let i = hitParticles.length - 1; i >= 0; i--) {
+      const pt = hitParticles[i];
+      pt.mesh.position.addScaledVector(pt.vel, dt);
+      pt.vel.y -= 14 * dt;
+      pt.life -= dt;
+      pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 2.2));
+      if (pt.life <= 0) {
+        scene.remove(pt.mesh);
+        hitParticles.splice(i, 1);
+      }
+    }
+
+    evaluateRoundOutcome();
+
+    const mid = new THREE.Vector3().addVectors(p1.pos, p2.pos).multiplyScalar(0.5);
+    mid.y = 1.35;
+    const sep = p1.pos.distanceTo(p2.pos);
+
+    if (EngineState.cameraMode === 'BROADCAST') {
+      const dist = Math.max(8.5, Math.min(15.5, sep * 1.15 + 5.8));
+      const cx = mid.x + Math.sin(Input.camYaw) * dist;
+      const cz = mid.z + Math.cos(Input.camYaw) * dist;
+      const cy = mid.y + Math.sin(Input.camPitch) * dist * 0.75 + 1.4;
+      camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.12);
+      camera.lookAt(mid);
+    } else if (EngineState.cameraMode === 'ORBIT') {
+      const dist = Input.camZoom;
+      const cx = mid.x + Math.sin(Input.camYaw) * Math.cos(Input.camPitch) * dist;
+      const cz = mid.z + Math.cos(Input.camYaw) * Math.cos(Input.camPitch) * dist;
+      const cy = mid.y + Math.sin(Input.camPitch) * dist;
+      camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.18);
+      camera.lookAt(mid);
+    } else {
+      const rearAngle = p1.facing + Math.PI + Input.camYaw * 0.4;
+      const camTarget = p1.pos.clone().add(new THREE.Vector3(Math.sin(rearAngle) * 5.2, 2.75, Math.cos(rearAngle) * 5.2));
+      camera.position.lerp(camTarget, 0.14);
+      camera.lookAt(mid);
+    }
+
+    syncInterfaceHUD();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('load', () => {
+    announce('STREET--STRIKER // FIGHT', 1600);
+    requestAnimationFrame(renderLoop);
+  });
+})();
+</script>
+</body>
+</html>
