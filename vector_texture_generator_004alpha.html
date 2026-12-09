@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D VECTOR--TEXTURE GENERATOR (&le; 500 KB) — v004alpha [Z.ITT-DOS]</title>
+  <style>
+    :root {
+      --bg: #070a10;
+      --panel: #0e1420;
+      --border: #1e2f46;
+      --accent: #ff2a4b;
+      --cyan: #00e5ff;
+      --gold: #ffd54f;
+      --green: #22c55e;
+      --text: #e2e8f0;
+      --muted: #8294ad;
+    }
+    * { box-sizing: border-box; font-family: 'Courier New', Courier, monospace; }
+    body {
+      margin: 0; padding: 12px; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    body.drag-active { outline: 3px dashed var(--cyan); outline-offset: -6px; }
+    header {
+      background: var(--panel); border: 1px solid var(--border);
+      border-left: 4px solid var(--cyan); padding: 10px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .title { font-weight: bold; color: var(--cyan); font-size: 14px; }
+    .telemetry { font-size: 11px; color: var(--gold); }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+      background: var(--panel); border: 1px solid var(--border); padding: 10px;
+    }
+    .ctrl { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
+    .lbl { color: var(--cyan); font-weight: bold; }
+    select, button, input[type="range"], input[type="text"], label.file-btn {
+      background: #121c2c; color: var(--text); border: 1px solid var(--cyan);
+      padding: 6px 9px; font-size: 11px; cursor: pointer; display: inline-block;
+    }
+    input[type="text"] { cursor: text; }
+    button:hover, label.file-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary-io {
+      background: #0b2538; border-color: var(--gold); color: var(--gold); font-weight: bold;
+    }
+    button.primary-io:hover { background: var(--gold); color: #070a10; }
+    .drop-hint {
+      font-size: 11px; color: var(--gold); background: #09111e;
+      border: 1px dashed #243b55; padding: 7px 10px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
+    }
+    .file-meta { color: var(--cyan); font-weight: bold; }
+    .grid-main {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 10px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); border-bottom: 1px solid #1a283c; padding-bottom: 5px;
+    }
+    canvas.tex-view {
+      width: 100%; height: auto; max-height: 320px; object-fit: contain;
+      background: #030509; border: 1px solid #1b2a40;
+    }
+    #preview3dCanvas {
+      width: 100%; height: 280px; background: #030509; border: 1px solid #1b2a40;
+      display: block; cursor: grab;
+    }
+    #preview3dCanvas:active { cursor: grabbing; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px;
+      background: var(--panel); border: 1px solid var(--border); padding: 10px;
+    }
+    .m-box { background: #090e17; border: 1px solid #1c2c42; padding: 8px; }
+    .m-lbl { font-size: 10px; color: var(--muted); }
+    .m-val { font-size: 15px; font-weight: bold; margin-top: 3px; color: var(--cyan); }
+    .m-val.ok { color: var(--green); }
+    .m-val.over { color: var(--accent); }
+    textarea {
+      width: 100%; min-height: 98px; background: #060910; color: #a5f3fc;
+      border: 1px solid #24364e; padding: 8px; font-size: 11px; resize: vertical;
+    }
+    .manual-section {
+      background: var(--panel); border: 1px solid var(--border);
+      border-top: 3px solid var(--gold); padding: 12px 14px; font-size: 11px; line-height: 1.5;
+    }
+    .manual-title { color: var(--gold); font-weight: bold; font-size: 13px; margin-bottom: 8px; }
+    .manual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .manual-block { background: #090e17; border: 1px solid #1b2a40; padding: 9px; }
+    .manual-block h3 { margin: 0 0 5px 0; color: var(--cyan); font-size: 11px; }
+    .manual-block ul { margin: 0; padding-left: 16px; }
+    code { background: #101a29; color: var(--gold); padding: 1px 4px; border: 1px solid #22354e; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title">3D VECTOR--TEXTURE GENERATOR (&le; 500 KB) — OS FILE MANAGER IO</div>
+  <div class="telemetry">[EXEC] Z.ITT-DOS v5.0 | LIMIT: 500.00 KB (512,000 B) | &pi;/2 = &radic;5 | 5/5 LP</div>
+</header>
+
+<div class="toolbar">
+  <div class="ctrl">
+    <span class="lbl">OS DATEIMANAGER (ALLE TYPEN)</span>
+    <button id="btnOsOpen" class="primary-io" title="Öffnet den nativen System-Dateimanager">OS DATEIMANAGER &Ouml;FFNEN</button>
+  </div>
+
+  <div class="ctrl">
+    <span class="lbl">DIREKT-INPUT FALLBACK</span>
+    <label for="uploadFile" class="file-btn">DATEI W&Auml;HLEN (*.*)</label>
+    <input id="uploadFile" type="file"
+           accept="*/*,.svg,.png,.jpg,.jpeg,.webp,.gif,.bmp,.ico,.avif,.json,.txt,.md,.xml,.csv"
+           style="position:fixed;left:-9999px;opacity:0;" />
+  </div>
+
+  <div class="ctrl">
+    <span class="lbl">TEXTUR-TYP</span>
+    <select id="texType">
+      <option value="arena_grid">Arena Floor Grid (Vektor + Kachel)</option>
+      <option value="armor_plate">3D Panzer / Titanium Chassis</option>
+      <option value="kirlian_pi2">&pi;/2 &harr; &radic;5 Kirlian / Resonanzfeld</option>
+      <option value="r4_vector">R4 Vektor (Gardiner Matrix)</option>
+      <option value="custom_svg">Eigenes SVG / Code-Muster</option>
+      <option value="raw_image">Geladenes Bild (1:1 ohne Muster)</option>
+      <option value="data_matrix">Daten-Datei Vektor-Matrix (.txt/.json/.md)</option>
+    </select>
+  </div>
+
+  <div class="ctrl">
+    <span class="lbl">AUFL&Ouml;SUNG</span>
+    <select id="texRes">
+      <option value="256">256 &times; 256 px (Tileable)</option>
+      <option value="512" selected>512 &times; 512 px (Standard 3D)</option>
+      <option value="1024">1024 &times; 1024 px (Hi-Res 3D)</option>
+    </select>
+  </div>
+
+  <div class="ctrl">
+    <span>DETAIL / FREQUENZ: <strong id="lblFreq">8</strong></span>
+    <input type="range" id="freqRange" min="2" max="24" value="8">
+  </div>
+
+  <div class="ctrl">
+    <span>MAX-LIMIT (KB): <strong id="lblCap">500</strong></span>
+    <input type="range" id="capRange" min="64" max="500" step="2" value="500">
+  </div>
+
+  <div class="ctrl">
+    <span class="lbl">DATEINAME</span>
+    <input type="text" id="fileName" value="3d_texture_500kb" size="18">
+  </div>
+
+  <button id="btnClearImg" title="Geladene Datei entfernen">INPUT L&Ouml;SCHEN</button>
+  <button id="btnGenerate">TEXTUR ERZEUGEN</button>
+  <button id="btnFit500">AUTO-FIT &le; LIMIT</button>
+  <button id="btnDownload">PNG SPEICHERN (&le; 500 KB)</button>
+  <button id="btnSaveSvg">SVG EXPORT</button>
+</div>
+
+<div class="drop-hint">
+  <span>UNIVERSAL OS IO: <strong>OS DATEIMANAGER &Ouml;FFNEN</strong> (System-Picker), Drag &amp; Drop aus Explorer/Finder/Nautilus oder <code>Strg+V</code> / <code>Cmd+V</code>.</span>
+  <span class="file-meta" id="loadedFileMeta">AKTIVE QUELLE: INTERNER GENERATOR</span>
+</div>
+
+<div class="grid-main">
+  <div class="card">
+    <div class="card-hdr">
+      <span>2D TEXTUR-AUSGABE (PNG-ENCODIERT)</span>
+      <span id="texDimLabel">512 &times; 512 px</span>
+    </div>
+    <canvas id="texCanvas" width="512" height="512" class="tex-view"></canvas>
+    <div class="ctrl">
+      <span class="lbl">SVG-VEKTOR-CODE / GELADENER DATEI-PUFFER</span>
+      <textarea id="svgInput" spellcheck="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#060a14"/>
+  <rect x="48" y="48" width="416" height="416" fill="none" stroke="#00e5ff" stroke-width="6"/>
+  <polygon points="256,88 424,256 256,424 88,256" fill="rgba(255,42,75,0.25)" stroke="#ffd54f" stroke-width="5"/>
+  <circle cx="256" cy="256" r="64" fill="none" stroke="#ff2a4b" stroke-width="4"/>
+</svg></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">
+      <span>3D W&Uuml;RFEL-VORSCHAU (STANDALONE SOFTWARE-3D ENGINE)</span>
+      <span>DRAG / AUTO-ROTATION</span>
+    </div>
+    <canvas id="preview3dCanvas" width="512" height="280"></canvas>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="m-box">
+    <div class="m-lbl">PNG-DATEIGR&Ouml;SSE (KB)</div>
+    <div class="m-val ok" id="mSizeKB">0.00 KB</div>
+  </div>
+  <div class="m-box">
+    <div class="m-lbl">EXAKTE BYTES</div>
+    <div class="m-val" id="mBytes">0 B</div>
+  </div>
+  <div class="m-box">
+    <div class="m-lbl">BUDGET-AUSLASTUNG</div>
+    <div class="m-val ok" id="mBudget">0.0 %</div>
+  </div>
+  <div class="m-box">
+    <div class="m-lbl">STATUS (&le; 500 KB)</div>
+    <div class="m-val ok" id="mStatus">BEREIT</div>
+  </div>
+</div>
+
+<section class="manual-section" aria-label="Kurzanleitung">
+  <div class="manual-title">STANDALONE IO &amp; TEXTUR-HANDBUCH (ZERO-DEPENDENCY)</div>
+  <div class="manual-grid">
+    <div class="manual-block">
+      <h3>1. DIREKTER OS-DATEIMANAGER</h3>
+      <ul>
+        <li><code>OS DATEIMANAGER &Ouml;FFNEN</code> nutzt <code>window.showOpenFilePicker()</code> (Chromium/Desktop) mit automatischem Fallback auf <code>&lt;input type="file" accept="*/*"&gt;</code>.</li>
+        <li>Unterst&uuml;tzt <strong>Vektor</strong> (<code>.svg</code>, <code>.xml</code>), <strong>Raster</strong> (<code>.png</code>, <code>.jpg</code>, <code>.webp</code>, <code>.gif</code>, <code>.bmp</code>, <code>.avif</code>, <code>.ico</code>) und <strong>Text/Daten</strong> (<code>.json</code>, <code>.md</code>, <code>.txt</code>, <code>.csv</code> &rarr; Vektor-Matrix).</li>
+      </ul>
+    </div>
+    <div class="manual-block">
+      <h3>2. OFFLINE 3D-VORSCHAU &amp; EXPORT</h3>
+      <ul>
+        <li>Die 3D-W&uuml;rfelvorschau arbeitet ohne externe CDN-Skripte (100% offline-f&auml;hig).</li>
+        <li><code>PNG SPEICHERN</code> exportiert das bytegepr&uuml;fte PNG (&le; Limit), <code>SVG EXPORT</code> speichert den aktuellen Vektor-Code als <code>.svg</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  const PI_DIV_2 = Math.PI / 2;
+  const SQRT_5 = Math.sqrt(5);
+
+  const canvas = document.getElementById('texCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const workCanvas = document.createElement('canvas');
+  const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+  let latestBlob = null;
+  let uploadedImage = null;
+  let loadedRawText = '';
+  let loadedFileHandle = null;
+
+  // --- 1. Native OS File Manager Integration (File System Access API + Universal Input Fallback) ---
+  async function openOsFileManager() {
+    if (typeof window.showOpenFilePicker === 'function') {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple: false,
+          excludeAcceptAllOption: false,
+          types: [
+            {
+              description: 'Alle Textur-, Vektor- & Datendateien',
+              accept: {
+                'image/*': ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico', '.avif'],
+                'text/*': ['.svg', '.xml', '.txt', '.md', '.csv', '.json'],
+                'application/json': ['.json']
+              }
+            }
+          ]
+        });
+        if (!handle) return;
+        loadedFileHandle = handle;
+        const file = await handle.getFile();
+        ingestUserFile(file);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    // Fallback for Firefox, Safari, file:// origins, or mobile OS file managers
+    const input = document.getElementById('uploadFile');
+    input.value = '';
+    input.click();
+  }
+
+  function normalizeSvgToDataUrl(rawSvg, targetSize) {
+    let text = String(rawSvg || '').trim();
+    if (!text) return null;
+    text = text.replace(/<\?xml[\s\S]*?\?>/gi, '').replace(/<!DOCTYPE[\s\S]*?>/gi, '').trim();
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(text, 'image/svg+xml');
+    const parseErr = doc.querySelector('parsererror');
+
+    if (!parseErr && doc.documentElement && doc.documentElement.nodeName.toLowerCase() === 'svg') {
+      const svgEl = doc.documentElement;
+      if (!svgEl.getAttribute('xmlns')) svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      if (!svgEl.getAttribute('width')) svgEl.setAttribute('width', String(targetSize));
+      if (!svgEl.getAttribute('height')) svgEl.setAttribute('height', String(targetSize));
+      const serialized = new XMLSerializer().serializeToString(svgEl);
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
+    }
+
+    if (!text.startsWith('<svg')) {
+      text = `<svg xmlns="http://www.w3.org/2000/svg" width="${targetSize}" height="${targetSize}" viewBox="0 0 ${targetSize} ${targetSize}">${text}</svg>`;
+    }
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+  }
+
+  function textToVectorSvg(text, size) {
+    const clean = String(text || '').slice(0, 4096);
+    const cells = 16;
+    const step = size / cells;
+    let shapes = `<rect width="${size}" height="${size}" fill="#060a14"/>`;
+    for (let i = 0; i < cells * cells; i++) {
+      const code = clean.charCodeAt(i % Math.max(1, clean.length)) || 42;
+      const x = (i % cells) * step;
+      const y = Math.floor(i / cells) * step;
+      const norm = (code % 64) / 64;
+      const color = norm > 0.72 ? '#ff2a4b' : norm > 0.42 ? '#00e5ff' : norm > 0.2 ? '#ffd54f' : '#132238';
+      const pad = Math.max(1, step * (0.1 + (1 - norm) * 0.25));
+      shapes += `<rect x="${(x + pad).toFixed(1)}" y="${(y + pad).toFixed(1)}" width="${Math.max(2, step - pad * 2).toFixed(1)}" height="${Math.max(2, step - pad * 2).toFixed(1)}" fill="${color}" fill-opacity="${(0.25 + norm * 0.75).toFixed(2)}"/>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">${shapes}</svg>`;
+  }
+
+  function ingestUserFile(file) {
+    if (!file) return;
+    const statusEl = document.getElementById('mStatus');
+    const metaEl = document.getElementById('loadedFileMeta');
+    const name = file.name || 'unbekannt';
+    const lowerName = name.toLowerCase();
+    const mime = (file.type || '').toLowerCase();
+
+    const baseName = name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (baseName) document.getElementById('fileName').value = baseName;
+
+    const kbInfo = (file.size / 1024).toFixed(1);
+    metaEl.textContent = `AKTIVE QUELLE: ${name} (${kbInfo} KB | ${mime || 'OS-BIN'})`;
+
+    const isSvg = mime === 'image/svg+xml' || lowerName.endsWith('.svg');
+    const isTextData = !isSvg && (
+      mime.startsWith('text/') ||
+      mime === 'application/json' ||
+      mime === 'application/xml' ||
+      /\.(txt|md|json|csv|xml|yaml|yml|ini|log|py|js|html|css)$/i.test(lowerName)
+    );
+
+    if (isSvg) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedImage = null;
+        document.getElementById('svgInput').value = String(ev.target.result || '');
+        document.getElementById('texType').value = 'custom_svg';
+        generateTexture();
+      };
+      reader.readAsText(file, 'UTF-8');
+      return;
+    }
+
+    if (isTextData) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedImage = null;
+        loadedRawText = String(ev.target.result || '');
+        const trimmed = loadedRawText.trim();
+        if (trimmed.startsWith('<svg')) {
+          document.getElementById('svgInput').value = trimmed;
+          document.getElementById('texType').value = 'custom_svg';
+        } else {
+          const res = parseInt(document.getElementById('texRes').value, 10) || 512;
+          document.getElementById('svgInput').value = textToVectorSvg(loadedRawText, res);
+          document.getElementById('texType').value = 'data_matrix';
+        }
+        generateTexture();
+      };
+      reader.readAsText(file, 'UTF-8');
+      return;
+    }
+
+    // Raster image or arbitrary binary fallback
+    const dataReader = new FileReader();
+    dataReader.onload = (ev) => {
+      const dataUrl = String(ev.target.result || '');
+      const img = new Image();
+      img.onload = () => {
+        uploadedImage = img;
+        document.getElementById('texType').value = 'raw_image';
+        generateTexture();
+      };
+      img.onerror = () => {
+        // Fallback: synthesize deterministic byte-vector SVG from arbitrary binary file
+        const res = parseInt(document.getElementById('texRes').value, 10) || 512;
+        uploadedImage = null;
+        loadedRawText = dataUrl.slice(0, 4096);
+        document.getElementById('svgInput').value = textToVectorSvg(loadedRawText, res);
+        document.getElementById('texType').value = 'data_matrix';
+        statusEl.textContent = 'BIN -> VEKTOR MATRIX';
+        generateTexture();
+      };
+      img.src = dataUrl;
+    };
+    dataReader.readAsDataURL(file);
+  }
+
+  // --- 2. Standalone Zero-Dependency 3D Cube Renderer (Perspective Texture Mapper) ---
+  const p3dCanvas = document.getElementById('preview3dCanvas');
+  const p3dCtx = p3dCanvas.getContext('2d');
+  let rotX = -0.45, rotY = 0.65;
+  let isDragging = false, prevX = 0, prevY = 0;
+
+  p3dCanvas.addEventListener('pointerdown', (e) => {
+    isDragging = true; prevX = e.clientX; prevY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; });
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    rotY += (e.clientX - prevX) * 0.012;
+    rotX += (e.clientY - prevY) * 0.012;
+    prevX = e.clientX; prevY = e.clientY;
+  });
+
+  const cubeVerts = [
+    [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+    [-1, -1,  1], [1, -1,  1], [1, 1,  1], [-1, 1,  1]
+  ];
+  const cubeFaces = [
+    [4, 5, 6, 7], // front
+    [1, 0, 3, 2], // back
+    [5, 1, 2, 6], // right
+    [0, 4, 7, 3], // left
+    [3, 7, 6, 2], // top
+    [0, 1, 5, 4]  // bottom
+  ];
+
+  function projectVertex([x, y, z], w, h) {
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const y2 = y * cx - z1 * sx;
+    const z2 = y * sx + z1 * cx;
+    const fov = 260 / (z2 + 4.0);
+    return { x: w * 0.5 + x1 * fov, y: h * 0.5 + y2 * fov, z: z2 };
+  }
+
+  function drawTexturedTriangle(ctx3d, img, p0, p1, p2, t0, t1, t2) {
+    ctx3d.save();
+    ctx3d.beginPath();
+    ctx3d.moveTo(p0.x, p0.y);
+    ctx3d.lineTo(p1.x, p1.y);
+    ctx3d.lineTo(p2.x, p2.y);
+    ctx3d.closePath();
+    ctx3d.clip();
+
+    const denom = t0.u * (t1.v - t2.v) + t1.u * (t2.v - t0.v) + t2.u * (t0.v - t1.v);
+    if (Math.abs(denom) > 1e-5) {
+      const m11 = (p0.x * (t1.v - t2.v) + p1.x * (t2.v - t0.v) + p2.x * (t0.v - t1.v)) / denom;
+      const m12 = (p0.y * (t1.v - t2.v) + p1.y * (t2.v - t0.v) + p2.y * (t0.v - t1.v)) / denom;
+      const m21 = (p0.x * (t2.u - t1.u) + p1.x * (t0.u - t2.u) + p2.x * (t1.u - t0.u)) / denom;
+      const m22 = (p0.y * (t2.u - t1.u) + p1.y * (t0.u - t2.u) + p2.y * (t1.u - t0.u)) / denom;
+      const dx = (p0.x * (t1.u * t2.v - t2.u * t1.v) + p1.x * (t2.u * t0.v - t0.u * t2.v) + p2.x * (t0.u * t1.v - t1.u * t0.v)) / denom;
+      const dy = (p0.y * (t1.u * t2.v - t2.u * t1.v) + p1.y * (t2.u * t0.v - t0.u * t2.v) + p2.y * (t0.u * t1.v - t1.u * t0.v)) / denom;
+      ctx3d.transform(m11, m12, m21, m22, dx, dy);
+      ctx3d.drawImage(img, 0, 0);
+    }
+    ctx3d.restore();
+  }
+
+  function render3DCube() {
+    requestAnimationFrame(render3DCube);
+    if (!isDragging) rotY += 0.008;
+    const w = p3dCanvas.width, h = p3dCanvas.height;
+    p3dCtx.fillStyle = '#04070e';
+    p3dCtx.fillRect(0, 0, w, h);
+
+    const proj = cubeVerts.map(v => projectVertex(v, w, h));
+    const sorted = cubeFaces
+      .map(f => ({
+        f,
+        avgZ: (proj[f[0]].z + proj[f[1]].z + proj[f[2]].z + proj[f[3]].z) * 0.25
+      }))
+      .sort((a, b) => b.avgZ - a.avgZ);
+
+    const s = canvas.width || 512;
+    const uv = [{ u: 0, v: 0 }, { u: s, v: 0 }, { u: s, v: s }, { u: 0, v: s }];
+
+    for (const item of sorted) {
+      const [i0, i1, i2, i3] = item.f;
+      const p0 = proj[i0], p1 = proj[i1], p2 = proj[i2], p3 = proj[i3];
+      const cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+      if (cross >= 0) continue; // Backface culling
+
+      drawTexturedTriangle(p3dCtx, canvas, p0, p1, p2, uv[0], uv[1], uv[2]);
+      drawTexturedTriangle(p3dCtx, canvas, p0, p2, p3, uv[0], uv[2], uv[3]);
+
+      p3dCtx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+      p3dCtx.lineWidth = 1;
+      p3dCtx.beginPath();
+      p3dCtx.moveTo(p0.x, p0.y); p3dCtx.lineTo(p1.x, p1.y);
+      p3dCtx.lineTo(p2.x, p2.y); p3dCtx.lineTo(p3.x, p3.y);
+      p3dCtx.closePath();
+      p3dCtx.stroke();
+    }
+  }
+  render3DCube();
+
+  // --- 3. Procedural & Vector Texture Synthesis ---
+  function drawPattern(targetCtx, size, type, freq) {
+    targetCtx.clearRect(0, 0, size, size);
+    const cells = Math.max(2, freq);
+    const step = size / cells;
+
+    if (type === 'raw_image') {
+      targetCtx.fillStyle = '#050914';
+      targetCtx.fillRect(0, 0, size, size);
+      if (uploadedImage) {
+        targetCtx.drawImage(uploadedImage, 0, 0, size, size);
+      }
+      return true;
+    }
+
+    if (type === 'arena_grid') {
+      targetCtx.fillStyle = '#050914';
+      targetCtx.fillRect(0, 0, size, size);
+      targetCtx.strokeStyle = '#0f3b66';
+      targetCtx.lineWidth = Math.max(1, size / 256);
+      for (let i = 0; i <= cells; i++) {
+        const p = Math.round(i * step);
+        targetCtx.beginPath(); targetCtx.moveTo(p, 0); targetCtx.lineTo(p, size); targetCtx.stroke();
+        targetCtx.beginPath(); targetCtx.moveTo(0, p); targetCtx.lineTo(size, p); targetCtx.stroke();
+      }
+      targetCtx.strokeStyle = '#00e5ff';
+      targetCtx.lineWidth = Math.max(2, size / 160);
+      targetCtx.strokeRect(step, step, size - step * 2, size - step * 2);
+    } else if (type === 'armor_plate') {
+      targetCtx.fillStyle = '#111927';
+      targetCtx.fillRect(0, 0, size, size);
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          targetCtx.fillStyle = ((x + y) % 2 === 0) ? '#182436' : '#121b29';
+          targetCtx.fillRect(x * step + 2, y * step + 2, step - 4, step - 4);
+          targetCtx.strokeStyle = '#334866';
+          targetCtx.lineWidth = 1;
+          targetCtx.strokeRect(x * step + 2, y * step + 2, step - 4, step - 4);
+        }
+      }
+      targetCtx.strokeStyle = '#ff2a4b';
+      targetCtx.lineWidth = Math.max(2, size / 180);
+      targetCtx.strokeRect(size * 0.12, size * 0.12, size * 0.76, size * 0.76);
+    } else if (type === 'kirlian_pi2') {
+      const img = targetCtx.createImageData(size, size);
+      const d = img.data;
+      const ratio = SQRT_5 / PI_DIV_2;
+      for (let y = 0; y < size; y++) {
+        const ny = (y / size) * 2 - 1;
+        for (let x = 0; x < size; x++) {
+          const nx = (x / size) * 2 - 1;
+          const r = Math.hypot(nx, ny);
+          const wave = Math.abs(Math.sin((nx + ny) * cells * PI_DIV_2 * 0.35)) * Math.exp(-Math.abs(r - 0.55) * 4.5);
+          const corona = Math.min(1, wave * ratio * 1.4);
+          const idx = (y * size + x) * 4;
+          d[idx] = Math.min(255, Math.round(corona * 255));
+          d[idx + 1] = Math.min(255, Math.round(corona * 190));
+          d[idx + 2] = Math.min(255, Math.round(60 + (1 - corona) * 195));
+          d[idx + 3] = 255;
+        }
+      }
+      targetCtx.putImageData(img, 0, 0);
+    } else if (type === 'r4_vector') {
+      targetCtx.fillStyle = '#0a0f18';
+      targetCtx.fillRect(0, 0, size, size);
+      targetCtx.strokeStyle = '#ffd54f';
+      targetCtx.lineWidth = Math.max(2, size / 140);
+      targetCtx.strokeRect(size * 0.16, size * 0.16, size * 0.68, size * 0.68);
+      targetCtx.strokeStyle = '#00e5ff';
+      targetCtx.beginPath();
+      targetCtx.moveTo(size * 0.16, size * 0.5);
+      targetCtx.lineTo(size * 0.84, size * 0.5);
+      targetCtx.moveTo(size * 0.5, size * 0.16);
+      targetCtx.lineTo(size * 0.5, size * 0.84);
+      targetCtx.stroke();
+      targetCtx.strokeStyle = '#ff2a4b';
+      targetCtx.strokeRect(size * 0.32, size * 0.32, size * 0.36, size * 0.36);
+    } else if (type === 'custom_svg' || type === 'data_matrix') {
+      const dataUrl = normalizeSvgToDataUrl(document.getElementById('svgInput').value, size);
+      if (!dataUrl) return true;
+      const im = new Image();
+      im.onload = () => {
+        targetCtx.clearRect(0, 0, size, size);
+        targetCtx.drawImage(im, 0, 0, size, size);
+        finalizeTexture(size);
+      };
+      im.onerror = () => {
+        const statusEl = document.getElementById('mStatus');
+        statusEl.textContent = 'SVG SYNTAX-FEHLER';
+        statusEl.className = 'm-val over';
+      };
+      im.src = dataUrl;
+      return false;
+    }
+
+    if (uploadedImage && type !== 'custom_svg' && type !== 'data_matrix') {
+      targetCtx.globalAlpha = 0.45;
+      targetCtx.drawImage(uploadedImage, 0, 0, size, size);
+      targetCtx.globalAlpha = 1.0;
+    }
+    return true;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = parts[0].match(/:(.*?);/)[1];
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function canvasToPngBlob(c) {
+    return new Promise((resolve) => {
+      try {
+        if (typeof c.toBlob === 'function') {
+          c.toBlob((b) => resolve(b || dataUrlToBlob(c.toDataURL('image/png'))), 'image/png');
+        } else {
+          resolve(dataUrlToBlob(c.toDataURL('image/png')));
+        }
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  function triggerDownload(blob, filenameWithExt) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filenameWithExt;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1500);
+  }
+
+  async function finalizeTexture(size) {
+    const capKB = parseInt(document.getElementById('capRange').value, 10);
+    const capBytes = capKB * 1024;
+    document.getElementById('lblCap').textContent = capKB;
+
+    let blob = await canvasToPngBlob(canvas);
+    let activeSize = size;
+
+    while (blob && blob.size > capBytes && activeSize > 64) {
+      activeSize = Math.max(64, Math.floor(activeSize * 0.8));
+      workCanvas.width = workCanvas.height = activeSize;
+      workCtx.drawImage(canvas, 0, 0, activeSize, activeSize);
+      blob = await canvasToPngBlob(workCanvas);
+    }
+
+    if (activeSize !== canvas.width) {
+      workCanvas.width = workCanvas.height = activeSize;
+      workCtx.drawImage(canvas, 0, 0, activeSize, activeSize);
+      canvas.width = canvas.height = activeSize;
+      ctx.drawImage(workCanvas, 0, 0);
+    }
+
+    latestBlob = blob;
+    const bytes = blob ? blob.size : 0;
+    const kb = bytes / 1024;
+    const pct = (bytes / capBytes) * 100;
+
+    document.getElementById('texDimLabel').textContent = `${activeSize} × ${activeSize} px`;
+    document.getElementById('mSizeKB').textContent = `${kb.toFixed(2)} KB`;
+    document.getElementById('mBytes').textContent = `${bytes.toLocaleString('de-DE')} B`;
+    document.getElementById('mBudget').textContent = `${pct.toFixed(1)} %`;
+
+    const statusEl = document.getElementById('mStatus');
+    const sizeEl = document.getElementById('mSizeKB');
+    if (blob && bytes <= capBytes) {
+      statusEl.textContent = `OK (<= ${capKB} KB)`;
+      statusEl.className = 'm-val ok';
+      sizeEl.className = 'm-val ok';
+    } else {
+      statusEl.textContent = blob ? `UEBER ${capKB} KB` : 'EXPORT-FEHLER';
+      statusEl.className = 'm-val over';
+      sizeEl.className = 'm-val over';
+    }
+  }
+
+  async function generateTexture() {
+    const type = document.getElementById('texType').value;
+    const size = parseInt(document.getElementById('texRes').value, 10);
+    const freq = parseInt(document.getElementById('freqRange').value, 10);
+    document.getElementById('lblFreq').textContent = freq;
+
+    canvas.width = canvas.height = size;
+    const syncDone = drawPattern(ctx, size, type, freq);
+    if (syncDone) {
+      await finalizeTexture(size);
+    }
+  }
+
+  // --- 4. Event Wiring ---
+  document.getElementById('btnOsOpen').addEventListener('click', openOsFileManager);
+  document.getElementById('btnGenerate').addEventListener('click', generateTexture);
+  document.getElementById('btnFit500').addEventListener('click', () => finalizeTexture(canvas.width));
+  document.getElementById('texType').addEventListener('change', generateTexture);
+  document.getElementById('texRes').addEventListener('change', generateTexture);
+  document.getElementById('freqRange').addEventListener('input', generateTexture);
+  document.getElementById('capRange').addEventListener('input', () => finalizeTexture(canvas.width));
+  document.getElementById('svgInput').addEventListener('input', () => {
+    const mode = document.getElementById('texType').value;
+    if (mode === 'custom_svg' || mode === 'data_matrix') generateTexture();
+  });
+
+  document.getElementById('btnClearImg').addEventListener('click', () => {
+    uploadedImage = null;
+    loadedRawText = '';
+    loadedFileHandle = null;
+    document.getElementById('loadedFileMeta').textContent = 'AKTIVE QUELLE: INTERNER GENERATOR';
+    const mode = document.getElementById('texType').value;
+    if (mode === 'raw_image' || mode === 'data_matrix') {
+      document.getElementById('texType').value = 'arena_grid';
+    }
+    generateTexture();
+  });
+
+  document.getElementById('uploadFile').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    ingestUserFile(file);
+    e.target.value = '';
+  });
+
+  window.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    document.body.classList.add('drag-active');
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (e.relatedTarget === null) document.body.classList.remove('drag-active');
+  });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    document.body.classList.remove('drag-active');
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) ingestUserFile(file);
+  });
+
+  window.addEventListener('paste', (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.kind === 'file') {
+        const file = item.getAsFile();
+        if (file) { ingestUserFile(file); break; }
+      }
+    }
+  });
+
+  document.getElementById('btnDownload').addEventListener('click', async () => {
+    await finalizeTexture(canvas.width);
+    if (!latestBlob) return;
+    const safeName = (document.getElementById('fileName').value.trim() || '3d_texture_500kb').replace(/[^a-zA-Z0-9_-]/g, '_');
+    triggerDownload(latestBlob, `${safeName}.png`);
+  });
+
+  document.getElementById('btnSaveSvg').addEventListener('click', () => {
+    const svgText = document.getElementById('svgInput').value.trim();
+    const safeName = (document.getElementById('fileName').value.trim() || '3d_vector_texture').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    triggerDownload(svgBlob, `${safeName}.svg`);
+  });
+
+  generateTexture();
+})();
+</script>
+</body>
+</html>
