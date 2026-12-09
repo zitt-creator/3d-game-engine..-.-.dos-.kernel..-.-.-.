@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Z.ITT-DOS v8.4 // STREET STRIKER 3D — AUTONOMOUS AI COLOSSEUM</title>
+<style>
+  :root {
+    --bg-void: #04070e;
+    --cyan: #00f3ff;
+    --cyan-glow: rgba(0, 243, 255, 0.35);
+    --amber: #ffaa00;
+    --amber-glow: rgba(255, 170, 0, 0.35);
+    --crimson: #ff2a55;
+    --emerald: #00ff99;
+    --violet: #b84dff;
+    --text-main: #eef5ff;
+    --text-dim: #7b8da8;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  #webgl-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1;
+    display: block;
+    cursor: grab;
+    filter: contrast(1.1) saturate(1.24) brightness(1.04);
+  }
+
+  #webgl-canvas:active {
+    cursor: grabbing;
+  }
+
+  #crt-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at center, transparent 58%, rgba(2, 4, 10, 0.72) 100%),
+      repeating-linear-gradient(0deg, rgba(0, 243, 255, 0.03) 0px, rgba(0, 243, 255, 0.03) 1px, transparent 1px, transparent 3px);
+  }
+
+  #kirlian-flash-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, rgba(0, 243, 255, 0.18), rgba(255, 42, 85, 0.38));
+    mix-blend-mode: screen;
+    transition: opacity 0.08s ease-out;
+  }
+
+  /* Heads-Up Display Overlay */
+  #hud-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--safe-top) max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left));
+  }
+
+  .interactive {
+    pointer-events: auto;
+  }
+
+  .top-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+  }
+
+  /* Minimal Top Audio & Seed Telemetry Bar */
+  .audio-console-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 30px;
+    background: rgba(5, 9, 19, 0.92);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.42);
+    border-left: 1px solid rgba(0, 243, 255, 0.25);
+    border-right: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 0 0 8px 8px;
+    padding: 3px 10px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+    flex-wrap: wrap;
+  }
+
+  .sys-tag-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  .chip-tag {
+    background: rgba(0, 255, 153, 0.14);
+    border: 1px solid rgba(0, 255, 153, 0.65);
+    color: var(--emerald);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 8.5px;
+  }
+
+  .chip-seed {
+    background: rgba(184, 77, 255, 0.16);
+    border-color: rgba(184, 77, 255, 0.7);
+    color: #e4b8ff;
+  }
+
+  .fft-strip {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    max-width: 150px;
+    min-width: 56px;
+    height: 16px;
+  }
+
+  #fft-canvas {
+    width: 100%;
+    height: 15px;
+    background: rgba(0, 0, 0, 0.68);
+    border-radius: 3px;
+    border: 1px solid rgba(0, 243, 255, 0.28);
+  }
+
+  /* User-Manual Audio-Only Controls: Sound On/Off & Volume Sliders */
+  .manual-audio-deck {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .snd-btn {
+    background: rgba(12, 20, 36, 0.96);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    color: var(--text-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+  }
+
+  .snd-btn.on {
+    background: rgba(0, 255, 153, 0.22);
+    border-color: var(--emerald);
+    color: var(--emerald);
+    box-shadow: 0 0 8px rgba(0, 255, 153, 0.28);
+  }
+
+  .snd-btn.off {
+    background: rgba(255, 42, 85, 0.22);
+    border-color: var(--crimson);
+    color: #ff859f;
+  }
+
+  .vol-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-dim);
+    background: rgba(0, 0, 0, 0.45);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .vol-group input[type="range"] {
+    width: 68px;
+    height: 4px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .vol-group input[type="range"].sfx-range {
+    accent-color: var(--amber);
+  }
+
+  .vol-val {
+    color: #fff;
+    min-width: 26px;
+    text-align: right;
+  }
+
+  /* Fighter Health & Kirlian Telemetry Bars */
+  .combat-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: clamp(6px, 1.1vw, 14px);
+  }
+
+  .fighter-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(7, 12, 24, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 7px;
+    padding: 4px 9px;
+    backdrop-filter: blur(6px);
+  }
+
+  .fighter-card.p2 {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .fighter-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font-size: clamp(10px, 1.1vw, 13px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .fighter-card.p2 .fighter-title-row {
+    flex-direction: row-reverse;
+  }
+
+  .ai-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 8px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0, 243, 255, 0.16);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    margin-left: 6px;
+  }
+
+  .ai-badge.p2-tag {
+    background: rgba(255, 170, 0, 0.16);
+    border-color: var(--amber);
+    color: var(--amber);
+    margin-left: 0;
+    margin-right: 6px;
+  }
+
+  .hp-bar-outer {
+    width: 100%;
+    height: clamp(8px, 1.15dvh, 12px);
+    background: rgba(0, 0, 0, 0.76);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .hp-bar-inner {
+    height: 100%;
+    width: 100%;
+    border-radius: 5px;
+    transition: width 0.1s ease-out;
+  }
+
+  .hp-bar-inner.p1 {
+    background: linear-gradient(90deg, var(--crimson), var(--cyan));
+    box-shadow: 0 0 10px var(--cyan);
+  }
+
+  .hp-bar-inner.p2 {
+    background: linear-gradient(270deg, #1d4ed8, var(--amber));
+    box-shadow: 0 0 10px var(--amber);
+    float: right;
+  }
+
+  .meter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .fighter-card.p2 .meter-row {
+    flex-direction: row-reverse;
+  }
+
+  .sub-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .sub-fill.stamina {
+    height: 100%;
+    width: 100%;
+    background: var(--emerald);
+  }
+
+  .sub-fill.kirlian {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--amber), var(--violet));
+  }
+
+  .round-pips {
+    display: flex;
+    gap: 3px;
+  }
+
+  .pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--amber);
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .pip.lit {
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
+  }
+
+  .bolt-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 8.5px;
+    color: var(--cyan);
+  }
+
+  .clock-module {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 12, 24, 0.88);
+    border: 1px solid var(--amber);
+    border-radius: 8px;
+    padding: 3px 11px;
+    box-shadow: 0 0 14px rgba(255, 170, 0, 0.25);
+    min-width: clamp(62px, 7.5vw, 88px);
+  }
+
+  .clock-sub {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 7.5px;
+    color: var(--amber);
+    letter-spacing: 0.06em;
+  }
+
+  #clock-digits {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: clamp(17px, 2.2vw, 25px);
+    font-weight: 900;
+    line-height: 1;
+    color: #ffffff;
+    text-shadow: 0 0 10px var(--amber);
+  }
+
+  /* Center Stage Announcer & Combo Counters */
+  .stage-overlay {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  #announcer-text {
+    font-size: clamp(22px, 4.6vw, 56px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 24px var(--cyan), 0 4px 0 #000;
+    opacity: 0;
+    transform: scale(0.86);
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  #announcer-text.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .combo-pill {
+    position: absolute;
+    top: 6%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 900;
+    font-size: clamp(12px, 1.6vw, 19px);
+    padding: 3px 10px;
+    border-radius: 7px;
+    background: rgba(0, 0, 0, 0.78);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    opacity: 0;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  #p1-combo-pill { left: 1.5%; }
+  #p2-combo-pill { right: 1.5%; border-color: var(--amber); color: var(--amber); }
+  .combo-pill.show { opacity: 1; transform: translateY(-4px); }
+
+  /* Subtle Bottom Telemetry Ticker (Pure Autonomous Spectator Display) */
+  .bottom-telemetry-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 4px 10px;
+    background: rgba(5, 9, 19, 0.82);
+    border: 1px solid rgba(0, 243, 255, 0.24);
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    color: var(--text-dim);
+    backdrop-filter: blur(6px);
+  }
+
+  .telemetry-highlight {
+    color: var(--cyan);
+    font-weight: 700;
+  }
+
+  @media (max-width: 760px) {
+    .fft-strip, .hide-sm { display: none; }
+    .vol-group input[type="range"] { width: 52px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Standalone Zero-Dependency 3D WebGL Viewport -->
+  <canvas id="webgl-canvas"></canvas>
+  <div id="crt-mask"></div>
+  <div id="kirlian-flash-veil"></div>
+
+  <!-- Heads-Up Display Overlay -->
+  <div id="hud-shell">
+    <div class="top-cluster">
+      <!-- Audio-Only User Control Bar (Sound On/Off & Volume Sliders) -->
+      <div class="audio-console-bar interactive">
+        <div class="sys-tag-group">
+          <span>Z.ITT-DOS v8.4 // SS3D</span>
+          <span class="chip-tag">FULL AI MATCH</span>
+          <span class="chip-tag chip-seed" id="seed-telemetry">SEED: 0x00000000 • 138 BPM • E-PHRYG</span>
+        </div>
+
+        <div class="fft-strip" title="Autonomous Synth & Combat DSP FFT">
+          <canvas id="fft-canvas" width="240" height="24"></canvas>
+        </div>
+
+        <div class="manual-audio-deck">
+          <button class="snd-btn on" id="btn-sound-toggle" title="Toggle Master Audio On/Off">SOUND: ON</button>
+          <div class="vol-group" title="Autonomous Infinite-Seed Background Music Volume">
+            <span>BGM</span>
+            <input type="range" id="bgm-vol-slider" min="0" max="100" value="65">
+            <span class="vol-val" id="bgm-vol-val">65%</span>
+          </div>
+          <div class="vol-group" title="Autonomous Combat Foley SFX Volume">
+            <span>SFX</span>
+            <input type="range" id="sfx-vol-slider" class="sfx-range" min="0" max="100" value="80">
+            <span class="vol-val" id="sfx-vol-val">80%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fighter Telemetry Bars -->
+      <div class="combat-header">
+        <div class="fighter-card p1">
+          <div class="fighter-title-row">
+            <div>
+              <span style="color: var(--cyan);">P1 // STRIKER-01</span>
+              <span class="ai-badge" id="p1-ai-state">AI:VANGUARD</span>
+            </div>
+            <div class="round-pips" id="p1-pips">
+              <span class="pip"></span><span class="pip"></span>
+            </div>
+          </div>
+          <div class="hp-bar-outer"><div class="hp-bar-inner p1" id="p1-hp"></div></div>
+          <div class="meter-row">
+            <div class="sub-track"><div class="sub-fill stamina" id="p1-stam"></div></div>
+            <div class="sub-track"><div class="sub-fill kirlian" id="p1-super"></div></div>
+            <span class="bolt-counter" id="p1-bolts">.45: 6/6</span>
+          </div>
+        </div>
+
+        <div class="clock-module">
+          <span class="clock-sub" id="round-tag">R1</span>
+          <div id="clock-digits">99</div>
+          <span class="clock-sub">π/2=√5</span>
+        </div>
+
+        <div class="fighter-card p2">
+          <div class="fighter-title-row">
+            <div>
+              <span class="ai-badge p2-tag" id="p2-ai-state">AI:NEMESIS</span>
+              <span style="color: var(--amber);">P2 // VECTOR-BOT</span>
+            </div>
+            <div class="round-pips" id="p2-pips">
+              <span class="pip"></span><span class="pip"></span>
+            </div>
+          </div>
+          <div class="hp-bar-outer"><div class="hp-bar-inner p2" id="p2-hp"></div></div>
+          <div class="meter-row">
+            <span class="bolt-counter" id="p2-bolts">.45: 6/6</span>
+            <div class="sub-track"><div class="sub-fill kirlian" id="p2-super"></div></div>
+            <div class="sub-track"><div class="sub-fill stamina" id="p2-stam"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Stage Announcer & Combo Counters -->
+    <div class="stage-overlay">
+      <div id="p1-combo-pill" class="combo-pill">2 HIT COMBO!</div>
+      <div id="p2-combo-pill" class="combo-pill">2 HIT COMBO!</div>
+      <div id="announcer-text">// AUTONOMOUS DUEL ENGAGED</div>
+    </div>
+
+    <!-- Bottom Autonomous Match & Synth Status Ticker -->
+    <div class="bottom-telemetry-bar">
+      <span><span class="telemetry-highlight">MATCH ENGINE:</span> 100% AUTONOMOUS AI-VS-AI • AUTO-LOOPING CHAMPIONSHIP</span>
+      <span class="hide-sm" id="synth-loop-telemetry">LOOP #1 • MUTATION READY</span>
+      <span class="hide-sm">CAMERA: AI CINEMATOGRAPHER • DRAG TO PEEK</span>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. Z.ITT-DOS v8.4 KERNEL CONSTANTS & CRYPTO-RANDOM INFINITE SEED GENERATOR
+     ============================================================================ */
+  const PI_DIV_2 = Math.PI / 2.0;        // 1.57079633
+  const SQRT_5 = Math.sqrt(5.0);         // 2.23606798
+  const PHI = (1.0 + SQRT_5) / 2.0;      // 1.61803399
+
+  function generateCryptoSeed32() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return arr[0] >>> 0;
+    }
+    return ((Math.random() * 0xffffffff) ^ (Date.now() & 0xffffffff)) >>> 0;
+  }
+
+  /* Mulberry32 Deterministic PRNG driven by fresh 32-bit random seeds per loop */
+  class SeededPRNG {
+    constructor(seed = generateCryptoSeed32()) {
+      this.reseed(seed);
+    }
+    reseed(seed) {
+      this.seed = seed >>> 0;
+      this.state = this.seed;
+    }
+    next() {
+      let t = (this.state += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    range(min, max) {
+      return min + this.next() * (max - min);
+    }
+    int(min, max) {
+      return Math.floor(this.range(min, max + 1));
+    }
+    pick(arr) {
+      return arr[Math.floor(this.next() * arr.length)];
+    }
+  }
+
+  /* ============================================================================
+     2. AUTONOMOUS INFINITE-SEED BACKGROUND MUSIC SYNTH + COMBAT FOLEY DSP
+     ============================================================================ */
+  const SCALE_BANKS = [
+    { name: 'E-PHRYG',  root: 82.41, intervals: [0, 1, 4, 5, 7, 8, 10, 12] },
+    { name: 'C-MINOR',  root: 65.41, intervals: [0, 2, 3, 5, 7, 8, 10, 12] },
+    { name: 'F#-LOCR',  root: 92.50, intervals: [0, 1, 3, 5, 6, 8, 10, 12] },
+    { name: 'D-DORIAN', root: 73.42, intervals: [0, 2, 3, 5, 7, 9, 10, 12] },
+    { name: 'A-HARM',   root: 55.00, intervals: [0, 2, 3, 5, 7, 8, 11, 12] }
+  ];
+
+  class InfiniteSeedBackgroundSynth {
+    constructor(audioCtx, masterDest, noiseBuffer, initialGain) {
+      this.ctx = audioCtx;
+      this.noiseBuffer = noiseBuffer;
+      this.bgmBus = this.ctx.createGain();
+      this.bgmBus.gain.value = initialGain;
+      this.bgmBus.connect(masterDest);
+
+      /* Tube WaveShaper + Guitar/Synth Cabinet LPF */
+      this.distortion = this.ctx.createWaveShaper();
+      this.distortion.curve = this.makeTubeCurve(150);
+      this.distortion.oversample = '4x';
+
+      this.cabFilter = this.ctx.createBiquadFilter();
+      this.cabFilter.type = 'lowpass';
+      this.cabFilter.frequency.value = 3200;
+      this.cabFilter.Q.value = 1.3;
+
+      this.riffBus = this.ctx.createGain();
+      this.riffBus.gain.value = 0.23;
+      this.distortion.connect(this.cabFilter);
+      this.cabFilter.connect(this.riffBus);
+      this.riffBus.connect(this.bgmBus);
+
+      this.rng = new SeededPRNG();
+      this.loopCount = 0;
+      this.currentStep = 0;
+      this.nextNoteTime = 0;
+      this.timerId = null;
+      this.isRunning = false;
+
+      this.mutateInfiniteSeed();
+    }
+
+    makeTubeCurve(amount) {
+      const n = 44100;
+      const curve = new Float32Array(n);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+
+    /* Generates a brand-new random seed & procedural 32-step pattern every loop cycle */
+    mutateInfiniteSeed() {
+      const newSeed = generateCryptoSeed32();
+      this.rng.reseed(newSeed);
+      this.loopCount += 1;
+
+      this.bpm = this.rng.int(128, 152);
+      this.stepDur = 60 / this.bpm / 4;
+      this.scale = this.rng.pick(SCALE_BANKS);
+      this.reeseDetune = this.rng.range(10, 22);
+      this.bassCutoffStart = this.rng.range(420, 780);
+
+      /* Build 16-step Kick & Snare matrices from seed */
+      this.kickMask = new Array(16).fill(false);
+      this.snareMask = new Array(16).fill(false);
+      this.ghostMask = new Array(16).fill(false);
+      this.kickMask[0] = true;
+      this.snareMask[4] = true;
+      this.snareMask[12] = true;
+
+      for (let s = 1; s < 16; s++) {
+        if (s !== 4 && s !== 12 && this.rng.next() < 0.28) this.kickMask[s] = true;
+        if (s !== 4 && s !== 12 && this.rng.next() < 0.18) this.ghostMask[s] = true;
+      }
+
+      /* Build 32-step Riff, Acid Sub-Bass & FM Anvil matrices from seed */
+      this.riffPattern = new Array(32).fill(null);
+      this.bassPattern = new Array(32).fill(null);
+      this.anvilPattern = new Array(32).fill(false);
+      this.arpPattern = new Array(32).fill(null);
+
+      for (let step = 0; step < 32; step++) {
+        const semi = this.rng.pick(this.scale.intervals);
+        const freq = this.scale.root * Math.pow(2, semi / 12);
+
+        if (step % 2 === 0 || this.rng.next() < 0.34) {
+          if (this.rng.next() < 0.72) {
+            const palmMute = (step % 4 !== 0) && (this.rng.next() < 0.55);
+            this.riffPattern[step] = {
+              hz: freq,
+              dur: palmMute ? this.stepDur * 1.1 : this.stepDur * 2.1,
+              palmMute
+            };
+          }
+        }
+
+        if (step % 2 === 0 && this.rng.next() < 0.68) {
+          this.bassPattern[step] = freq * 0.5;
+        }
+
+        if ((step % 8 === 2 || step % 8 === 6) && this.rng.next() < 0.65) {
+          this.anvilPattern[step] = true;
+        }
+
+        if (this.rng.next() < 0.45) {
+          const oct = this.rng.next() < 0.5 ? 2 : 4;
+          this.arpPattern[step] = freq * oct;
+        }
+      }
+
+      const hexSeed = '0x' + newSeed.toString(16).toUpperCase().padStart(8, '0');
+      const seedEl = document.getElementById('seed-telemetry');
+      const loopEl = document.getElementById('synth-loop-telemetry');
+      if (seedEl) seedEl.textContent = `SEED: ${hexSeed} • ${this.bpm} BPM • ${this.scale.name}`;
+      if (loopEl) loopEl.textContent = `LOOP #${this.loopCount} • ACTIVE SEED ${hexSeed}`;
+    }
+
+    start() {
+      if (this.isRunning) return;
+      this.isRunning = true;
+      this.nextNoteTime = this.ctx.currentTime + 0.04;
+      this.timerId = setInterval(() => this.scheduler(), 25);
+    }
+
+    scheduler() {
+      if (!this.isRunning || this.ctx.state === 'suspended') return;
+      while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+        this.scheduleStep(this.currentStep, this.nextNoteTime);
+        this.nextNoteTime += this.stepDur;
+        this.currentStep += 1;
+        if (this.currentStep >= 32) {
+          this.currentStep = 0;
+          /* Infinite non-repeating seed mutation at every 32-step bar boundary */
+          this.mutateInfiniteSeed();
+        }
+      }
+    }
+
+    scheduleStep(step, t) {
+      const s16 = step % 16;
+
+      if (this.kickMask[s16]) {
+        this.triggerKick(t, s16 === 0 ? 1.0 : 0.84);
+      }
+      if (this.snareMask[s16]) {
+        this.triggerSnare(t, 0.90, false);
+      } else if (this.ghostMask[s16]) {
+        this.triggerSnare(t, 0.34, true);
+      }
+
+      this.triggerHat(t, s16 === 14 ? 0.14 : 0.042, s16 % 2 === 0 ? 0.20 : 0.11);
+
+      if (this.anvilPattern[step]) {
+        this.triggerSteelAnvil(t, step === 30 ? 1.18 : 1.0);
+      }
+
+      const riff = this.riffPattern[step];
+      if (riff) {
+        this.triggerPowerChord(t, riff.hz, riff.dur, riff.palmMute);
+      }
+
+      const bassHz = this.bassPattern[step];
+      if (bassHz) {
+        this.triggerReeseBass(t, bassHz, this.stepDur * 1.8);
+      }
+
+      const arpHz = this.arpPattern[step];
+      if (arpHz) {
+        this.triggerQuadratureArp(t, arpHz, this.stepDur * 0.9);
+      }
+    }
+
+    triggerKick(t, vel) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.085);
+      osc.frequency.exponentialRampToValueAtTime(28, t + 0.22);
+      gain.gain.setValueAtTime(0.66 * vel, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(gain);
+      gain.connect(this.bgmBus);
+      osc.start(t);
+      osc.stop(t + 0.25);
+    }
+
+    triggerSnare(t, vel, isGhost) {
+      const dur = isGhost ? 0.075 : 0.17;
+      const body = this.ctx.createOscillator();
+      const bodyGain = this.ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(215, t);
+      body.frequency.exponentialRampToValueAtTime(92, t + dur * 0.7);
+      bodyGain.gain.setValueAtTime(0.36 * vel, t);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      body.connect(bodyGain);
+      bodyGain.connect(this.bgmBus);
+      body.start(t);
+      body.stop(t + dur + 0.01);
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.value = isGhost ? 2100 : 1650;
+      hp.Q.value = 1.1;
+
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.45 * vel, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      noise.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(this.bgmBus);
+      noise.start(t, Math.random() * 0.4, dur + 0.02);
+      noise.stop(t + dur + 0.03);
+    }
+
+    triggerHat(t, dur, vel) {
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 7800;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vel * 0.40, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      noise.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.bgmBus);
+      noise.start(t, Math.random() * 0.6, dur + 0.01);
+      noise.stop(t + dur + 0.02);
+    }
+
+    triggerSteelAnvil(t, pitchMult) {
+      const carrier = this.ctx.createOscillator();
+      const mod = this.ctx.createOscillator();
+      const modGain = this.ctx.createGain();
+      const bpf = this.ctx.createBiquadFilter();
+      const outGain = this.ctx.createGain();
+
+      carrier.type = 'square';
+      carrier.frequency.setValueAtTime(420 * pitchMult, t);
+      mod.type = 'sawtooth';
+      mod.frequency.setValueAtTime(1185 * pitchMult, t);
+      modGain.gain.setValueAtTime(620, t);
+      modGain.gain.exponentialRampToValueAtTime(12, t + 0.24);
+
+      bpf.type = 'bandpass';
+      bpf.frequency.setValueAtTime(1490 * pitchMult, t);
+      bpf.Q.value = 4.6;
+
+      outGain.gain.setValueAtTime(0.25, t);
+      outGain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(bpf);
+      bpf.connect(outGain);
+      outGain.connect(this.bgmBus);
+
+      carrier.start(t);
+      mod.start(t);
+      carrier.stop(t + 0.30);
+      mod.stop(t + 0.30);
+    }
+
+    triggerPowerChord(t, rootHz, dur, palmMute) {
+      const ratios = [1.0, 1.4983, 2.0];
+      const env = this.ctx.createGain();
+      const muteFilter = this.ctx.createBiquadFilter();
+      muteFilter.type = 'lowpass';
+      muteFilter.frequency.setValueAtTime(palmMute ? 680 : 2850, t);
+      muteFilter.Q.value = palmMute ? 3.2 : 1.1;
+
+      env.gain.setValueAtTime(0.001, t);
+      env.gain.linearRampToValueAtTime(palmMute ? 0.52 : 0.42, t + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      ratios.forEach((r, idx) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = idx === 0 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(rootHz * r, t);
+        osc.detune.setValueAtTime(idx === 1 ? 7 : -6, t);
+        osc.connect(muteFilter);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      });
+
+      muteFilter.connect(env);
+      env.connect(this.distortion);
+    }
+
+    triggerReeseBass(t, freq, dur) {
+      const oscA = this.ctx.createOscillator();
+      const oscB = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      oscA.type = 'sawtooth';
+      oscB.type = 'sawtooth';
+      oscA.frequency.setValueAtTime(freq, t);
+      oscB.frequency.setValueAtTime(freq, t);
+      oscA.detune.setValueAtTime(-this.reeseDetune, t);
+      oscB.detune.setValueAtTime(this.reeseDetune, t);
+
+      lp.type = 'lowpass';
+      lp.Q.value = 5.2;
+      lp.frequency.setValueAtTime(this.bassCutoffStart, t);
+      lp.frequency.exponentialRampToValueAtTime(140, t + dur);
+
+      gain.gain.setValueAtTime(0.30, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      oscA.connect(lp);
+      oscB.connect(lp);
+      lp.connect(gain);
+      gain.connect(this.bgmBus);
+
+      oscA.start(t);
+      oscB.start(t);
+      oscA.stop(t + dur + 0.02);
+      oscB.stop(t + dur + 0.02);
+    }
+
+    triggerQuadratureArp(t, freq, dur) {
+      const osc = this.ctx.createOscillator();
+      const bp = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(freq * 1.5, t);
+      bp.Q.value = 3.0;
+
+      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      osc.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.bgmBus);
+
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+  }
+
+  class StudioCombatAudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.sfxBus = null;
+      this.masterBus = null;
+      this.analyser = null;
+      this.bins = new Uint8Array(64);
+      this.noiseBuffer = null;
+      this.bgmSynth = null;
+
+      this.soundEnabled = true;
+      this.bgmGainVal = 0.65;
+      this.sfxGainVal = 0.80;
+      this.lastStepSoundTime = 0;
+    }
+
+    boot() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.bgmSynth) this.bgmSynth.start();
+        return;
+      }
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioContextCtor();
+
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 1.5);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2.0 - 1.0;
+      }
+
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = this.soundEnabled ? this.sfxGainVal : 0.0;
+
+      /* Studio Master DSP Chain: HPF 24Hz -> 260Hz Notch -> 3.2kHz Presence -> LPF 18.5kHz -> Glue -> -1.2 dBTP Limiter */
+      this.masterBus = this.ctx.createGain();
+      this.masterBus.gain.value = this.soundEnabled ? 0.92 : 0.0;
+
+      const masterHPF = this.ctx.createBiquadFilter();
+      masterHPF.type = 'highpass';
+      masterHPF.frequency.value = 24.0;
+      masterHPF.Q.value = 0.707;
+
+      const mudNotch = this.ctx.createBiquadFilter();
+      mudNotch.type = 'peaking';
+      mudNotch.frequency.value = 260.0;
+      mudNotch.Q.value = 4.2;
+      mudNotch.gain.value = -2.2;
+
+      const presencePeak = this.ctx.createBiquadFilter();
+      presencePeak.type = 'peaking';
+      presencePeak.frequency.value = 3200.0;
+      presencePeak.Q.value = 1.0;
+      presencePeak.gain.value = 2.0;
+
+      const masterLPF = this.ctx.createBiquadFilter();
+      masterLPF.type = 'lowpass';
+      masterLPF.frequency.value = 18500.0;
+      masterLPF.Q.value = 0.707;
+
+      const glueComp = this.ctx.createDynamicsCompressor();
+      glueComp.threshold.value = -15.0;
+      glueComp.knee.value = 6.0;
+      glueComp.ratio.value = 3.0;
+      glueComp.attack.value = 0.008;
+      glueComp.release.value = 0.12;
+
+      const peakLimiter = this.ctx.createDynamicsCompressor();
+      peakLimiter.threshold.value = -1.2;
+      peakLimiter.knee.value = 0.0;
+      peakLimiter.ratio.value = 20.0;
+      peakLimiter.attack.value = 0.001;
+      peakLimiter.release.value = 0.05;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 128;
+      this.bins = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.sfxBus.connect(this.masterBus);
+      this.masterBus.connect(masterHPF);
+      masterHPF.connect(mudNotch);
+      mudNotch.connect(presencePeak);
+      presencePeak.connect(masterLPF);
+      masterLPF.connect(glueComp);
+      glueComp.connect(peakLimiter);
+      peakLimiter.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      this.bgmSynth = new InfiniteSeedBackgroundSynth(
+        this.ctx,
+        this.masterBus,
+        this.noiseBuffer,
+        this.soundEnabled ? this.bgmGainVal : 0.0
+      );
+      this.bgmSynth.start();
+    }
+
+    toggleMasterSound() {
+      this.boot();
+      this.soundEnabled = !this.soundEnabled;
+      const t = this.ctx.currentTime;
+      this.masterBus.gain.setTargetAtTime(this.soundEnabled ? 0.92 : 0.0, t, 0.02);
+      if (this.bgmSynth) {
+        this.bgmSynth.bgmBus.gain.setTargetAtTime(this.soundEnabled ? this.bgmGainVal : 0.0, t, 0.02);
+      }
+      this.sfxBus.gain.setTargetAtTime(this.soundEnabled ? this.sfxGainVal : 0.0, t, 0.02);
+      return this.soundEnabled;
+    }
+
+    setBGMVolume(norm) {
+      this.boot();
+      this.bgmGainVal = norm;
+      if (this.bgmSynth && this.soundEnabled) {
+        this.bgmSynth.bgmBus.gain.setTargetAtTime(this.bgmGainVal, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    setSFXVolume(norm) {
+      this.boot();
+      this.sfxGainVal = norm;
+      if (this.soundEnabled) {
+        this.sfxBus.gain.setTargetAtTime(this.sfxGainVal, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    emitNoiseBurst(t, dur, filterType, freqStart, freqEnd, qVal, amp) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = filterType;
+      flt.Q.value = qVal;
+      flt.frequency.setValueAtTime(freqStart, t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t + dur);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(amp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(this.sfxBus);
+
+      src.start(t, Math.random() * 0.5, dur + 0.02);
+      src.stop(t + dur + 0.03);
+    }
+
+    emitTransientBody(t, dur, waveType, freqStart, freqEnd, amp) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freqStart, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), t + dur);
+
+      g.gain.setValueAtTime(amp, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    triggerCombatSFX(kind) {
+      if (!this.soundEnabled || !this.ctx || this.ctx.state === 'suspended') return;
+      const t = this.ctx.currentTime;
+
+      switch (kind) {
+        case 'SWING_LIGHT':
+          this.emitNoiseBurst(t, 0.13, 'bandpass', 1450, 420, 2.2, 0.34);
+          break;
+        case 'SWING_HEAVY':
+          this.emitNoiseBurst(t, 0.22, 'bandpass', 980, 260, 1.8, 0.52);
+          this.emitTransientBody(t, 0.16, 'sawtooth', 190, 62, 0.22);
+          break;
+        case 'HIT_LIGHT':
+          this.emitTransientBody(t, 0.12, 'triangle', 175, 42, 0.68);
+          this.emitNoiseBurst(t, 0.09, 'bandpass', 2200, 750, 1.4, 0.48);
+          break;
+        case 'HIT_HEAVY':
+          this.emitTransientBody(t, 0.21, 'sine', 145, 28, 0.88);
+          this.emitTransientBody(t, 0.14, 'sawtooth', 260, 52, 0.45);
+          this.emitNoiseBurst(t, 0.18, 'highpass', 1100, 400, 1.0, 0.62);
+          break;
+        case 'BLOCK':
+          this.emitTransientBody(t, 0.09, 'square', 920, 480, 0.38);
+          this.emitNoiseBurst(t, 0.11, 'bandpass', 3400, 1800, 4.5, 0.46);
+          break;
+        case 'BOLT_FIRE':
+          this.emitTransientBody(t, 0.14, 'sawtooth', 880, 58, 0.64);
+          this.emitNoiseBurst(t, 0.15, 'bandpass', 2800, 450, 1.6, 0.58);
+          break;
+        case 'VORTEX':
+          this.emitNoiseBurst(t, 0.34, 'bandpass', 600, 3200, 3.0, 0.66);
+          this.emitTransientBody(t, 0.30, 'sawtooth', 135, 32, 0.72);
+          break;
+        case 'RELOAD':
+          this.emitTransientBody(t, 0.045, 'square', 1400, 950, 0.30);
+          this.emitTransientBody(t + 0.075, 0.055, 'square', 1850, 1250, 0.35);
+          break;
+        case 'JUMP':
+          this.emitTransientBody(t, 0.11, 'sine', 95, 230, 0.34);
+          this.emitNoiseBurst(t, 0.10, 'bandpass', 650, 1300, 1.5, 0.26);
+          break;
+        case 'LAND':
+          this.emitTransientBody(t, 0.10, 'sine', 115, 34, 0.44);
+          this.emitNoiseBurst(t, 0.07, 'lowpass', 480, 140, 1.2, 0.28);
+          break;
+        case 'DASH':
+          this.emitNoiseBurst(t, 0.18, 'bandpass', 1600, 520, 1.3, 0.48);
+          this.emitTransientBody(t, 0.14, 'triangle', 140, 55, 0.32);
+          break;
+        case 'STEP': {
+          if (t - this.lastStepSoundTime < 0.24) return;
+          this.lastStepSoundTime = t;
+          this.emitTransientBody(t, 0.045, 'sine', 110, 48, 0.16);
+          break;
+        }
+        case 'KO':
+          this.emitTransientBody(t, 0.45, 'sine', 120, 24, 0.92);
+          this.emitNoiseBurst(t, 0.42, 'lowpass', 1400, 120, 1.1, 0.72);
+          break;
+      }
+    }
+
+    drawFFT(canvas, timeSec) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const count = 28;
+      const bw = (w / count) - 2;
+
+      if (this.analyser && this.ctx && this.ctx.state === 'running' && this.soundEnabled) {
+        this.analyser.getByteFrequencyData(this.bins);
+        for (let i = 0; i < count; i++) {
+          const norm = this.bins[i] / 255;
+          const bh = Math.max(2, norm * (h - 2));
+          ctx.fillStyle = norm > 0.45 ? '#ff2a55' : (i % 3 === 0 ? '#ffaa00' : '#00f3ff');
+          ctx.fillRect(i * (bw + 2) + 1, h - bh - 1, bw, bh);
+        }
+      } else {
+        for (let i = 0; i < count; i++) {
+          const norm = 0.14 + 0.24 * Math.abs(Math.sin(timeSec * SQRT_5 + i * 0.42));
+          const bh = Math.max(2, norm * (h - 2));
+          ctx.fillStyle = i % 3 === 0 ? '#ffaa00' : '#00f3ff';
+          ctx.fillRect(i * (bw + 2) + 1, h - bh - 1, bw, bh);
+        }
+      }
+    }
+  }
+
+  const combatAudio = new StudioCombatAudioEngine();
+
+  /* Attempt immediate WebAudio start + resume on first user interaction */
+  try { combatAudio.boot(); } catch (_) {}
+  const unlockAudioOnGesture = () => {
+    combatAudio.boot();
+    window.removeEventListener('pointerdown', unlockAudioOnGesture);
+    window.removeEventListener('keydown', unlockAudioOnGesture);
+  };
+  window.addEventListener('pointerdown', unlockAudioOnGesture);
+  window.addEventListener('keydown', unlockAudioOnGesture);
+
+  /* Bind ONLY User-Manual Audio Controls (Sound On/Off + Volume Sliders) */
+  const btnSoundToggle = document.getElementById('btn-sound-toggle');
+  const bgmVolSlider = document.getElementById('bgm-vol-slider');
+  const bgmVolVal = document.getElementById('bgm-vol-val');
+  const sfxVolSlider = document.getElementById('sfx-vol-slider');
+  const sfxVolVal = document.getElementById('sfx-vol-val');
+
+  btnSoundToggle.addEventListener('click', () => {
+    const isOn = combatAudio.toggleMasterSound();
+    btnSoundToggle.textContent = isOn ? 'SOUND: ON' : 'SOUND: OFF';
+    btnSoundToggle.classList.toggle('on', isOn);
+    btnSoundToggle.classList.toggle('off', !isOn);
+  });
+
+  bgmVolSlider.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    bgmVolVal.textContent = `${v}%`;
+    combatAudio.setBGMVolume(v / 100);
+  });
+
+  sfxVolSlider.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    sfxVolVal.textContent = `${v}%`;
+    combatAudio.setSFXVolume(v / 100);
+  });
+
+  /* ============================================================================
+     3. STANDALONE ZERO-DEPENDENCY 3D VECTOR & PERSPECTIVE PROJECTION ENGINE
+     ============================================================================ */
+  const canvas = document.getElementById('webgl-canvas');
+  const ctx2d = canvas.getContext('2d', { alpha: false });
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resizeViewport() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeViewport();
+  window.addEventListener('resize', resizeViewport);
+
+  /* Passive Spectator Camera Peek (Optional drag to shift camera offset; auto-returns) */
+  let userCamYawOffset = 0;
+  let userCamPitchOffset = 0;
+  let dragActive = false;
+  let prevDragX = 0;
+  let prevDragY = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    dragActive = true;
+    prevDragX = e.clientX;
+    prevDragY = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragActive) return;
+    userCamYawOffset -= (e.clientX - prevDragX) * 0.0055;
+    userCamPitchOffset = Math.max(-0.25, Math.min(0.45, userCamPitchOffset + (e.clientY - prevDragY) * 0.004));
+    prevDragX = e.clientX;
+    prevDragY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { dragActive = false; });
+
+  /* 3D Math Helpers */
+  function v3(x = 0, y = 0, z = 0) { return { x, y, z }; }
+  function v3Add(a, b) { return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }; }
+  function v3Sub(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+  function v3Scale(a, s) { return { x: a.x * s, y: a.y * s, z: a.z * s }; }
+  function v3Dot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+  function v3Cross(a, b) {
+    return {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
+    };
+  }
+  function v3Norm(a) {
+    const l = Math.hypot(a.x, a.y, a.z) || 1;
+    return { x: a.x / l, y: a.y / l, z: a.z / l };
+  }
+
+  class Camera3D {
+    constructor() {
+      this.pos = v3(0, 4.4, 11.8);
+      this.lookAt = v3(0, 1.35, 0);
+      this.fov = 52 * (Math.PI / 180);
+      this.forward = v3(0, 0, -1);
+      this.right = v3(1, 0, 0);
+      this.up = v3(0, 1, 0);
+      this.focal = 600;
+    }
+
+    updateBasis() {
+      this.forward = v3Norm(v3Sub(this.lookAt, this.pos));
+      this.right = v3Norm(v3Cross(this.forward, v3(0, 1, 0)));
+      this.up = v3Cross(this.right, this.forward);
+      this.focal = (viewH * 0.5) / Math.tan(this.fov * 0.5);
+    }
+
+    project(pt) {
+      const rel = v3Sub(pt, this.pos);
+      const cz = v3Dot(rel, this.forward);
+      if (cz <= 0.15) return null;
+      const cx = v3Dot(rel, this.right);
+      const cy = v3Dot(rel, this.up);
+      const scale = this.focal / cz;
+      return {
+        x: viewW * 0.5 + cx * scale,
+        y: viewH * 0.5 - cy * scale,
+        z: cz,
+        scale
+      };
+    }
+  }
+
+  const cam3D = new Camera3D();
+
+  /* ============================================================================
+     4. AUTONOMOUS MATCH ENGINE & FULL AI-VS-AI GLADIATOR SYSTEM
+     ============================================================================ */
+  const ARENA_RADIUS = 11.2;
+
+  const EngineState = {
+    roundNum: 1,
+    timer: 99,
+    timerAccum: 0,
+    roundActive: true,
+    hitstop: 0,
+    shakeIntensity: 0,
+    bannerTimer: null,
+    cinePhase: 0
+  };
+
+  const MOVE_DATA = {
+    HIGH_STRIKE:    { dmg: 65,  range: 2.40, dur: 0.30, start: 0.09, end: 0.21, kb: 3.2, lift: 0.6, stam: 8,  type: 'HIGH', swingSfx: 'SWING_LIGHT', hitSfx: 'HIT_LIGHT' },
+    MID_SPIN:       { dmg: 85,  range: 2.60, dur: 0.40, start: 0.13, end: 0.27, kb: 4.8, lift: 1.1, stam: 12, type: 'MID',  swingSfx: 'SWING_LIGHT', hitSfx: 'HIT_LIGHT' },
+    LOW_SWEEP:      { dmg: 75,  range: 2.55, dur: 0.38, start: 0.13, end: 0.25, kb: 3.6, lift: 3.4, stam: 11, type: 'LOW',  swingSfx: 'SWING_LIGHT', hitSfx: 'HIT_LIGHT' },
+    BOLT_45:        { dmg: 95,  range: 18.0, dur: 0.34, start: 0.09, end: 0.13, kb: 4.2, lift: 1.2, stam: 10, type: 'PROJ', swingSfx: 'BOLT_FIRE',   hitSfx: 'HIT_HEAVY' },
+    LAUNCHER:       { dmg: 115, range: 2.50, dur: 0.48, start: 0.15, end: 0.31, kb: 2.6, lift: 7.9, stam: 18, type: 'MID',  swingSfx: 'SWING_HEAVY', hitSfx: 'HIT_HEAVY' },
+    BLADE_SLASH:    { dmg: 135, range: 3.10, dur: 0.52, start: 0.17, end: 0.33, kb: 6.4, lift: 1.8, stam: 20, type: 'HIGH', swingSfx: 'SWING_HEAVY', hitSfx: 'HIT_HEAVY' },
+    KIRLIAN_VORTEX: { dmg: 220, range: 3.75, dur: 0.70, start: 0.19, end: 0.50, kb: 9.8, lift: 5.8, stam: 32, type: 'UNBLOCKABLE', swingSfx: 'VORTEX', hitSfx: 'HIT_HEAVY' }
+  };
+
+  class AutonomousGladiator {
+    constructor(opts) {
+      this.id = opts.id;
+      this.label = opts.label;
+      this.primaryCol = opts.primaryCol;
+      this.accentCol = opts.accentCol;
+      this.glowCol = opts.glowCol;
+      this.archetype = opts.archetype;
+
+      this.maxHp = 1000;
+      this.hp = 1000;
+      this.stamina = 100;
+      this.kirlianCharge = 0;
+      this.bolts = 6;
+      this.roundsWon = 0;
+
+      this.pos = v3(opts.startX, 0, 0);
+      this.vel = v3(0, 0, 0);
+      this.facing = opts.facing;
+      this.grounded = true;
+      this.ducking = false;
+      this.guarding = false;
+
+      this.state = 'IDLE';
+      this.activeMove = null;
+      this.stateTimer = 0;
+      this.hitLanded = false;
+      this.combo = 0;
+      this.comboDecay = 0;
+
+      this.aiThinkTimer = 0.18 + Math.random() * 0.15;
+      this.aiStrafeDir = opts.strafeBias;
+      this.aiTactic = 'PRESSURE';
+    }
+
+    resetForRound(startX, facing) {
+      this.hp = this.maxHp;
+      this.stamina = 100;
+      this.bolts = 6;
+      this.pos = v3(startX, 0, 0);
+      this.vel = v3(0, 0, 0);
+      this.facing = facing;
+      this.grounded = true;
+      this.ducking = false;
+      this.guarding = false;
+      this.state = 'IDLE';
+      this.activeMove = null;
+      this.stateTimer = 0;
+      this.hitLanded = false;
+      this.combo = 0;
+      this.comboDecay = 0;
+      this.aiThinkTimer = 0.16 + Math.random() * 0.14;
+    }
+  }
+
+  const p1 = new AutonomousGladiator({
+    id: 'P1',
+    label: 'STRIKER-01',
+    primaryCol: '#00f3ff',
+    accentCol: '#ff2a55',
+    glowCol: 'rgba(0, 243, 255, 0.35)',
+    archetype: 'VANGUARD',
+    startX: -3.3,
+    facing: Math.PI / 2,
+    strafeBias: 1
+  });
+
+  const p2 = new AutonomousGladiator({
+    id: 'P2',
+    label: 'VECTOR-BOT',
+    primaryCol: '#ffaa00',
+    accentCol: '#38bdf8',
+    glowCol: 'rgba(255, 170, 0, 0.35)',
+    archetype: 'NEMESIS',
+    startX: 3.3,
+    facing: -Math.PI / 2,
+    strafeBias: -1
+  });
+
+  const activeBolts = [];
+  const hitParticles = [];
+  const shockwaves = [];
+
+  const announcerEl = document.getElementById('announcer-text');
+  const kirlianVeil = document.getElementById('kirlian-flash-veil');
+
+  function announce(msg, ms = 1400) {
+    announcerEl.textContent = msg;
+    announcerEl.classList.add('visible');
+    if (EngineState.bannerTimer) clearTimeout(EngineState.bannerTimer);
+    EngineState.bannerTimer = setTimeout(() => announcerEl.classList.remove('visible'), ms);
+  }
+
+  function triggerPostProcessFlash(intensity = 0.72) {
+    kirlianVeil.style.opacity = String(intensity);
+    setTimeout(() => { kirlianVeil.style.opacity = '0'; }, 95);
+  }
+
+  function spawnVectorSparks(origin, color, count = 18) {
+    for (let i = 0; i < count; i++) {
+      hitParticles.push({
+        pos: { ...origin },
+        vel: v3((Math.random() - 0.5) * 9.5, Math.random() * 6.5 + 1.5, (Math.random() - 0.5) * 9.5),
+        color,
+        life: 0.36 + Math.random() * 0.24
+      });
+    }
+  }
+
+  function spawnKirlianShockwave(origin, color) {
+    shockwaves.push({
+      pos: v3(origin.x, 0.06, origin.z),
+      color,
+      life: 0.44
+    });
+  }
+
+  function launchVectorBolt(owner) {
+    const dir = v3(Math.sin(owner.facing), 0, Math.cos(owner.facing));
+    activeBolts.push({
+      owner,
+      pos: v3(owner.pos.x + dir.x * 0.95, owner.pos.y + 1.35, owner.pos.z + dir.z * 0.95),
+      vel: v3Scale(dir, 27),
+      color: owner.accentCol,
+      life: 0.85
+    });
+  }
+
+  function executeAICommand(fighter, cmd) {
+    if (!EngineState.roundActive) return;
+
+    if (cmd === 'GUARD') {
+      if (!fighter.guarding) combatAudio.triggerCombatSFX('BLOCK');
+      fighter.guarding = true;
+      return;
+    }
+    if (cmd === 'DUCK') {
+      fighter.ducking = true;
+      return;
+    }
+    if (cmd === 'JUMP' && fighter.grounded && fighter.state !== 'HITSTUN') {
+      fighter.vel.y = 8.6;
+      fighter.grounded = false;
+      combatAudio.triggerCombatSFX('JUMP');
+      return;
+    }
+    if (cmd === 'DASH' && fighter.stamina >= 15 && fighter.state !== 'HITSTUN') {
+      fighter.stamina -= 15;
+      fighter.vel.x += Math.sin(fighter.facing) * 11.8;
+      fighter.vel.z += Math.cos(fighter.facing) * 11.8;
+      spawnVectorSparks(v3(fighter.pos.x, 0.4, fighter.pos.z), fighter.accentCol, 8);
+      combatAudio.triggerCombatSFX('DASH');
+      return;
+    }
+
+    const move = MOVE_DATA[cmd];
+    if (!move || fighter.state === 'ATTACK' || fighter.state === 'HITSTUN' || fighter.stamina < move.stam) return;
+
+    if (cmd === 'BOLT_45') {
+      if (fighter.bolts <= 0) {
+        fighter.bolts = 6;
+        combatAudio.triggerCombatSFX('RELOAD');
+        return;
+      }
+      fighter.bolts -= 1;
+    }
+
+    if (cmd === 'KIRLIAN_VORTEX') {
+      if (fighter.kirlianCharge >= 50) fighter.kirlianCharge = Math.max(0, fighter.kirlianCharge - 50);
+      spawnKirlianShockwave(fighter.pos, fighter.accentCol);
+      triggerPostProcessFlash(0.62);
+    }
+
+    fighter.stamina = Math.max(0, fighter.stamina - move.stam);
+    fighter.state = 'ATTACK';
+    fighter.activeMove = cmd;
+    fighter.stateTimer = 0;
+    fighter.hitLanded = false;
+    combatAudio.triggerCombatSFX(move.swingSfx);
+  }
+
+  function resolveStrike(attacker, defender, move, impactPos) {
+    const isBlocked = defender.guarding && defender.grounded && move.type !== 'UNBLOCKABLE' &&
+      !(move.type === 'LOW' && !defender.ducking);
+
+    if (isBlocked) {
+      defender.hp = Math.max(0, defender.hp - Math.round(move.dmg * 0.16));
+      defender.vel.x += Math.sin(attacker.facing) * (move.kb * 0.45);
+      defender.vel.z += Math.cos(attacker.facing) * (move.kb * 0.45);
+      spawnVectorSparks(impactPos, '#ffffff', 10);
+      combatAudio.triggerCombatSFX('BLOCK');
+      return;
+    }
+
+    defender.hp = Math.max(0, defender.hp - move.dmg);
+    defender.state = 'HITSTUN';
+    defender.stateTimer = 0.27;
+    defender.activeMove = null;
+    defender.vel.x += Math.sin(attacker.facing) * move.kb;
+    defender.vel.z += Math.cos(attacker.facing) * move.kb;
+    if (move.lift > 0) {
+      defender.vel.y = move.lift;
+      defender.grounded = false;
+    }
+
+    attacker.kirlianCharge = Math.min(100, attacker.kirlianCharge + move.dmg * 0.17);
+    defender.kirlianCharge = Math.min(100, defender.kirlianCharge + move.dmg * 0.11);
+
+    attacker.combo += 1;
+    attacker.comboDecay = 2.1;
+    EngineState.hitstop = 0.042;
+    EngineState.shakeIntensity = Math.min(0.42, move.dmg * 0.0022);
+    spawnVectorSparks(impactPos, attacker.accentCol, 20);
+    if (move.dmg >= 115) {
+      spawnKirlianShockwave(defender.pos, attacker.accentCol);
+      triggerPostProcessFlash(0.78);
+    }
+    combatAudio.triggerCombatSFX(move.hitSfx);
+  }
+
+  /* Autonomous Tactical AI Controller governing BOTH Gladiators */
+  function stepGladiatorAI(self, opponent, dt) {
+    if (!EngineState.roundActive) {
+      self.guarding = false;
+      self.ducking = false;
+      return;
+    }
+
+    self.aiThinkTimer -= dt;
+    const dx = opponent.pos.x - self.pos.x;
+    const dz = opponent.pos.z - self.pos.z;
+    const dist = Math.hypot(dx, dz);
+    const nx = dist > 0.01 ? dx / dist : 0;
+    const nz = dist > 0.01 ? dz / dist : 0;
+    const tx = -nz * self.aiStrafeDir;
+    const tz = nx * self.aiStrafeDir;
+
+    /* Dynamic 360° Arena Footwork & Angular Strafe */
+    if ((self.state === 'IDLE' || self.state === 'WALK') && !self.guarding) {
+      const speed = self.archetype === 'VANGUARD' ? 4.85 : 4.65;
+      if (dist > 2.45) {
+        self.pos.x += (nx * speed + tx * 1.45) * dt;
+        self.pos.z += (nz * speed + tz * 1.45) * dt;
+        self.state = 'WALK';
+        if (self.grounded) combatAudio.triggerCombatSFX('STEP');
+      } else if (dist < 1.50) {
+        self.pos.x += (-nx * 3.1 + tx * 2.2) * dt;
+        self.pos.z += (-nz * 3.1 + tz * 2.2) * dt;
+        self.state = 'WALK';
+      } else {
+        self.pos.x += tx * 2.65 * dt;
+        self.pos.z += tz * 2.65 * dt;
+        self.state = 'WALK';
+        if (self.grounded) combatAudio.triggerCombatSFX('STEP');
+      }
+    }
+
+    if (self.aiThinkTimer <= 0) {
+      self.aiThinkTimer = 0.22 + Math.random() * 0.24;
+      self.guarding = false;
+      self.ducking = false;
+
+      if (Math.random() < 0.28) self.aiStrafeDir *= -1;
+
+      /* Reactive Defense */
+      if (opponent.state === 'ATTACK' && dist < 3.4 && Math.random() < 0.46) {
+        self.aiTactic = 'DEFEND';
+        if (opponent.activeMove === 'HIGH_STRIKE' && Math.random() < 0.42) {
+          executeAICommand(self, 'DUCK');
+        } else {
+          executeAICommand(self, 'GUARD');
+        }
+        return;
+      }
+
+      /* Gap-Closing Dash or Aerial Jump */
+      if (dist > 5.3 && self.stamina >= 30 && Math.random() < 0.42) {
+        self.aiTactic = 'RUSH';
+        executeAICommand(self, 'DASH');
+        return;
+      }
+      if (dist > 3.1 && dist < 5.0 && self.grounded && Math.random() < 0.20) {
+        self.aiTactic = 'AERIAL';
+        executeAICommand(self, 'JUMP');
+        return;
+      }
+
+      /* Ranged .45 Bolt Suppression */
+      if (dist > 4.0 && Math.random() < 0.62) {
+        self.aiTactic = 'SNIPE';
+        executeAICommand(self, 'BOLT_45');
+        return;
+      }
+
+      /* Close-Quarters Combo & π/2 Kirlian Vortex Finisher */
+      if (dist <= 3.15) {
+        if (self.kirlianCharge >= 50 && self.stamina >= 32 && Math.random() < 0.72) {
+          self.aiTactic = 'VORTEX';
+          executeAICommand(self, 'KIRLIAN_VORTEX');
+          return;
+        }
+        self.aiTactic = 'ASSAULT';
+        const arsenal = ['HIGH_STRIKE', 'MID_SPIN', 'LOW_SWEEP', 'LAUNCHER', 'BLADE_SLASH'];
+        executeAICommand(self, arsenal[Math.floor(Math.random() * arsenal.length)]);
+      }
+    }
+  }
+
+  function stepGladiatorPhysics(f, other, dt) {
+    f.stamina = Math.min(100, f.stamina + 16.5 * dt);
+    if (f.comboDecay > 0) {
+      f.comboDecay -= dt;
+      if (f.comboDecay <= 0) f.combo = 0;
+    }
+    f.facing = Math.atan2(other.pos.x - f.pos.x, other.pos.z - f.pos.z);
+
+    f.pos.x += f.vel.x * dt;
+    f.pos.y += f.vel.y * dt;
+    f.pos.z += f.vel.z * dt;
+    f.vel.x *= Math.pow(0.06, dt);
+    f.vel.z *= Math.pow(0.06, dt);
+
+    if (!f.grounded) {
+      f.vel.y -= 21.0 * dt;
+      if (f.pos.y <= 0) {
+        f.pos.y = 0;
+        f.vel.y = 0;
+        f.grounded = true;
+        combatAudio.triggerCombatSFX('LAND');
+      }
+    }
+
+    const r = Math.hypot(f.pos.x, f.pos.z);
+    if (r > ARENA_RADIUS - 0.85) {
+      const s = (ARENA_RADIUS - 0.85) / r;
+      f.pos.x *= s;
+      f.pos.z *= s;
+    }
+
+    const sx = f.pos.x - other.pos.x;
+    const sz = f.pos.z - other.pos.z;
+    const sepLen = Math.hypot(sx, sz);
+    if (sepLen < 1.18 && sepLen > 0.001) {
+      const push = (1.18 - sepLen) * 0.5;
+      f.pos.x += (sx / sepLen) * push;
+      f.pos.z += (sz / sepLen) * push;
+    }
+
+    if (f.state === 'ATTACK' && f.activeMove) {
+      const move = MOVE_DATA[f.activeMove];
+      f.stateTimer += dt;
+      if (!f.hitLanded && f.stateTimer >= move.start && f.stateTimer <= move.end) {
+        if (move.type === 'PROJ') {
+          launchVectorBolt(f);
+          f.hitLanded = true;
+        } else {
+          const dist3D = Math.hypot(f.pos.x - other.pos.x, f.pos.y - other.pos.y, f.pos.z - other.pos.z);
+          if (dist3D <= move.range) {
+            f.hitLanded = true;
+            const hitPt = v3((f.pos.x + other.pos.x) * 0.5, (f.pos.y + other.pos.y) * 0.5 + 1.25, (f.pos.z + other.pos.z) * 0.5);
+            resolveStrike(f, other, move, hitPt);
+          }
+        }
+      }
+      if (f.stateTimer >= move.dur) {
+        f.state = 'IDLE';
+        f.activeMove = null;
+        f.stateTimer = 0;
+      }
+    } else if (f.state === 'HITSTUN') {
+      f.stateTimer -= dt;
+      if (f.stateTimer <= 0) f.state = 'IDLE';
+    }
+  }
+
+  function evaluateRoundOutcome() {
+    if (!EngineState.roundActive) return;
+    if (p1.hp <= 0 || p2.hp <= 0 || EngineState.timer <= 0) {
+      EngineState.roundActive = false;
+      combatAudio.triggerCombatSFX('KO');
+      const victor = p1.hp > p2.hp ? p1 : (p2.hp > p1.hp ? p2 : null);
+      if (victor) {
+        victor.roundsWon += 1;
+        announce(`${victor.label} WINS ROUND ${EngineState.roundNum}!`, 2100);
+      } else {
+        announce('DOUBLE K.O. // DRAW!', 2100);
+      }
+
+      setTimeout(() => {
+        if (p1.roundsWon >= 2 || p2.roundsWon >= 2) {
+          announce(`${p1.roundsWon >= 2 ? p1.label : p2.label} — CHAMPION!`, 2500);
+          p1.roundsWon = 0;
+          p2.roundsWon = 0;
+          EngineState.roundNum = 1;
+        } else {
+          EngineState.roundNum += 1;
+        }
+        p1.resetForRound(-3.3, Math.PI / 2);
+        p2.resetForRound(3.3, -Math.PI / 2);
+        EngineState.timer = 99;
+        EngineState.roundActive = true;
+        announce(`ROUND ${EngineState.roundNum} — FIGHT!`, 1400);
+      }, 2300);
+    }
+  }
+
+  /* ============================================================================
+     5. 3D VECTOR COLOSSEUM, MONOLITHS, TESSERACT & GLADIATOR RIG RENDERER
+     ============================================================================ */
+  function drawLine3D(a, b, color, width = 1.5, alpha = 1.0) {
+    const pa = cam3D.project(a);
+    const pb = cam3D.project(b);
+    if (!pa || !pb) return;
+    ctx2d.save();
+    ctx2d.globalAlpha = alpha;
+    ctx2d.strokeStyle = color;
+    ctx2d.lineWidth = width;
+    ctx2d.beginPath();
+    ctx2d.moveTo(pa.x, pa.y);
+    ctx2d.lineTo(pb.x, pb.y);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  function drawCircle3D(center, radius, segments, color, width = 1.5, alpha = 1.0) {
+    ctx2d.save();
+    ctx2d.globalAlpha = alpha;
+    ctx2d.strokeStyle = color;
+    ctx2d.lineWidth = width;
+    ctx2d.beginPath();
+    let started = false;
+    for (let i = 0; i <= segments; i++) {
+      const ang = (i / segments) * Math.PI * 2;
+      const p = cam3D.project(v3(center.x + Math.cos(ang) * radius, center.y, center.z + Math.sin(ang) * radius));
+      if (!p) { started = false; continue; }
+      if (!started) { ctx2d.moveTo(p.x, p.y); started = true; }
+      else ctx2d.lineTo(p.x, p.y);
+    }
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  function drawBox3D(center, halfExtents, yaw, pitch, strokeCol, fillCol, lineWidth = 1.6) {
+    const { x: hx, y: hy, z: hz } = halfExtents;
+    const localCorners = [
+      v3(-hx, -hy, -hz), v3(hx, -hy, -hz), v3(hx, hy, -hz), v3(-hx, hy, -hz),
+      v3(-hx, -hy,  hz), v3(hx, -hy,  hz), v3(hx, hy,  hz), v3(-hx, hy,  hz)
+    ];
+
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+    const pts = localCorners.map((c) => {
+      const y1 = c.y * cp - c.z * sp;
+      const z1 = c.y * sp + c.z * cp;
+      const x2 = c.x * cy + z1 * sy;
+      const z2 = -c.x * sy + z1 * cy;
+      return cam3D.project(v3(center.x + x2, center.y + y1, center.z + z2));
+    });
+
+    if (pts.some((p) => !p)) return;
+
+    const faces = [
+      [0, 1, 2, 3], [4, 5, 6, 7],
+      [0, 4, 7, 3], [1, 5, 6, 2],
+      [3, 2, 6, 7], [0, 1, 5, 4]
+    ];
+
+    ctx2d.save();
+    ctx2d.lineWidth = lineWidth;
+    ctx2d.strokeStyle = strokeCol;
+
+    if (fillCol) {
+      ctx2d.fillStyle = fillCol;
+      faces.forEach((f) => {
+        ctx2d.beginPath();
+        ctx2d.moveTo(pts[f[0]].x, pts[f[0]].y);
+        ctx2d.lineTo(pts[f[1]].x, pts[f[1]].y);
+        ctx2d.lineTo(pts[f[2]].x, pts[f[2]].y);
+        ctx2d.lineTo(pts[f[3]].x, pts[f[3]].y);
+        ctx2d.closePath();
+        ctx2d.fill();
+      });
+    }
+
+    const edges = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7]
+    ];
+    ctx2d.beginPath();
+    edges.forEach(([i, j]) => {
+      ctx2d.moveTo(pts[i].x, pts[i].y);
+      ctx2d.lineTo(pts[j].x, pts[j].y);
+    });
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  function renderColosseumWorld(nowSec) {
+    /* Sky & Radial Void Backdrop */
+    const bgGrad = ctx2d.createRadialGradient(viewW * 0.5, viewH * 0.42, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.8);
+    bgGrad.addColorStop(0, '#0a1428');
+    bgGrad.addColorStop(0.55, '#050914');
+    bgGrad.addColorStop(1, '#02040a');
+    ctx2d.fillStyle = bgGrad;
+    ctx2d.fillRect(0, 0, viewW, viewH);
+
+    /* Concentric Vector Arena Rings */
+    drawCircle3D(v3(0, 0, 0), ARENA_RADIUS, 64, '#00f3ff', 2.4, 0.85);
+    drawCircle3D(v3(0, 0, 0), 8.6, 48, '#ffaa00', 1.5, 0.55);
+    drawCircle3D(v3(0, 0, 0), 5.6, 36, '#b84dff', 1.3, 0.45);
+    drawCircle3D(v3(0, 0, 0), 2.8, 28, '#00ff99', 1.4, 0.50);
+
+    /* Radial Sector Spokes */
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      drawLine3D(
+        v3(Math.cos(a) * 2.8, 0, Math.sin(a) * 2.8),
+        v3(Math.cos(a) * ARENA_RADIUS, 0, Math.sin(a) * ARENA_RADIUS),
+        i % 2 === 0 ? 'rgba(0, 243, 255, 0.24)' : 'rgba(255, 170, 0, 0.20)',
+        1.1,
+        1.0
+      );
+    }
+
+    /* 12 Flavion Colosseum Perimeter Monoliths & Floating Kirlian Beacons */
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const r = 13.4;
+      const mx = Math.cos(ang) * r;
+      const mz = Math.sin(ang) * r;
+      drawBox3D(
+        v3(mx, 3.1, mz),
+        v3(0.45, 3.1, 0.45),
+        -ang,
+        0,
+        i % 2 === 0 ? 'rgba(0, 243, 255, 0.52)' : 'rgba(255, 170, 0, 0.48)',
+        'rgba(8, 15, 30, 0.55)',
+        1.3
+      );
+
+      const beaconY = 6.9 + Math.sin(nowSec * 3.2 + i) * 0.25;
+      drawBox3D(
+        v3(mx, beaconY, mz),
+        v3(0.28, 0.28, 0.28),
+        nowSec * 1.4 + i,
+        nowSec * 0.9,
+        i % 2 === 0 ? '#ffaa00' : '#00f3ff',
+        'rgba(0, 243, 255, 0.2)',
+        1.4
+      );
+    }
+
+    /* Overhead 4D-Projected Dual-Cube Tesseract Core */
+    const tessPos = v3(0, 6.8, 0);
+    drawBox3D(tessPos, v3(0.85, 0.85, 0.85), nowSec * 0.85, nowSec * 0.45, '#00f3ff', 'rgba(0, 243, 255, 0.08)', 1.6);
+    drawBox3D(tessPos, v3(0.44, 0.44, 0.44), -nowSec * 1.65, nowSec * 0.75, '#ffaa00', 'rgba(255, 170, 0, 0.14)', 1.5);
+  }
+
+  function renderGladiator3D(f, nowSec) {
+    /* Floor Shadow Disc */
+    drawCircle3D(v3(f.pos.x, 0.02, f.pos.z), 0.72, 20, f.primaryCol, 1.8, 0.65);
+
+    const t = nowSec * 8.0;
+    const bob = f.ducking ? -0.34 : Math.abs(Math.sin(t)) * (f.state === 'WALK' ? 0.07 : 0.02);
+    const baseY = f.pos.y + bob;
+
+    let bodyYaw = f.facing;
+    let torsoPitch = f.ducking ? 0.34 : (f.state === 'HITSTUN' ? -0.35 : 0.05);
+    let rArmPitch = -0.35;
+    let lArmPitch = -0.30;
+    let lLegPitch = 0;
+    let rLegPitch = 0;
+
+    if (f.state === 'ATTACK' && f.activeMove) {
+      const prog = Math.min(1, f.stateTimer / MOVE_DATA[f.activeMove].dur);
+      const swing = Math.sin(prog * Math.PI);
+      if (f.activeMove === 'KIRLIAN_VORTEX') {
+        bodyYaw = f.facing + prog * Math.PI * 4;
+        rArmPitch = -PI_DIV_2;
+        lArmPitch = -PI_DIV_2;
+        drawCircle3D(v3(f.pos.x, f.pos.y + 1.1, f.pos.z), 1.9 + swing * 1.4, 28, f.accentCol, 2.2, 0.85);
+      } else if (f.activeMove === 'BOLT_45') {
+        lArmPitch = -PI_DIV_2;
+      } else if (f.activeMove === 'LOW_SWEEP') {
+        rLegPitch = -swing * 1.35;
+      } else {
+        rArmPitch = -swing * 2.15;
+        lArmPitch = swing * 0.75;
+        bodyYaw += swing * 0.45;
+      }
+    } else if (f.guarding) {
+      rArmPitch = -1.35;
+      lArmPitch = -1.35;
+      drawCircle3D(v3(f.pos.x, f.pos.y + 1.15, f.pos.z), 1.05, 22, f.accentCol, 2.0, 0.75);
+    } else if (f.state === 'WALK') {
+      lLegPitch = Math.sin(t * 1.35) * 0.58;
+      rLegPitch = -Math.sin(t * 1.35) * 0.58;
+      lArmPitch = -Math.sin(t * 1.35) * 0.42;
+      rArmPitch = Math.sin(t * 1.35) * 0.42;
+    }
+
+    const cy = Math.cos(bodyYaw), sy = Math.sin(bodyYaw);
+    const localOffset = (lx, ly, lz) => v3(
+      f.pos.x + lx * cy + lz * sy,
+      baseY + ly,
+      f.pos.z - lx * sy + lz * cy
+    );
+
+    /* Pelvis & Torso */
+    drawBox3D(localOffset(0, 1.02, 0), v3(0.32, 0.16, 0.20), bodyYaw, 0, f.primaryCol, f.glowCol, 1.5);
+    drawBox3D(localOffset(0, 1.60, 0), v3(0.40, 0.44, 0.24), bodyYaw, torsoPitch, f.primaryCol, f.glowCol, 1.9);
+
+    /* Head & Visor */
+    drawBox3D(localOffset(0, 2.26, 0.04), v3(0.22, 0.22, 0.22), bodyYaw, torsoPitch * 0.5, f.primaryCol, f.glowCol, 1.7);
+    drawBox3D(localOffset(0, 2.28, 0.20), v3(0.23, 0.06, 0.10), bodyYaw, 0, f.accentCol, f.accentCol, 1.5);
+
+    /* Left & Right Arms + Plasma Blade */
+    drawBox3D(localOffset(-0.54, 1.54, Math.sin(-lArmPitch) * 0.24), v3(0.12, 0.36, 0.12), bodyYaw, lArmPitch, f.primaryCol, f.glowCol, 1.5);
+    drawBox3D(localOffset(0.54, 1.54, Math.sin(-rArmPitch) * 0.24), v3(0.12, 0.36, 0.12), bodyYaw, rArmPitch, f.primaryCol, f.glowCol, 1.5);
+    drawBox3D(localOffset(0.54, 1.34 + Math.cos(rArmPitch) * -0.15, 0.46 + Math.sin(-rArmPitch) * 0.45), v3(0.04, 0.07, 0.56), bodyYaw, rArmPitch, f.accentCol, f.accentCol, 1.6);
+
+    /* Left & Right Legs */
+    drawBox3D(localOffset(-0.22, 0.48, Math.sin(-lLegPitch) * 0.22), v3(0.14, 0.46, 0.14), bodyYaw, lLegPitch, f.primaryCol, f.glowCol, 1.5);
+    drawBox3D(localOffset(0.22, 0.48, Math.sin(-rLegPitch) * 0.22), v3(0.14, 0.46, 0.14), bodyYaw, rLegPitch, f.primaryCol, f.glowCol, 1.5);
+  }
+
+  /* ============================================================================
+     6. AUTONOMOUS CINEMATOGRAPHER CAMERA & 60FPS RENDER LOOP
+     ============================================================================ */
+  const p1HpEl = document.getElementById('p1-hp');
+  const p2HpEl = document.getElementById('p2-hp');
+  const p1StamEl = document.getElementById('p1-stam');
+  const p2StamEl = document.getElementById('p2-stam');
+  const p1SuperEl = document.getElementById('p1-super');
+  const p2SuperEl = document.getElementById('p2-super');
+  const p1BoltsEl = document.getElementById('p1-bolts');
+  const p2BoltsEl = document.getElementById('p2-bolts');
+  const clockEl = document.getElementById('clock-digits');
+  const roundTagEl = document.getElementById('round-tag');
+  const p1ComboEl = document.getElementById('p1-combo-pill');
+  const p2ComboEl = document.getElementById('p2-combo-pill');
+  const p1AiStateEl = document.getElementById('p1-ai-state');
+  const p2AiStateEl = document.getElementById('p2-ai-state');
+  const fftCanvas = document.getElementById('fft-canvas');
+
+  function syncHUD() {
+    p1HpEl.style.width = `${(p1.hp / p1.maxHp) * 100}%`;
+    p2HpEl.style.width = `${(p2.hp / p2.maxHp) * 100}%`;
+    p1StamEl.style.width = `${p1.stamina}%`;
+    p2StamEl.style.width = `${p2.stamina}%`;
+    p1SuperEl.style.width = `${p1.kirlianCharge}%`;
+    p2SuperEl.style.width = `${p2.kirlianCharge}%`;
+    p1BoltsEl.textContent = `.45: ${p1.bolts}/6`;
+    p2BoltsEl.textContent = `.45: ${p2.bolts}/6`;
+    clockEl.textContent = String(Math.ceil(EngineState.timer)).padStart(2, '0');
+    roundTagEl.textContent = `R${EngineState.roundNum}`;
+
+    p1AiStateEl.textContent = `AI:${p1.aiTactic}`;
+    p2AiStateEl.textContent = `AI:${p2.aiTactic}`;
+
+    const p1Pips = document.getElementById('p1-pips').children;
+    const p2Pips = document.getElementById('p2-pips').children;
+    for (let i = 0; i < 2; i++) {
+      p1Pips[i].classList.toggle('lit', i < p1.roundsWon);
+      p2Pips[i].classList.toggle('lit', i < p2.roundsWon);
+    }
+
+    p1ComboEl.textContent = `${p1.combo} HIT COMBO!`;
+    p1ComboEl.classList.toggle('show', p1.combo >= 2);
+    p2ComboEl.textContent = `${p2.combo} HIT COMBO!`;
+    p2ComboEl.classList.toggle('show', p2.combo >= 2);
+  }
+
+  let lastFrameTime = performance.now();
+
+  function mainLoop(now) {
+    requestAnimationFrame(mainLoop);
+    const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+    const nowSec = now * 0.001;
+
+    combatAudio.drawFFT(fftCanvas, nowSec);
+
+    if (EngineState.hitstop > 0) {
+      EngineState.hitstop -= rawDt;
+    } else {
+      const dt = rawDt;
+      if (EngineState.roundActive) {
+        EngineState.timerAccum += dt;
+        if (EngineState.timerAccum >= 1.0) {
+          EngineState.timerAccum -= 1.0;
+          EngineState.timer = Math.max(0, EngineState.timer - 1);
+        }
+      }
+
+      /* Full Autonomous AI Match Execution for Both Fighters */
+      stepGladiatorAI(p1, p2, dt);
+      stepGladiatorAI(p2, p1, dt);
+
+      stepGladiatorPhysics(p1, p2, dt);
+      stepGladiatorPhysics(p2, p1, dt);
+
+      /* Update .45 Plasma Bolts */
+      for (let i = activeBolts.length - 1; i >= 0; i--) {
+        const bolt = activeBolts[i];
+        bolt.pos = v3Add(bolt.pos, v3Scale(bolt.vel, dt));
+        bolt.life -= dt;
+
+        const target = bolt.owner === p1 ? p2 : p1;
+        const dist = Math.hypot(bolt.pos.x - target.pos.x, bolt.pos.y - (target.pos.y + 1.25), bolt.pos.z - target.pos.z);
+        if (dist < 0.92) {
+          resolveStrike(bolt.owner, target, MOVE_DATA.BOLT_45, { ...bolt.pos });
+          activeBolts.splice(i, 1);
+          continue;
+        }
+        if (bolt.life <= 0) activeBolts.splice(i, 1);
+      }
+
+      /* Update Hit Sparks */
+      for (let i = hitParticles.length - 1; i >= 0; i--) {
+        const pt = hitParticles[i];
+        pt.pos = v3Add(pt.pos, v3Scale(pt.vel, dt));
+        pt.vel.y -= 14 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) hitParticles.splice(i, 1);
+      }
+
+      /* Update Kirlian Floor Shockwaves */
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        shockwaves[i].life -= dt;
+        if (shockwaves[i].life <= 0) shockwaves.splice(i, 1);
+      }
+
+      evaluateRoundOutcome();
+    }
+
+    /* Autonomous Cinematographer Camera Framing */
+    EngineState.cinePhase += rawDt;
+    if (!dragActive) {
+      userCamYawOffset *= Math.pow(0.25, rawDt);
+      userCamPitchOffset *= Math.pow(0.25, rawDt);
+    }
+
+    const mid = v3((p1.pos.x + p2.pos.x) * 0.5, 1.35, (p1.pos.z + p2.pos.z) * 0.5);
+    const sep = Math.hypot(p2.pos.x - p1.pos.x, p2.pos.z - p1.pos.z);
+    const duelAngle = Math.atan2(p2.pos.x - p1.pos.x, p2.pos.z - p1.pos.z);
+    const camAngle = duelAngle + PI_DIV_2 + Math.sin(EngineState.cinePhase * 0.45) * 0.35 + userCamYawOffset;
+    const camDist = Math.max(8.4, Math.min(14.5, sep * 1.18 + 5.6));
+    const camHeight = 3.25 + sep * 0.14 + userCamPitchOffset * 6.0;
+
+    const desiredPos = v3(
+      mid.x + Math.sin(camAngle) * camDist,
+      Math.max(1.4, camHeight),
+      mid.z + Math.cos(camAngle) * camDist
+    );
+
+    cam3D.pos.x += (desiredPos.x - cam3D.pos.x) * 0.10;
+    cam3D.pos.y += (desiredPos.y - cam3D.pos.y) * 0.10;
+    cam3D.pos.z += (desiredPos.z - cam3D.pos.z) * 0.10;
+    cam3D.lookAt = mid;
+
+    if (EngineState.shakeIntensity > 0.002) {
+      cam3D.pos.x += (Math.random() - 0.5) * EngineState.shakeIntensity;
+      cam3D.pos.y += (Math.random() - 0.5) * EngineState.shakeIntensity;
+      EngineState.shakeIntensity *= Math.pow(0.02, rawDt);
+    }
+
+    cam3D.updateBasis();
+
+    /* Render 3D Scene */
+    renderColosseumWorld(nowSec);
+    renderGladiator3D(p1, nowSec);
+    renderGladiator3D(p2, nowSec);
+
+    /* Render Active .45 Bolts */
+    activeBolts.forEach((b) => {
+      drawBox3D(b.pos, v3(0.18, 0.18, 0.18), nowSec * 12, nowSec * 8, b.color, b.color, 1.8);
+    });
+
+    /* Render Hit Sparks */
+    hitParticles.forEach((pt) => {
+      const p = cam3D.project(pt.pos);
+      if (!p) return;
+      const sz = Math.max(2, pt.life * 10);
+      ctx2d.fillStyle = pt.color;
+      ctx2d.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+    });
+
+    /* Render Kirlian Shockwaves */
+    shockwaves.forEach((sw) => {
+      const r = 0.5 + (0.44 - sw.life) * 12.5;
+      drawCircle3D(sw.pos, r, 32, sw.color, 2.2, Math.max(0, sw.life * 2.1));
+    });
+
+    syncHUD();
+  }
+
+  window.addEventListener('load', () => {
+    announce('AUTONOMOUS AI DUEL // FIGHT!', 1600);
+    requestAnimationFrame(mainLoop);
+  });
+})();
+</script>
+</body>
+</html>
