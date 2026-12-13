@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STREET STRIKER 3D // LIVE ENGINE</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600;800&display=swap');
+
+    :root {
+      --bg-void: #03060c;
+      --panel-bg: rgba(7, 12, 22, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.35);
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Fullscreen 3D/2.5D/2D Simulation Canvas */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Post-Process CRT Scanline & Vignette Layer */
+    #crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background:
+        radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 0px,
+          rgba(255, 255, 255, 0) 2px,
+          rgba(0, 0, 0, 0.24) 3px,
+          rgba(0, 0, 0, 0.24) 4px
+        );
+      opacity: 0.48;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Top Telemetry & Controls HUD */
+    #top-hud {
+      position: fixed;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(6, 10, 19, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 5px 10px;
+      pointer-events: auto;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .engine-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    }
+
+    .badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+      letter-spacing: 0.04em;
+    }
+
+    .badge.kernel-pill {
+      background: rgba(167, 139, 250, 0.14);
+      border-color: rgba(167, 139, 250, 0.4);
+      color: #ddd6fe;
+    }
+
+    .badge.idle-pill {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.idle-pill.warn {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.7);
+      color: var(--amber);
+    }
+
+    .badge.idle-pill.paused {
+      background: rgba(244, 63, 94, 0.24);
+      border-color: rgba(251, 113, 133, 0.75);
+      color: var(--rose);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: translateY(0);
+    }
+
+    .hud-btn.active {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .hud-btn.danger {
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+    }
+
+    .hud-btn.danger:hover {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.24);
+    }
+
+    .dsp-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(2, 6, 23, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .dsp-label {
+      font-size: 0.58rem;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+    }
+
+    #dsp-canvas {
+      width: 68px;
+      height: 18px;
+      display: block;
+    }
+
+    /* Fighter Vital Bars & Round Clock */
+    .vitals-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 0 2px;
+      pointer-events: none;
+    }
+
+    .fighter-hud {
+      background: rgba(6, 10, 19, 0.76);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fighter-hud.p2 {
+      border-color: rgba(251, 113, 133, 0.32);
+    }
+
+    .fighter-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .fighter-name {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.05em;
+    }
+
+    .round-pips {
+      display: flex;
+      gap: 4px;
+    }
+
+    .pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .pip.won {
+      background: var(--amber);
+      border-color: #fef08a;
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .hp-track {
+      width: 100%;
+      height: 11px;
+      background: rgba(15, 23, 42, 0.94);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      position: relative;
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.1s linear;
+      border-radius: 5px;
+    }
+
+    .p1 .hp-fill {
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #34d399);
+    }
+
+    .p2 .hp-fill {
+      background: linear-gradient(90deg, #fb7185, #f43f5e, #f59e0b);
+      float: right;
+    }
+
+    .sub-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .mini-track {
+      height: 5px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .stamina-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+    }
+
+    .kirlian-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+    }
+
+    .ammo-text {
+      font-size: 0.65rem;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .clock-box {
+      background: rgba(6, 10, 19, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      border-radius: 10px;
+      padding: 5px 12px;
+      text-align: center;
+      min-width: 72px;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.16);
+    }
+
+    .clock-label {
+      font-size: 0.56rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .clock-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--amber);
+      line-height: 1.1;
+    }
+
+    /* Pause Game & Menu Options Modal Overlay */
+    #overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 6, 14, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    #overlay-modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 740px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(11, 18, 34, 0.97), rgba(5, 9, 18, 0.99));
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), 0 0 36px rgba(56, 189, 248, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(251, 113, 133, 0.6);
+      color: #ffe4e6;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-banner.info {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+
+    .modal-banner.victory {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fef3c7;
+    }
+
+    .modal-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+    }
+
+    .modal-desc {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      line-height: 1.45;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text-main);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.16s ease;
+    }
+
+    .choice-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+      transform: translateX(3px);
+    }
+
+    .choice-btn.primary {
+      background: linear-gradient(90deg, rgba(2, 132, 199, 0.48), rgba(16, 185, 129, 0.38));
+      border-color: var(--emerald);
+      color: #ecfdf5;
+    }
+
+    .choice-btn.ai-mode {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.38), rgba(56, 189, 248, 0.28));
+      border-color: var(--violet);
+    }
+
+    .choice-btn.reset-btn {
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+    }
+
+    .choice-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 400;
+      color: var(--text-dim);
+      text-align: right;
+    }
+
+    /* Setup Options Panel inside Pause Menu */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .opt-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .opt-field label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .opt-select {
+      background: rgba(9, 14, 28, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 7px 9px;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .opt-select:focus {
+      border-color: var(--cyan);
+    }
+
+    .controls-legend {
+      font-size: 0.67rem;
+      color: var(--text-dim);
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+
+    .controls-legend code {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Responsive Virtual Touch Gamepad */
+    #touch-pad {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 25;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    #touch-pad.hidden {
+      display: none;
+    }
+
+    .stick-base {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(8, 13, 24, 0.65);
+      border: 2px solid rgba(56, 189, 248, 0.42);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .stick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #38bdf8, #0284c7);
+      border: 2px solid #e0f2fe;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+    }
+
+    .action-cluster {
+      display: grid;
+      grid-template-columns: repeat(2, 54px);
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      background: rgba(8, 13, 24, 0.74);
+      color: #f8fafc;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .pad-btn:active, .pad-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(56, 189, 248, 0.35);
+    }
+
+    .pad-btn.hk { border-color: rgba(251, 113, 133, 0.65); color: #fecdd3; }
+    .pad-btn.blk { border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+    .pad-btn.sp { border-color: rgba(251, 191, 36, 0.75); color: #fef08a; }
+
+    /* Status Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: rgba(8, 13, 24, 0.94);
+      border: 1px solid var(--cyan);
+      color: #e0f2fe;
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 680px) {
+      .engine-title { font-size: 0.7rem; }
+      .vitals-row { gap: 6px; }
+      .fighter-hud { padding: 5px 7px; }
+      .clock-box { min-width: 56px; padding: 4px 6px; }
+      .clock-val { font-size: 1.05rem; }
+      .choice-btn { flex-direction: column; align-items: flex-start; gap: 3px; }
+      .choice-hint { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main 3D/2.5D/2D Simulation Viewport -->
+  <canvas id="viewport"></canvas>
+  <div id="crt-overlay"></div>
+
+  <!-- Top Telemetry & Controls HUD -->
+  <header id="top-hud">
+    <div class="hud-strip">
+      <div class="brand-group">
+        <span class="engine-title">STREET STRIKER 3D // PERSISTENT LIVE ENGINE</span>
+        <span id="mode-badge" class="badge">1VS1 COLOSSEUM</span>
+        <span id="kernel-badge" class="badge kernel-pill" title="Z.ITT-DOS Kernel v5.0 Telemetry">π/2=√5 | 5/5 LP | COIL:ON</span>
+        <span id="idle-badge" class="badge idle-pill" title="Universal 30s No-Manual-Control Watchdog">IDLE: 30.0s</span>
+      </div>
+
+      <div class="controls-group">
+        <button id="btn-pause" class="hud-btn" title="Pause / Menu Options (P or Esc)">⏸ PAUSE / MENU</button>
+        <button id="btn-reset" class="hud-btn danger" title="Full Reset All Values, Scores & Arena (R)">↺ FULL RESET</button>
+        <button id="btn-bgm" class="hud-btn" title="Toggle WebAudio Synth BGM (Starts OFF)">🎵 BGM: OFF</button>
+        <button id="btn-sfx" class="hud-btn active" title="Toggle WebAudio Combat SFX">🔊 SFX: ON</button>
+        <button id="btn-pad" class="hud-btn" title="Toggle Virtual Touch Gamepad">🕹 PAD</button>
+        <div class="dsp-box" title="LAME Broadcast DSP Compressor & -1.2 dBTP Limiter">
+          <span id="dsp-gr" class="dsp-label">-1.2dBTP</span>
+          <canvas id="dsp-canvas" width="68" height="18"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Vital Bars & Round Timer -->
+    <div class="vitals-row">
+      <div class="fighter-hud p1">
+        <div class="fighter-meta">
+          <span id="p1-name" class="fighter-name" style="color:#38bdf8;">STRIKER-01</span>
+          <div class="round-pips" id="p1-pips">
+            <span class="pip"></span><span class="pip"></span>
+          </div>
+        </div>
+        <div class="hp-track"><div id="p1-hp" class="hp-fill"></div></div>
+        <div class="sub-bars">
+          <div class="mini-track" title="Stamina"><div id="p1-stam" class="stamina-fill"></div></div>
+          <div class="mini-track" title="Kirlian Super"><div id="p1-kirl" class="kirlian-fill"></div></div>
+          <span id="p1-ammo" class="ammo-text">.45 ×6</span>
+        </div>
+      </div>
+
+      <div class="clock-box">
+        <div id="round-label" class="clock-label">ROUND 1</div>
+        <div id="clock-val" class="clock-val">99</div>
+      </div>
+
+      <div class="fighter-hud p2">
+        <div class="fighter-meta">
+          <div class="round-pips" id="p2-pips">
+            <span class="pip"></span><span class="pip"></span>
+          </div>
+          <span id="p2-name" class="fighter-name" style="color:#fb7185;">GOUKI-X</span>
+        </div>
+        <div class="hp-track"><div id="p2-hp" class="hp-fill"></div></div>
+        <div class="sub-bars">
+          <span id="p2-ammo" class="ammo-text">.45 ×6</span>
+          <div class="mini-track" title="Kirlian Super"><div id="p2-kirl" class="kirlian-fill"></div></div>
+          <div class="mini-track" title="Stamina"><div id="p2-stam" class="stamina-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Responsive Virtual Touch Gamepad -->
+  <div id="touch-pad" class="hidden">
+    <div id="stick-base" class="stick-base">
+      <div id="stick-knob" class="stick-knob"></div>
+    </div>
+    <div class="action-cluster">
+      <button class="pad-btn" data-act="light">LP</button>
+      <button class="pad-btn hk" data-act="heavy">HK</button>
+      <button class="pad-btn blk" data-act="block">BLK</button>
+      <button class="pad-btn sp" data-act="special">SP!</button>
+    </div>
+  </div>
+
+  <!-- Pause Game & Menu Options Overlay -->
+  <div id="overlay-modal" class="hidden">
+    <div class="modal-card">
+      <div id="modal-banner" class="modal-banner">
+        <span id="banner-text">⏸ AUTO-PAUSED: NO MANUAL CONTROL &gt; 30S</span>
+        <span id="banner-tag">Z.ITT-DOS v5.0 // 5/5 LP</span>
+      </div>
+
+      <div>
+        <h2 id="modal-title" class="modal-title">PLAYER'S CHOICE &amp; ENGINE OPTIONS</h2>
+        <p id="modal-desc" class="modal-desc">
+          Universal 30.0s no-manual-control watchdog triggered. Resume simulation, switch game modes or archetypes, or execute a full persistent engine reset.
+        </p>
+      </div>
+
+      <!-- Primary Action Choices -->
+      <div class="choice-grid">
+        <button id="choice-resume" class="choice-btn primary">
+          <span>▶ RESUME SIMULATION</span>
+          <span class="choice-hint">Reset 30.0s idle watchdog &amp; continue</span>
+        </button>
+
+        <button id="choice-ai-spectator" class="choice-btn ai-mode">
+          <span>🤖 SWITCH TO AUTO AI VS AI SPECTATOR MODE</span>
+          <span class="choice-hint">Autonomous battle (30s manual-control watchdog active)</span>
+        </button>
+
+        <button id="choice-rematch" class="choice-btn">
+          <span>⚔ NEXT ROUND / INSTANT REMATCH</span>
+          <span class="choice-hint">Keep fighters &amp; start fresh round</span>
+        </button>
+
+        <button id="choice-full-reset" class="choice-btn reset-btn">
+          <span>↺ FULL ENGINE RESET (ALL VALUES, SCORES &amp; ARENA)</span>
+          <span class="choice-hint">Zero scores (0-0), reset round 1, camera, bolts &amp; meters</span>
+        </button>
+      </div>
+
+      <!-- Complete Game Mode & Engine Configuration Selectors -->
+      <div class="options-grid">
+        <div class="opt-field">
+          <label for="opt-mode">GAME MODE</label>
+          <select id="opt-mode" class="opt-select">
+            <option value="1VS1">1vs1 Colosseum Arcade</option>
+            <option value="OPEN_WORLD">Open-World Sector Roam</option>
+            <option value="AI_VS_AI">Auto AI vs AI Spectator</option>
+            <option value="TRAINING">Training Dojo (Infinite HP)</option>
+            <option value="SURVIVAL">Survival / Tournament</option>
+          </select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-p1">PLAYER 1 ARCHETYPE</label>
+          <select id="opt-p1" class="opt-select"></select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-p2">OPPONENT / P2 ARCHETYPE</label>
+          <select id="opt-p2" class="opt-select"></select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-proj">PROJECTION MODE</label>
+          <select id="opt-proj" class="opt-select">
+            <option value="3D">3D Perspective Colosseum</option>
+            <option value="2.5D">2.5D Arcade Side-Angle</option>
+            <option value="2D">2D Orthographic Vector</option>
+          </select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-shader">POST-PROCESS SHADER</label>
+          <select id="opt-shader" class="opt-select">
+            <option value="CRT3D">CRT + 3D Neon Bloom</option>
+            <option value="KIRLIAN">Kirlian Aura Overdrive</option>
+            <option value="VECTOR">3D Wireframe Vector</option>
+          </select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-physics">PHYSICS CONSTANT MODE</label>
+          <select id="opt-physics" class="opt-select">
+            <option value="KIRLIAN_SQRT5">Kirlian π/2 = √5 Resonance</option>
+            <option value="STANDARD_PI">Standard π = 3.14159</option>
+          </select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-diff">AI DIFFICULTY</label>
+          <select id="opt-diff" class="opt-select">
+            <option value="EASY">Easy (Cadet)</option>
+            <option value="NORMAL" selected>Normal (Striker)</option>
+            <option value="HARD">Hard (Grandmaster)</option>
+          </select>
+        </div>
+
+        <div class="opt-field">
+          <label for="opt-watchdog">IDLE WATCHDOG MODE</label>
+          <select id="opt-watchdog" class="opt-select">
+            <option value="ALL_MODES_30S" selected>30s Auto-Pause All Modes (Active)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="controls-legend">
+        <strong>CONTROLS:</strong> Move: <code>WASD</code> / <code>Arrows</code> | Jump: <code>Space</code> | Dash: <code>Shift</code> | Light: <code>J / Z / 1</code> | Heavy: <code>K / X / 2</code> | Block: <code>L / C / 3</code> | Special .45 Bolt: <code>I / V / 4</code> | Camera Orbit: <code>Mouse Drag / Wheel</code> | Pause Menu: <code>P / Esc</code> | Full Reset: <code>R</code> | USB Gamepad supported.
+      </div>
+    </div>
+  </div>
+
+  <div id="toast">ENGINE READY</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. Z.ITT-DOS KERNEL v5.0 CONSTANTS & FIGHTER ARCHETYPES
+      // =========================================================================
+      const PI_DIV_2 = Math.PI / 2.0;          // 1.57079633
+      const SQRT_5 = Math.sqrt(5.0);           // 2.23606798
+      const PHI = (1.0 + SQRT_5) / 2.0;        // 1.61803399
+      const COUPLING_RATIO = SQRT_5 / PI_DIV_2; // 1.42352509
+      const IDLE_LIMIT_SECONDS = 30.0;         // Universal 30s no-manual-control limit
+
+      const FIGHTERS = {
+        'STRIKER-01': {
+          name: 'STRIKER-01',
+          primary: '#38bdf8',
+          secondary: '#0284c7',
+          visor: '#34d399',
+          blade: '#7dd3fc',
+          speed: 1.05,
+          power: 1.0,
+          defense: 1.0,
+          scale: 1.0
+        },
+        'VECTOR-BOT': {
+          name: 'VECTOR-BOT',
+          primary: '#34d399',
+          secondary: '#059669',
+          visor: '#fbbf24',
+          blade: '#6ee7b7',
+          speed: 1.12,
+          power: 0.94,
+          defense: 1.06,
+          scale: 0.98
+        },
+        'KING-REX': {
+          name: 'KING-REX',
+          primary: '#fbbf24',
+          secondary: '#d97706',
+          visor: '#fb7185',
+          blade: '#fde68a',
+          speed: 0.88,
+          power: 1.24,
+          defense: 1.18,
+          scale: 1.12
+        },
+        'NINA-V': {
+          name: 'NINA-V',
+          primary: '#e879f9',
+          secondary: '#a21caf',
+          visor: '#38bdf8',
+          blade: '#f5d0fe',
+          speed: 1.22,
+          power: 0.92,
+          defense: 0.92,
+          scale: 0.95
+        },
+        'HWOA-KICK': {
+          name: 'HWOA-KICK',
+          primary: '#fb923c',
+          secondary: '#ea580c',
+          visor: '#34d399',
+          blade: '#fed7aa',
+          speed: 1.18,
+          power: 1.04,
+          defense: 0.95,
+          scale: 1.01
+        },
+        'GOUKI-X': {
+          name: 'GOUKI-X',
+          primary: '#fb7185',
+          secondary: '#be123c',
+          visor: '#fde047',
+          blade: '#fda4af',
+          speed: 1.08,
+          power: 1.2,
+          defense: 0.96,
+          scale: 1.05
+        }
+      };
+
+      const ROSTER_KEYS = Object.keys(FIGHTERS);
+
+      // =========================================================================
+      // 2. LAME-STYLE BROADCAST AUDIO DSP COMPRESSOR & LIMITER (-1.2 dBTP)
+      // =========================================================================
+      class BroadcastAudioDSP {
+        constructor() {
+          this.ctx = null;
+          this.bgmEnabled = false; // Strictly starts OFF
+          this.sfxEnabled = true;
+          this.analyser = null;
+          this.freqData = null;
+          this.glueComp = null;
+          this.limiter = null;
+          this.masterGain = null;
+          this.bgmTimer = null;
+          this.step = 0;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            this.ctx = new AudioCtx();
+
+            // LAME / Broadcast Mastering Signal Chain:
+            // HPF (34Hz) -> Mud Notch (260Hz, -3.2dB) -> Presence Peak (3.2kHz, +2.4dB) -> LPF (15.8kHz) -> Glue (3.2:1) -> Brick-Wall Limiter (-1.2 dBTP)
+            const hpf = this.ctx.createBiquadFilter();
+            hpf.type = 'highpass';
+            hpf.frequency.value = 34;
+
+            const mudNotch = this.ctx.createBiquadFilter();
+            mudNotch.type = 'peaking';
+            mudNotch.frequency.value = 260;
+            mudNotch.Q.value = 2.4;
+            mudNotch.gain.value = -3.2;
+
+            const presence = this.ctx.createBiquadFilter();
+            presence.type = 'peaking';
+            presence.frequency.value = 3200;
+            presence.Q.value = 1.4;
+            presence.gain.value = 2.4;
+
+            const lpf = this.ctx.createBiquadFilter();
+            lpf.type = 'lowpass';
+            lpf.frequency.value = 15800;
+
+            this.glueComp = this.ctx.createDynamicsCompressor();
+            this.glueComp.threshold.value = -16;
+            this.glueComp.knee.value = 12;
+            this.glueComp.ratio.value = 3.2;
+            this.glueComp.attack.value = 0.008;
+            this.glueComp.release.value = 0.16;
+
+            this.limiter = this.ctx.createDynamicsCompressor();
+            this.limiter.threshold.value = -1.2; // -1.2 dBTP ceiling
+            this.limiter.knee.value = 0;
+            this.limiter.ratio.value = 20;
+            this.limiter.attack.value = 0.001;
+            this.limiter.release.value = 0.05;
+
+            this.analyser = this.ctx.createAnalyser();
+            this.analyser.fftSize = 64;
+            this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.44;
+
+            this.inputNode = hpf;
+            hpf.connect(mudNotch);
+            mudNotch.connect(presence);
+            presence.connect(lpf);
+            lpf.connect(this.glueComp);
+            this.glueComp.connect(this.limiter);
+            this.limiter.connect(this.masterGain);
+            this.masterGain.connect(this.analyser);
+            this.analyser.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return true;
+        }
+
+        getGainReduction() {
+          if (!this.glueComp || !this.limiter) return 0;
+          return (this.glueComp.reduction || 0) + (this.limiter.reduction || 0);
+        }
+
+        toggleBGM() {
+          this.bgmEnabled = !this.bgmEnabled;
+          if (this.bgmEnabled) {
+            this.ensureContext();
+            this.startSequencer();
+          } else {
+            this.stopSequencer();
+          }
+          return this.bgmEnabled;
+        }
+
+        toggleSFX() {
+          this.sfxEnabled = !this.sfxEnabled;
+          if (this.sfxEnabled) this.ensureContext();
+          return this.sfxEnabled;
+        }
+
+        startSequencer() {
+          if (this.bgmTimer) return;
+          // Quintenzirkel C Minor / F# Dorian industrial arcade pulse
+          const bassNotes = [65.41, 65.41, 77.78, 98.0, 65.41, 65.41, 92.5, 87.31];
+          const arpNotes = [261.63, 311.13, 392.0, 466.16, 523.25, 466.16, 392.0, 349.23];
+          this.bgmTimer = setInterval(() => {
+            if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+            const now = this.ctx.currentTime;
+            const bFreq = bassNotes[this.step % bassNotes.length];
+            const aFreq = arpNotes[(this.step * 3) % arpNotes.length];
+
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(bFreq, now);
+            g.gain.setValueAtTime(0.12, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(g);
+            g.connect(this.inputNode);
+            osc.start(now);
+            osc.stop(now + 0.19);
+
+            if (this.step % 2 === 0) {
+              const osc2 = this.ctx.createOscillator();
+              const g2 = this.ctx.createGain();
+              osc2.type = 'triangle';
+              osc2.frequency.setValueAtTime(aFreq, now);
+              g2.gain.setValueAtTime(0.065, now);
+              g2.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+              osc2.connect(g2);
+              g2.connect(this.inputNode);
+              osc2.start(now);
+              osc2.stop(now + 0.15);
+            }
+            this.step++;
+          }, 180);
+        }
+
+        stopSequencer() {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+        }
+
+        playSFX(type) {
+          if (!this.sfxEnabled) return;
+          if (!this.ensureContext()) return;
+          const now = this.ctx.currentTime;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          if (type === 'hit_light') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(250, now);
+            osc.frequency.exponentialRampToValueAtTime(66, now + 0.11);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          } else if (type === 'hit_heavy') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(165, now);
+            osc.frequency.exponentialRampToValueAtTime(36, now + 0.22);
+            gain.gain.setValueAtTime(0.36, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          } else if (type === 'block') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(540, now);
+            osc.frequency.exponentialRampToValueAtTime(310, now + 0.08);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          } else if (type === 'bolt') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.exponentialRampToValueAtTime(175, now + 0.18);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          } else if (type === 'ko') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(145, now);
+            osc.frequency.exponentialRampToValueAtTime(26, now + 0.56);
+            gain.gain.setValueAtTime(0.42, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.07);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          }
+
+          osc.connect(gain);
+          gain.connect(this.inputNode);
+          osc.start(now);
+          osc.stop(now + 0.6);
+        }
+      }
+
+      const audioDSP = new BroadcastAudioDSP();
+
+      // =========================================================================
+      // 3. PERSISTENT ENGINE STATE & SECTOR NODES
+      // =========================================================================
+      const canvas = document.getElementById('viewport');
+      const ctx = canvas.getContext('2d');
+      const dspCanvas = document.getElementById('dsp-canvas');
+      const dspCtx = dspCanvas.getContext('2d');
+
+      const state = {
+        mode: '1VS1',                  // '1VS1', 'OPEN_WORLD', 'AI_VS_AI', 'TRAINING', 'SURVIVAL'
+        projection: '3D',              // '3D', '2.5D', '2D'
+        shader: 'CRT3D',               // 'CRT3D', 'KIRLIAN', 'VECTOR'
+        physicsMode: 'KIRLIAN_SQRT5',  // 'KIRLIAN_SQRT5', 'STANDARD_PI'
+        difficulty: 'NORMAL',          // 'EASY', 'NORMAL', 'HARD'
+        watchdogMode: 'ALL_MODES_30S', // Enforces 30s no-manual-control pause in ALL modes
+        p1Archetype: 'STRIKER-01',
+        p2Archetype: 'GOUKI-X',
+
+        paused: false,
+        pauseReason: 'MANUAL',         // 'IDLE_30S', 'MANUAL', 'POST_MATCH'
+        idleTimer: IDLE_LIMIT_SECONDS,
+
+        round: 1,
+        survivalStreak: 0,
+        roundTimer: 99,
+        roundClockAcc: 0,
+        p1Wins: 0,
+        p2Wins: 0,
+
+        hitstop: 0,
+        shake: 0,
+        kirlianFlash: 0,
+        worldTime: 0,
+
+        camera: {
+          yaw: 0.0,
+          pitch: 0.36,
+          distance: 540,
+          targetX: 0,
+          targetY: 55,
+          targetZ: 0
+        },
+
+        bolts: [],
+        particles: [],
+        floatingTexts: [],
+        sectorNodes: []
+      };
+
+      function getResonanceMultiplier() {
+        return state.physicsMode === 'KIRLIAN_SQRT5' ? (COUPLING_RATIO * 0.78) : 1.0;
+      }
+
+      function createFighter(slot, archetypeKey, x, z, facing) {
+        const spec = FIGHTERS[archetypeKey] || FIGHTERS['STRIKER-01'];
+        return {
+          slot,
+          archetype: archetypeKey,
+          spec,
+          x,
+          y: 0,
+          z,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          facing,
+          hp: 100,
+          maxHp: 100,
+          stamina: 100,
+          kirlian: 50,
+          ammo: 6,
+          ammoRegen: 0,
+          state: 'IDLE',
+          stateTimer: 0,
+          hitApplied: false,
+          combo: 0,
+          comboTimer: 0,
+          animPhase: Math.random() * Math.PI * 2,
+          aiCooldown: 0.35
+        };
+      }
+
+      let p1 = createFighter(1, state.p1Archetype, -120, 0, 1);
+      let p2 = createFighter(2, state.p2Archetype, 120, 0, -1);
+
+      function buildOpenWorldNodes() {
+        state.sectorNodes = [];
+        const nodeSpecs = [
+          { label: 'TOMB_PI_2', color: '#38bdf8', buff: 'KIRLIAN +25' },
+          { label: 'INTRKIL_45', color: '#fb7185', buff: '.45 AMMO FULL' },
+          { label: 'NODE-ALPHA', color: '#34d399', buff: 'STAMINA SURGE' },
+          { label: 'KIRLIAN-WELL', color: '#a78bfa', buff: 'HP RESTORE +20' },
+          { label: 'NEXUS-GATE', color: '#fbbf24', buff: 'RESONANCE BOOST' }
+        ];
+        for (let i = 0; i < nodeSpecs.length; i++) {
+          const ang = (i / nodeSpecs.length) * Math.PI * 2 + 0.35;
+          const rad = 265 + (i % 2) * 145;
+          state.sectorNodes.push({
+            x: Math.cos(ang) * rad,
+            z: Math.sin(ang) * rad,
+            label: nodeSpecs[i].label,
+            color: nodeSpecs[i].color,
+            buff: nodeSpecs[i].buff,
+            cooldown: 0,
+            pulse: i * 1.25
+          });
+        }
+      }
+      buildOpenWorldNodes();
+
+      // =========================================================================
+      // 4. UNIVERSAL 30-SECOND NO-MANUAL-CONTROL IDLE WATCHDOG & INPUTS
+      // =========================================================================
+      const keys = {};
+      const virtualInput = { x: 0, y: 0, light: false, heavy: false, block: false, special: false };
+      let prevGamepadHash = '';
+
+      function registerHardwareActivity() {
+        state.idleTimer = IDLE_LIMIT_SECONDS;
+        updateIdleBadge();
+      }
+
+      const hardwareEvents = ['keydown', 'keyup', 'pointerdown', 'pointermove', 'wheel', 'touchstart', 'touchmove'];
+      hardwareEvents.forEach((evtName) => {
+        window.addEventListener(evtName, () => {
+          registerHardwareActivity();
+        }, { passive: true });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        keys[code] = true;
+
+        if (code === 'KeyP' || code === 'Escape') {
+          if (state.paused) resumeSimulation();
+          else openPauseModal('MANUAL');
+          return;
+        }
+        if (code === 'KeyR') {
+          fullEngineReset();
+          return;
+        }
+        if (state.paused) return;
+
+        if (code === 'Space' && p1.y <= 0.1 && p1.state !== 'HURT' && p1.state !== 'KO') {
+          p1.vy = 420 * getResonanceMultiplier();
+          p1.state = 'JUMP';
+        }
+        if ((code === 'ShiftLeft' || code === 'ShiftRight') && p1.stamina >= 20) {
+          triggerDash(p1);
+        }
+        if (code === 'KeyJ' || code === 'KeyZ' || code === 'Digit1') triggerAttack(p1, 'LIGHT');
+        if (code === 'KeyK' || code === 'KeyX' || code === 'Digit2') triggerAttack(p1, 'HEAVY');
+        if (code === 'KeyI' || code === 'KeyV' || code === 'Digit4') triggerSpecialBolt(p1);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      // Mouse drag to orbit 3D camera & wheel to zoom
+      let isDraggingCam = false;
+      let lastDragX = 0;
+      let lastDragY = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.target !== canvas) return;
+        isDraggingCam = true;
+        lastDragX = e.clientX;
+        lastDragY = e.clientY;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDraggingCam) return;
+        const dx = e.clientX - lastDragX;
+        const dy = e.clientY - lastDragY;
+        lastDragX = e.clientX;
+        lastDragY = e.clientY;
+        state.camera.yaw += dx * 0.0065;
+        state.camera.pitch = Math.max(0.12, Math.min(1.15, state.camera.pitch + dy * 0.005));
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDraggingCam = false;
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        state.camera.distance = Math.max(280, Math.min(920, state.camera.distance + e.deltaY * 0.35));
+      }, { passive: true });
+
+      // USB Gamepad polling (resets 30s idle timer on any stick/button activity)
+      function pollHardwareGamepads() {
+        if (!navigator.getGamepads) return null;
+        const pads = navigator.getGamepads();
+        if (!pads) return null;
+        for (let i = 0; i < pads.length; i++) {
+          const gp = pads[i];
+          if (!gp) continue;
+          const ax0 = Math.abs(gp.axes[0] || 0) > 0.2 ? gp.axes[0] : 0;
+          const ax1 = Math.abs(gp.axes[1] || 0) > 0.2 ? gp.axes[1] : 0;
+          const btnStates = gp.buttons.map((b) => (b && b.pressed ? '1' : '0')).join('');
+          const hash = `${ax0.toFixed(1)}:${ax1.toFixed(1)}:${btnStates}`;
+          if (hash !== prevGamepadHash) {
+            prevGamepadHash = hash;
+            registerHardwareActivity();
+          }
+          return {
+            x: ax0,
+            z: ax1,
+            jump: gp.buttons[0]?.pressed,
+            light: gp.buttons[2]?.pressed,
+            heavy: gp.buttons[3]?.pressed,
+            block: gp.buttons[4]?.pressed || gp.buttons[5]?.pressed,
+            special: gp.buttons[1]?.pressed
+          };
+        }
+        return null;
+      }
+
+      // =========================================================================
+      // 5. VIRTUAL TOUCH GAMEPAD SETUP
+      // =========================================================================
+      const touchPadEl = document.getElementById('touch-pad');
+      const stickBase = document.getElementById('stick-base');
+      const stickKnob = document.getElementById('stick-knob');
+      let stickTouchId = null;
+
+      function updateStickFromTouch(clientX, clientY) {
+        const rect = stickBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.36;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        virtualInput.x = dx / maxR;
+        virtualInput.y = dy / maxR;
+      }
+
+      stickBase.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        stickTouchId = t.identifier;
+        updateStickFromTouch(t.clientX, t.clientY);
+      }, { passive: false });
+
+      stickBase.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === stickTouchId) {
+            updateStickFromTouch(t.clientX, t.clientY);
+          }
+        }
+      }, { passive: false });
+
+      const resetStick = () => {
+        stickTouchId = null;
+        virtualInput.x = 0;
+        virtualInput.y = 0;
+        stickKnob.style.transform = 'translate(-50%, -50%)';
+      };
+      stickBase.addEventListener('touchend', resetStick);
+      stickBase.addEventListener('touchcancel', resetStick);
+
+      document.querySelectorAll('.pad-btn').forEach((btn) => {
+        const act = btn.dataset.act;
+        const press = (e) => {
+          e.preventDefault();
+          btn.classList.add('pressed');
+          registerHardwareActivity();
+          if (state.paused) return;
+          if (act === 'light') triggerAttack(p1, 'LIGHT');
+          if (act === 'heavy') triggerAttack(p1, 'HEAVY');
+          if (act === 'special') triggerSpecialBolt(p1);
+          if (act === 'block') virtualInput.block = true;
+        };
+        const release = (e) => {
+          e.preventDefault();
+          btn.classList.remove('pressed');
+          if (act === 'block') virtualInput.block = false;
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+      });
+
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        touchPadEl.classList.remove('hidden');
+        document.getElementById('btn-pad').classList.add('active');
+      }
+
+      // =========================================================================
+      // 6. PAUSE GAME & MENU OPTIONS OVERLAY + FULL RESET
+      // =========================================================================
+      const overlayModal = document.getElementById('overlay-modal');
+      const modalBanner = document.getElementById('modal-banner');
+      const bannerText = document.getElementById('banner-text');
+      const modalTitle = document.getElementById('modal-title');
+      const modalDesc = document.getElementById('modal-desc');
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._tid);
+        t._tid = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      function openPauseModal(reason, customTitle = null, customDesc = null) {
+        state.paused = true;
+        state.pauseReason = reason;
+
+        document.getElementById('opt-mode').value = state.mode;
+        document.getElementById('opt-p1').value = state.p1Archetype;
+        document.getElementById('opt-p2').value = state.p2Archetype;
+        document.getElementById('opt-proj').value = state.projection;
+        document.getElementById('opt-shader').value = state.shader;
+        document.getElementById('opt-physics').value = state.physicsMode;
+        document.getElementById('opt-diff').value = state.difficulty;
+
+        modalBanner.className = 'modal-banner';
+        if (reason === 'IDLE_30S') {
+          bannerText.textContent = '⏸ AUTO-PAUSED: NO MANUAL CONTROL > 30S';
+          modalTitle.textContent = "PLAYER'S CHOICE // 30S IDLE WATCHDOG";
+          modalDesc.textContent =
+            'No manual hardware control (keyboard, mouse, touch, or gamepad) was detected for 30.0 seconds. Resume simulation, change game modes/options, or perform a full reset.';
+        } else if (reason === 'POST_MATCH') {
+          modalBanner.classList.add('victory');
+          bannerText.textContent = customTitle || '🏆 MATCH COMPLETE // PLAYER CHOICE';
+          modalTitle.textContent = customTitle || 'ROUND / MATCH DECIDED';
+          modalDesc.textContent =
+            customDesc || 'Select Next Round / Rematch, customize fighters or modes, or perform a Full Engine Reset.';
+        } else {
+          modalBanner.classList.add('info');
+          bannerText.textContent = '⚙ PAUSE GAME // MENU OPTIONS & SETUP';
+          modalTitle.textContent = "PLAYER'S CHOICE & ENGINE OPTIONS";
+          modalDesc.textContent =
+            'Configure Game Mode, Fighter Archetypes, 3D/2.5D/2D Projection, Post-Process Shader, Physics Constant, or resume combat.';
+        }
+
+        overlayModal.classList.remove('hidden');
+        updateIdleBadge();
+      }
+
+      function resumeSimulation() {
+        state.paused = false;
+        state.idleTimer = IDLE_LIMIT_SECONDS;
+        overlayModal.classList.add('hidden');
+        updateIdleBadge();
+        showToast('SIMULATION RESUMED // 30.0s IDLE TIMER RESET');
+      }
+
+      function switchToAutoAISpectator() {
+        state.mode = 'AI_VS_AI';
+        document.getElementById('opt-mode').value = 'AI_VS_AI';
+        updateModeBadge();
+        if (p1.hp <= 0 || p2.hp <= 0) {
+          resetRoundEntities();
+        }
+        state.paused = false;
+        state.idleTimer = IDLE_LIMIT_SECONDS;
+        overlayModal.classList.add('hidden');
+        updateIdleBadge();
+        showToast('AUTO AI VS AI SPECTATOR MODE (30S WATCHDOG ACTIVE)');
+      }
+
+      function resetRoundEntities() {
+        p1 = createFighter(1, state.p1Archetype, -120, 0, 1);
+        p2 = createFighter(2, state.p2Archetype, 120, 0, -1);
+        state.roundTimer = 99;
+        state.roundClockAcc = 0;
+        state.bolts = [];
+        state.particles = [];
+        state.floatingTexts = [];
+        state.hitstop = 0;
+        state.shake = 0;
+        state.kirlianFlash = 0;
+        updateVitalHUD();
+      }
+
+      function fullEngineReset() {
+        state.round = 1;
+        state.survivalStreak = 0;
+        state.p1Wins = 0;
+        state.p2Wins = 0;
+        state.idleTimer = IDLE_LIMIT_SECONDS;
+        state.camera.yaw = 0.0;
+        state.camera.pitch = 0.36;
+        state.camera.distance = 540;
+        state.camera.targetX = 0;
+        state.camera.targetZ = 0;
+        buildOpenWorldNodes();
+        resetRoundEntities();
+        state.paused = false;
+        overlayModal.classList.add('hidden');
+        updateRoundPips();
+        updateModeBadge();
+        updateIdleBadge();
+        audioDSP.playSFX('ui');
+        showToast('FULL ENGINE RESET COMPLETE // ALL SCORES & ARENA ZEROED');
+      }
+
+      // =========================================================================
+      // 7. COMBAT MECHANICS, .45 PLASMA BOLTS & AI CONTROLLER
+      // =========================================================================
+      function spawnParticles(x, y, z, color, count = 14, speed = 220) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const elev = (Math.random() - 0.2) * Math.PI;
+          const spd = (0.35 + Math.random() * 0.65) * speed;
+          state.particles.push({
+            x,
+            y,
+            z,
+            vx: Math.cos(a) * Math.cos(elev) * spd,
+            vy: Math.abs(Math.sin(elev)) * spd + 60,
+            vz: Math.sin(a) * Math.cos(elev) * spd,
+            life: 0.35 + Math.random() * 0.3,
+            maxLife: 0.65,
+            color,
+            size: 2.5 + Math.random() * 3.5
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, z, text, color = '#fbbf24') {
+        state.floatingTexts.push({
+          x,
+          y: y + 85,
+          z,
+          text,
+          color,
+          life: 0.85
+        });
+      }
+
+      function triggerDash(fighter) {
+        if (fighter.state === 'DASH' || fighter.state === 'HURT' || fighter.state === 'KO') return;
+        fighter.stamina = Math.max(0, fighter.stamina - 20);
+        fighter.state = 'DASH';
+        fighter.stateTimer = 0.18;
+        fighter.vx = fighter.facing * 540 * fighter.spec.speed * getResonanceMultiplier();
+        spawnParticles(fighter.x, 18, fighter.z, fighter.spec.primary, 10, 160);
+        audioDSP.playSFX('block');
+      }
+
+      function triggerAttack(fighter, kind) {
+        if (fighter.state !== 'IDLE' && fighter.state !== 'WALK' && fighter.state !== 'JUMP') return;
+        const stamCost = kind === 'HEAVY' ? 18 : 9;
+        if (fighter.stamina < stamCost) return;
+        fighter.stamina -= stamCost;
+        fighter.state = kind === 'HEAVY' ? 'ATTACK_HEAVY' : 'ATTACK_LIGHT';
+        fighter.stateTimer = kind === 'HEAVY' ? 0.34 : 0.21;
+        fighter.hitApplied = false;
+        fighter.vx += fighter.facing * (kind === 'HEAVY' ? 170 : 100);
+      }
+
+      function triggerSpecialBolt(fighter) {
+        if (fighter.state === 'HURT' || fighter.state === 'KO') return;
+        if (fighter.ammo <= 0 && fighter.kirlian < 35) return;
+        if (fighter.ammo > 0) {
+          fighter.ammo -= 1;
+        } else {
+          fighter.kirlian -= 35;
+        }
+        fighter.state = 'SPECIAL';
+        fighter.stateTimer = 0.26;
+        state.kirlianFlash = 0.28;
+
+        state.bolts.push({
+          owner: fighter.slot,
+          x: fighter.x + fighter.facing * 36,
+          y: fighter.y + 52,
+          z: fighter.z,
+          vx: fighter.facing * 700 * getResonanceMultiplier(),
+          vz: 0,
+          damage: 14 * fighter.spec.power,
+          color: fighter.spec.blade,
+          life: 1.5
+        });
+
+        spawnParticles(fighter.x + fighter.facing * 36, fighter.y + 52, fighter.z, fighter.spec.blade, 12, 180);
+        audioDSP.playSFX('bolt');
+      }
+
+      function applyDamage(attacker, defender, rawDamage, isHeavy) {
+        const blocking = defender.state === 'BLOCK';
+        const resBoost = state.physicsMode === 'KIRLIAN_SQRT5' ? 1.06 : 1.0;
+        const mitigated = (rawDamage * resBoost) / defender.spec.defense;
+        const finalDmg = blocking ? mitigated * 0.22 : mitigated;
+
+        if (state.mode !== 'TRAINING') {
+          defender.hp = Math.max(0, defender.hp - finalDmg);
+        } else {
+          defender.hp = Math.max(15, defender.hp - finalDmg);
+        }
+
+        attacker.kirlian = Math.min(100, attacker.kirlian + (blocking ? 5 : 14));
+        defender.kirlian = Math.min(100, defender.kirlian + 8);
+
+        if (blocking) {
+          defender.vx = attacker.facing * 140;
+          spawnParticles(defender.x, defender.y + 52, defender.z, '#34d399', 10, 150);
+          spawnFloatingText(defender.x, defender.y, defender.z, 'GUARD!', '#34d399');
+          audioDSP.playSFX('block');
+        } else {
+          attacker.combo += 1;
+          attacker.comboTimer = 1.6;
+          defender.state = 'HURT';
+          defender.stateTimer = isHeavy ? 0.32 : 0.19;
+          defender.vx = attacker.facing * (isHeavy ? 310 : 185);
+          if (isHeavy) defender.vy = 180;
+
+          state.hitstop = isHeavy ? 0.065 : 0.035;
+          state.shake = isHeavy ? 14 : 7;
+          if (isHeavy) state.kirlianFlash = 0.35;
+
+          spawnParticles(defender.x, defender.y + 52, defender.z, attacker.spec.primary, isHeavy ? 22 : 12, 260);
+          const label = attacker.combo > 1 ? `${attacker.combo} HIT! -${Math.round(finalDmg)}` : `-${Math.round(finalDmg)}`;
+          spawnFloatingText(defender.x, defender.y, defender.z, label, isHeavy ? '#fbbf24' : '#fb7185');
+          audioDSP.playSFX(isHeavy ? 'hit_heavy' : 'hit_light');
+        }
+
+        if (defender.hp <= 0 && defender.state !== 'KO') {
+          defender.state = 'KO';
+          state.shake = 22;
+          state.kirlianFlash = 0.65;
+          audioDSP.playSFX('ko');
+          handleRoundEnd(attacker);
+        }
+      }
+
+      function handleRoundEnd(winner) {
+        // Survival / Tournament Mode: P1 advances against next challenger with partial heal
+        if (state.mode === 'SURVIVAL' && winner.slot === 1) {
+          state.survivalStreak += 1;
+          state.round += 1;
+          updateRoundPips();
+          const nextIdx = (ROSTER_KEYS.indexOf(state.p2Archetype) + 1) % ROSTER_KEYS.length;
+          state.p2Archetype = ROSTER_KEYS[nextIdx];
+          showToast(`SURVIVAL STREAK ${state.survivalStreak}! CHALLENGER: ${state.p2Archetype}`);
+          setTimeout(() => {
+            if (state.mode === 'SURVIVAL' && !state.paused) {
+              const savedHp = Math.min(100, p1.hp + 30);
+              resetRoundEntities();
+              p1.hp = savedHp;
+              updateVitalHUD();
+            }
+          }, 1200);
+          return;
+        }
+
+        if (winner.slot === 1) state.p1Wins += 1;
+        else state.p2Wins += 1;
+        updateRoundPips();
+
+        // Auto AI vs AI Spectator Mode auto-advances rounds while respecting the 30s idle timer
+        if (state.mode === 'AI_VS_AI') {
+          showToast(`${winner.spec.name} WINS ROUND ${state.round}! AUTO-ADVANCING...`);
+          setTimeout(() => {
+            if (state.mode === 'AI_VS_AI' && !state.paused) {
+              if (state.p1Wins >= 2 || state.p2Wins >= 2) {
+                state.p1Wins = 0;
+                state.p2Wins = 0;
+                state.round = 1;
+                updateRoundPips();
+              } else {
+                state.round += 1;
+              }
+              resetRoundEntities();
+            }
+          }, 1500);
+          return;
+        }
+
+        const matchOver = state.p1Wins >= 2 || state.p2Wins >= 2;
+        const title = matchOver
+          ? `🏆 ${winner.spec.name} WINS THE MATCH (${state.p1Wins}-${state.p2Wins})`
+          : `⚔ ${winner.spec.name} WINS ROUND ${state.round}`;
+        const desc = matchOver
+          ? 'Match concluded! Select Next Round / Rematch, switch modes/archetypes, or perform a Full Reset.'
+          : 'Round concluded! Select Next Round to continue the best-of-3 battle or adjust options.';
+
+        if (!matchOver) state.round += 1;
+        else {
+          state.round = 1;
+          state.p1Wins = 0;
+          state.p2Wins = 0;
+          updateRoundPips();
+        }
+
+        setTimeout(() => {
+          openPauseModal('POST_MATCH', title, desc);
+        }, 550);
+      }
+
+      function updateAIController(bot, target, dt) {
+        if (state.mode === 'TRAINING' && bot.slot === 2) {
+          bot.facing = target.x >= bot.x ? 1 : -1;
+          return;
+        }
+        bot.aiCooldown -= dt;
+        const dx = target.x - bot.x;
+        const dz = target.z - bot.z;
+        const dist = Math.hypot(dx, dz);
+        bot.facing = dx >= 0 ? 1 : -1;
+
+        const aggro = state.difficulty === 'HARD' ? 0.92 : state.difficulty === 'EASY' ? 0.42 : 0.68;
+        const desiredRange = 64;
+        const moveSpeed = 215 * bot.spec.speed * getResonanceMultiplier();
+
+        if (bot.state === 'IDLE' || bot.state === 'WALK') {
+          if (dist > desiredRange + 15) {
+            bot.vx = (dx / Math.max(1, dist)) * moveSpeed;
+            bot.vz = (dz / Math.max(1, dist)) * moveSpeed * 0.85;
+            bot.state = 'WALK';
+          } else if (dist < desiredRange - 18) {
+            bot.vx = -(dx / Math.max(1, dist)) * moveSpeed * 0.7;
+            bot.state = 'WALK';
+          } else {
+            bot.state = 'IDLE';
+          }
+        }
+
+        if (bot.aiCooldown <= 0) {
+          bot.aiCooldown = (0.28 + Math.random() * 0.38) / aggro;
+          const roll = Math.random();
+
+          if ((target.state === 'ATTACK_LIGHT' || target.state === 'ATTACK_HEAVY') && dist < 95 && roll < aggro * 0.65) {
+            bot.state = 'BLOCK';
+            bot.stateTimer = 0.35;
+          } else if (dist < 82) {
+            if (roll < 0.52) triggerAttack(bot, 'LIGHT');
+            else if (roll < 0.85) triggerAttack(bot, 'HEAVY');
+            else triggerDash(bot);
+          } else if (dist > 170 && bot.ammo > 0 && roll < 0.45 * aggro) {
+            triggerSpecialBolt(bot);
+          } else if (dist > 220 && roll < 0.25) {
+            triggerDash(bot);
+          }
+        }
+      }
+
+      function updateFighterPhysics(f, opponent, dt) {
+        f.animPhase += dt * 7.5;
+        f.stamina = Math.min(100, f.stamina + dt * 16);
+        f.ammoRegen += dt;
+        if (f.ammoRegen >= 2.6 && f.ammo < 6) {
+          f.ammo += 1;
+          f.ammoRegen = 0;
+        }
+        if (f.comboTimer > 0) {
+          f.comboTimer -= dt;
+          if (f.comboTimer <= 0) f.combo = 0;
+        }
+
+        if (f.stateTimer > 0) {
+          f.stateTimer -= dt;
+          if (f.stateTimer <= 0 && f.state !== 'KO') {
+            f.state = f.y > 0 ? 'JUMP' : 'IDLE';
+          }
+        }
+
+        if ((f.state === 'ATTACK_LIGHT' || f.state === 'ATTACK_HEAVY') && !f.hitApplied) {
+          const isHeavy = f.state === 'ATTACK_HEAVY';
+          const threshold = isHeavy ? 0.2 : 0.12;
+          if (f.stateTimer <= threshold) {
+            f.hitApplied = true;
+            const dx = opponent.x - f.x;
+            const dz = Math.abs(opponent.z - f.z);
+            const inFront = Math.sign(dx) === f.facing || Math.abs(dx) < 28;
+            const reach = isHeavy ? 88 : 72;
+            if (inFront && Math.abs(dx) <= reach && dz <= 48 && Math.abs(opponent.y - f.y) <= 55) {
+              applyDamage(f, opponent, (isHeavy ? 15 : 8) * f.spec.power, isHeavy);
+            }
+          }
+        }
+
+        if (f.y > 0 || f.vy !== 0) {
+          f.y += f.vy * dt;
+          f.vy -= 1180 * dt;
+          if (f.y <= 0) {
+            f.y = 0;
+            f.vy = 0;
+            if (f.state === 'JUMP') f.state = 'IDLE';
+          }
+        }
+
+        f.x += f.vx * dt;
+        f.z += f.vz * dt;
+        f.vx *= Math.pow(0.0015, dt);
+        f.vz *= Math.pow(0.0015, dt);
+
+        const arenaLimit = state.mode === 'OPEN_WORLD' ? 520 : 285;
+        const distFromCenter = Math.hypot(f.x, f.z);
+        if (distFromCenter > arenaLimit) {
+          const ratio = arenaLimit / distFromCenter;
+          f.x *= ratio;
+          f.z *= ratio;
+        }
+      }
+
+      // =========================================================================
+      // 8. SIMULATION UPDATE LOOP (UNIVERSAL 30S WATCHDOG ENFORCED)
+      // =========================================================================
+      function updateSimulation(dt) {
+        state.worldTime += dt;
+        const gp = pollHardwareGamepads();
+
+        // Universal 30-Second No-Manual-Control Watchdog across ALL game modes
+        if (!state.paused) {
+          state.idleTimer = Math.max(0, state.idleTimer - dt);
+          updateIdleBadge();
+          if (state.idleTimer <= 0) {
+            openPauseModal('IDLE_30S');
+            return;
+          }
+        }
+
+        if (state.paused) return;
+
+        if (state.hitstop > 0) {
+          state.hitstop -= dt;
+          return;
+        }
+
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 45);
+        if (state.kirlianFlash > 0) state.kirlianFlash = Math.max(0, state.kirlianFlash - dt * 1.4);
+
+        // Round Clock
+        if (state.mode !== 'TRAINING' && state.mode !== 'OPEN_WORLD') {
+          state.roundClockAcc += dt;
+          if (state.roundClockAcc >= 1.0) {
+            state.roundClockAcc -= 1.0;
+            state.roundTimer = Math.max(0, state.roundTimer - 1);
+            document.getElementById('clock-val').textContent = String(state.roundTimer).padStart(2, '0');
+            if (state.roundTimer === 0) {
+              handleRoundEnd(p1.hp >= p2.hp ? p1 : p2);
+              return;
+            }
+          }
+        } else {
+          document.getElementById('clock-val').textContent = '∞';
+        }
+
+        // Player 1 Control (AI in AI_VS_AI mode, Human otherwise)
+        if (state.mode === 'AI_VS_AI') {
+          updateAIController(p1, p2, dt);
+        } else {
+          let moveX = virtualInput.x + (gp ? gp.x : 0);
+          let moveZ = virtualInput.y + (gp ? gp.z : 0);
+          if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+          if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+
+          const mag = Math.hypot(moveX, moveZ);
+          if (mag > 1) {
+            moveX /= mag;
+            moveZ /= mag;
+          }
+
+          const blocking = keys['KeyL'] || keys['KeyC'] || keys['Digit3'] || virtualInput.block || (gp && gp.block);
+          if (blocking && (p1.state === 'IDLE' || p1.state === 'WALK' || p1.state === 'BLOCK')) {
+            p1.state = 'BLOCK';
+          } else if (p1.state === 'BLOCK' && !blocking) {
+            p1.state = 'IDLE';
+          }
+
+          if (gp) {
+            if (gp.jump && p1.y <= 0.1) { p1.vy = 420 * getResonanceMultiplier(); p1.state = 'JUMP'; }
+            if (gp.light) triggerAttack(p1, 'LIGHT');
+            if (gp.heavy) triggerAttack(p1, 'HEAVY');
+            if (gp.special) triggerSpecialBolt(p1);
+          }
+
+          if (p1.state === 'IDLE' || p1.state === 'WALK' || p1.state === 'JUMP') {
+            const spd = 250 * p1.spec.speed * getResonanceMultiplier();
+            if (Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05) {
+              p1.vx = moveX * spd;
+              p1.vz = moveZ * spd;
+              if (p1.y <= 0) p1.state = 'WALK';
+              if (Math.abs(moveX) > 0.1) p1.facing = moveX > 0 ? 1 : -1;
+            } else if (p1.y <= 0 && p1.state === 'WALK') {
+              p1.state = 'IDLE';
+            }
+          }
+
+          if ((state.mode === '1VS1' || state.mode === 'SURVIVAL') && p1.state === 'IDLE') {
+            p1.facing = p2.x >= p1.x ? 1 : -1;
+          }
+        }
+
+        // Open-World Interactive Sector Node Proximity Buffs
+        if (state.mode === 'OPEN_WORLD') {
+          state.sectorNodes.forEach((node) => {
+            if (node.cooldown > 0) {
+              node.cooldown = Math.max(0, node.cooldown - dt);
+              return;
+            }
+            const d = Math.hypot(p1.x - node.x, p1.z - node.z);
+            if (d < 46) {
+              node.cooldown = 8.0;
+              if (node.label === 'TOMB_PI_2') p1.kirlian = Math.min(100, p1.kirlian + 25);
+              if (node.label === 'INTRKIL_45') p1.ammo = 6;
+              if (node.label === 'NODE-ALPHA') p1.stamina = 100;
+              if (node.label === 'KIRLIAN-WELL') p1.hp = Math.min(100, p1.hp + 20);
+              if (node.label === 'NEXUS-GATE') { p1.kirlian = Math.min(100, p1.kirlian + 15); p1.stamina = 100; }
+              spawnParticles(node.x, 30, node.z, node.color, 18, 210);
+              spawnFloatingText(node.x, 20, node.z, `${node.label}: ${node.buff}`, node.color);
+              audioDSP.playSFX('ui');
+            }
+          });
+        }
+
+        updateAIController(p2, p1, dt);
+        updateFighterPhysics(p1, p2, dt);
+        updateFighterPhysics(p2, p1, dt);
+
+        // Update .45 Kinetic Plasma Bolts
+        for (let i = state.bolts.length - 1; i >= 0; i--) {
+          const b = state.bolts[i];
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+          b.life -= dt;
+          const target = b.owner === 1 ? p2 : p1;
+          const shooter = b.owner === 1 ? p1 : p2;
+          if (Math.abs(b.x - target.x) < 28 && Math.abs(b.z - target.z) < 34 && Math.abs(b.y - (target.y + 52)) < 42) {
+            applyDamage(shooter, target, b.damage, false);
+            state.bolts.splice(i, 1);
+            continue;
+          }
+          if (b.life <= 0) state.bolts.splice(i, 1);
+        }
+
+        // Update Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.z += pt.vz * dt;
+          pt.vy -= 520 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // Update Floating Combat Callouts
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += 42 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        // Smooth Camera Tracking
+        const midX = state.mode === 'OPEN_WORLD' ? p1.x : (p1.x + p2.x) * 0.5;
+        const midZ = state.mode === 'OPEN_WORLD' ? p1.z : (p1.z + p2.z) * 0.5;
+        state.camera.targetX += (midX - state.camera.targetX) * Math.min(1, dt * 6);
+        state.camera.targetZ += (midZ - state.camera.targetZ) * Math.min(1, dt * 6);
+
+        updateVitalHUD();
+      }
+
+      // =========================================================================
+      // 9. 3D PERSPECTIVE / 2.5D / 2D PROJECTION & RENDERING ENGINE
+      // =========================================================================
+      function resizeViewport() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeViewport);
+      resizeViewport();
+
+      function project3D(wx, wy, wz) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const cx = w * 0.5;
+        const cy = h * 0.56;
+
+        const rx = wx - state.camera.targetX;
+        const ry = wy - state.camera.targetY;
+        const rz = wz - state.camera.targetZ;
+
+        if (state.projection === '2D') {
+          const scale = 1.05;
+          return {
+            x: cx + rx * scale,
+            y: cy - ry * scale + rz * 0.18,
+            scale
+          };
+        }
+
+        const yaw = state.projection === '2.5D' ? 0 : state.camera.yaw;
+        const pitch = state.projection === '2.5D' ? 0.22 : state.camera.pitch;
+
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+        const x1 = rx * cosY - rz * sinY;
+        const z1 = rx * sinY + rz * cosY;
+
+        const cosP = Math.cos(pitch);
+        const sinP = Math.sin(pitch);
+        const y2 = ry * cosP - z1 * sinP;
+        const z2 = ry * sinP + z1 * cosP;
+
+        const fov = 560;
+        const depth = Math.max(120, state.camera.distance + z2);
+        const scale = fov / depth;
+
+        return {
+          x: cx + x1 * scale,
+          y: cy - y2 * scale,
+          scale
+        };
+      }
+
+      function drawArenaAndColosseum() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+        if (state.shader === 'KIRLIAN') {
+          bgGrad.addColorStop(0, '#162040');
+          bgGrad.addColorStop(0.55, '#070c1a');
+          bgGrad.addColorStop(1, '#02040a');
+        } else if (state.shader === 'VECTOR') {
+          bgGrad.addColorStop(0, '#04141a');
+          bgGrad.addColorStop(1, '#010308');
+        } else {
+          bgGrad.addColorStop(0, '#0d172a');
+          bgGrad.addColorStop(0.6, '#050914');
+          bgGrad.addColorStop(1, '#020409');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Concentric Kirlian pi/2 = sqrt(5) Colosseum Rings
+        const ratioFactor = state.physicsMode === 'KIRLIAN_SQRT5' ? COUPLING_RATIO : 1.25;
+        const ringRadii = [85, 85 * ratioFactor, 195, 285];
+        if (state.mode === 'OPEN_WORLD') ringRadii.push(400, 520);
+
+        ringRadii.forEach((rad, idx) => {
+          ctx.beginPath();
+          const steps = 64;
+          for (let i = 0; i <= steps; i++) {
+            const ang = (i / steps) * Math.PI * 2;
+            const p = project3D(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle =
+            idx === 1
+              ? 'rgba(52, 211, 153, 0.48)'
+              : idx === 3
+              ? 'rgba(56, 189, 248, 0.52)'
+              : 'rgba(56, 189, 248, 0.2)';
+          ctx.lineWidth = idx === 3 ? 2 : 1.1;
+          ctx.stroke();
+        });
+
+        // Radial Quadrature Spokes
+        for (let s = 0; s < 12; s++) {
+          const ang = (s / 12) * Math.PI * 2;
+          const maxR = state.mode === 'OPEN_WORLD' ? 520 : 285;
+          const p0 = project3D(Math.cos(ang) * 85, 0, Math.sin(ang) * 85);
+          const p1p = project3D(Math.cos(ang) * maxR, 0, Math.sin(ang) * maxR);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1p.x, p1p.y);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.13)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Open-World Sector Nodes (TOMB_PI_2, INTRKIL_45, NODE-ALPHA, KIRLIAN-WELL, NEXUS-GATE)
+        if (state.mode === 'OPEN_WORLD') {
+          state.sectorNodes.forEach((node) => {
+            const p = project3D(node.x, 0, node.z);
+            const top = project3D(node.x, 58 + Math.sin(state.worldTime * 3 + node.pulse) * 8, node.z);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(top.x, top.y);
+            ctx.strokeStyle = node.cooldown > 0 ? 'rgba(148,163,184,0.35)' : node.color;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(top.x, top.y, 6.5 * top.scale, 0, Math.PI * 2);
+            ctx.fillStyle = node.cooldown > 0 ? '#475569' : node.color;
+            ctx.fill();
+
+            ctx.fillStyle = node.cooldown > 0 ? '#94a3b8' : '#f8fafc';
+            ctx.font = '700 10px "JetBrains Mono"';
+            ctx.textAlign = 'center';
+            ctx.fillText(node.cooldown > 0 ? `${node.label} [${node.cooldown.toFixed(0)}s]` : node.label, top.x, top.y - 12);
+          });
+        }
+
+        // 12 Perimeter Colosseum Monoliths + Floating Crystals
+        const monolithRadius = state.mode === 'OPEN_WORLD' ? 555 : 320;
+        for (let m = 0; m < 12; m++) {
+          const ang = (m / 12) * Math.PI * 2;
+          const mx = Math.cos(ang) * monolithRadius;
+          const mz = Math.sin(ang) * monolithRadius;
+          const base = project3D(mx, 0, mz);
+          const cap = project3D(mx, 92, mz);
+          const crystal = project3D(mx, 114 + Math.sin(state.worldTime * 2.4 + m) * 7, mz);
+
+          ctx.beginPath();
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(cap.x, cap.y);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.lineWidth = Math.max(2, 7 * base.scale);
+          ctx.stroke();
+
+          const cs = Math.max(3, 7 * crystal.scale);
+          ctx.beginPath();
+          ctx.moveTo(crystal.x, crystal.y - cs);
+          ctx.lineTo(crystal.x + cs * 0.7, crystal.y);
+          ctx.lineTo(crystal.x, crystal.y + cs);
+          ctx.lineTo(crystal.x - cs * 0.7, crystal.y);
+          ctx.closePath();
+          ctx.fillStyle = m % 2 === 0 ? '#38bdf8' : '#34d399';
+          ctx.fill();
+        }
+
+        drawTesseractCore();
+      }
+
+      function drawTesseractCore() {
+        const t = state.worldTime * 0.9;
+        const centerY = 235;
+        const drawCube = (size, rotOffset, color) => {
+          const verts = [];
+          for (let i = 0; i < 8; i++) {
+            const sx = i & 1 ? 1 : -1;
+            const sy = i & 2 ? 1 : -1;
+            const sz = i & 4 ? 1 : -1;
+            const a = t + rotOffset;
+            const x = (sx * Math.cos(a) - sz * Math.sin(a)) * size;
+            const z = (sx * Math.sin(a) + sz * Math.cos(a)) * size;
+            const y = centerY + sy * size;
+            verts.push(project3D(x, y, z));
+          }
+          const edges = [
+            [0, 1], [1, 3], [3, 2], [2, 0],
+            [4, 5], [5, 7], [7, 6], [6, 4],
+            [0, 4], [1, 5], [2, 6], [3, 7]
+          ];
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.25;
+          edges.forEach(([a, b]) => {
+            ctx.beginPath();
+            ctx.moveTo(verts[a].x, verts[a].y);
+            ctx.lineTo(verts[b].x, verts[b].y);
+            ctx.stroke();
+          });
+          return verts;
+        };
+
+        const outer = drawCube(32, 0, 'rgba(56, 189, 248, 0.38)');
+        const inner = drawCube(16, 0.65, 'rgba(52, 211, 153, 0.54)');
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.28)';
+        for (let i = 0; i < 8; i++) {
+          ctx.beginPath();
+          ctx.moveTo(outer[i].x, outer[i].y);
+          ctx.lineTo(inner[i].x, inner[i].y);
+          ctx.stroke();
+        }
+      }
+
+      function drawArticulatedFighter(f) {
+        const sc = f.spec.scale;
+        const dir = f.facing;
+        const walkSwing = f.state === 'WALK' ? Math.sin(f.animPhase * 1.6) * 14 : Math.sin(f.animPhase * 0.5) * 2;
+        const isAtk = f.state === 'ATTACK_LIGHT' || f.state === 'ATTACK_HEAVY';
+        const punchExtend = isAtk ? (f.state === 'ATTACK_HEAVY' ? 38 : 26) : 0;
+        const koTilt = f.state === 'KO' ? 1 : 0;
+
+        // Ground Aura Ring
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          const gp = project3D(f.x + Math.cos(a) * 32, 0, f.z + Math.sin(a) * 32);
+          if (i === 0) ctx.moveTo(gp.x, gp.y);
+          else ctx.lineTo(gp.x, gp.y);
+        }
+        ctx.strokeStyle = f.spec.primary;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Kirlian Corona Overdrive Ring
+        if (state.shader === 'KIRLIAN' || f.kirlian >= 80) {
+          ctx.beginPath();
+          for (let i = 0; i <= 24; i++) {
+            const a = (i / 24) * Math.PI * 2;
+            const pulseR = 40 + Math.sin(state.worldTime * 8 + i) * 4;
+            const gp = project3D(f.x + Math.cos(a) * pulseR, 2, f.z + Math.sin(a) * pulseR);
+            if (i === 0) ctx.moveTo(gp.x, gp.y);
+            else ctx.lineTo(gp.x, gp.y);
+          }
+          ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        // 14-Joint Articulated Skeleton
+        const rootY = f.y + (koTilt ? 12 : 44 * sc);
+        const hip = project3D(f.x, rootY, f.z);
+        const chest = project3D(f.x + (koTilt ? -dir * 28 : dir * 4), rootY + (koTilt ? 4 : 28 * sc), f.z);
+        const head = project3D(f.x + (koTilt ? -dir * 45 : dir * 6), rootY + (koTilt ? 6 : 46 * sc), f.z);
+
+        const lFoot = project3D(f.x - dir * (10 + walkSwing), f.y + 4, f.z - 8);
+        const rFoot = project3D(f.x + dir * (10 + walkSwing), f.y + 4, f.z + 8);
+        const lKnee = project3D(f.x - dir * (6 + walkSwing * 0.5), rootY - 18 * sc, f.z - 8);
+        const rKnee = project3D(f.x + dir * (6 + walkSwing * 0.5), rootY - 18 * sc, f.z + 8);
+
+        const guardOffset = f.state === 'BLOCK' ? 16 : 0;
+        const lHand = project3D(f.x + dir * (14 + punchExtend + guardOffset), rootY + 22 * sc, f.z - 12);
+        const rHand = project3D(f.x + dir * (18 + punchExtend * 0.6 + guardOffset), rootY + 16 * sc, f.z + 12);
+
+        const drawLimb = (a, b, color, width) => {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(2, width * a.scale);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        };
+
+        drawLimb(hip, lKnee, f.spec.secondary, 6);
+        drawLimb(lKnee, lFoot, f.spec.primary, 5);
+        drawLimb(hip, rKnee, f.spec.secondary, 6);
+        drawLimb(rKnee, rFoot, f.spec.primary, 5);
+        drawLimb(hip, chest, f.spec.primary, 10);
+        drawLimb(chest, lHand, f.spec.primary, 5);
+        drawLimb(chest, rHand, f.spec.secondary, 5);
+
+        // Plasma Blade / Kinetic Gauntlet
+        const bladeTip = project3D(
+          f.x + dir * (28 + punchExtend * 1.4),
+          rootY + (isAtk ? 24 : 34) * sc,
+          f.z - 12
+        );
+        drawLimb(lHand, bladeTip, f.spec.blade, isAtk ? 5 : 3);
+
+        // Head & Cybernetic Visor
+        const headR = Math.max(5, 11 * head.scale * sc);
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, headR, 0, Math.PI * 2);
+        ctx.fillStyle = state.shader === 'VECTOR' ? '#041218' : f.spec.primary;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = f.spec.visor;
+        ctx.fillRect(head.x + (dir > 0 ? 1 : -headR * 0.85), head.y - headR * 0.25, headR * 0.8, headR * 0.35);
+
+        if (f.state === 'BLOCK') {
+          ctx.beginPath();
+          ctx.arc(chest.x + dir * 10 * chest.scale, chest.y, 26 * chest.scale, -Math.PI * 0.5, Math.PI * 0.5, dir < 0);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
+
+      function renderFrame() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        ctx.save();
+        if (state.shake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+        }
+
+        drawArenaAndColosseum();
+
+        const ordered = [p1, p2].sort((a, b) => b.z - a.z);
+        ordered.forEach(drawArticulatedFighter);
+
+        // Render .45 Kinetic Plasma Bolts
+        state.bolts.forEach((b) => {
+          const p = project3D(b.x, b.y, b.z);
+          const tail = project3D(b.x - b.vx * 0.04, b.y, b.z);
+          ctx.beginPath();
+          ctx.moveTo(tail.x, tail.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = Math.max(3, 6 * p.scale);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        });
+
+        // Render Particles
+        state.particles.forEach((pt) => {
+          const p = project3D(pt.x, pt.y, pt.z);
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(1.5, pt.size * p.scale), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Render Floating Combat Callouts
+        state.floatingTexts.forEach((ft) => {
+          const p = project3D(ft.x, ft.y, ft.z);
+          ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+          ctx.font = '900 13px "Orbitron"';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, p.x, p.y);
+        });
+        ctx.globalAlpha = 1;
+
+        if (state.kirlianFlash > 0) {
+          ctx.fillStyle = `rgba(56, 189, 248, ${state.kirlianFlash * 0.25})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        ctx.restore();
+        renderDSPSpectrum();
+      }
+
+      function renderDSPSpectrum() {
+        const w = dspCanvas.width;
+        const h = dspCanvas.height;
+        dspCtx.clearRect(0, 0, w, h);
+        const bars = 12;
+        const barW = w / bars - 1.5;
+
+        if (audioDSP.analyser && audioDSP.freqData && (audioDSP.bgmEnabled || audioDSP.sfxEnabled)) {
+          audioDSP.analyser.getByteFrequencyData(audioDSP.freqData);
+        }
+
+        const gr = audioDSP.getGainReduction();
+        const grEl = document.getElementById('dsp-gr');
+        if (gr < -0.5) {
+          grEl.textContent = `GR ${gr.toFixed(1)}dB`;
+        } else {
+          grEl.textContent = `-1.2dBTP`;
+        }
+
+        for (let i = 0; i < bars; i++) {
+          let val = 0.14;
+          if (audioDSP.freqData && audioDSP.ctx && audioDSP.ctx.state === 'running') {
+            val = Math.max(0.14, (audioDSP.freqData[i] || 0) / 255);
+          } else if (!state.paused) {
+            val = 0.16 + Math.abs(Math.sin(state.worldTime * 4.2 + i * 0.7)) * 0.24;
+          }
+          const bh = val * (h - 3);
+          dspCtx.fillStyle = i > 9 ? '#fbbf24' : '#38bdf8';
+          dspCtx.fillRect(i * (barW + 1.5) + 1, h - bh - 1.5, barW, bh);
+        }
+      }
+
+      // =========================================================================
+      // 10. HUD SYNCHRONIZATION & UI BINDINGS
+      // =========================================================================
+      function updateIdleBadge() {
+        const badge = document.getElementById('idle-badge');
+        if (state.paused) {
+          badge.textContent = `PAUSED (${state.idleTimer.toFixed(1)}s)`;
+          badge.className = 'badge idle-pill paused';
+          return;
+        }
+        badge.textContent = `IDLE: ${state.idleTimer.toFixed(1)}s`;
+        badge.className = state.idleTimer <= 8.0 ? 'badge idle-pill warn' : 'badge idle-pill';
+      }
+
+      function updateModeBadge() {
+        const labels = {
+          '1VS1': '1VS1 COLOSSEUM',
+          'OPEN_WORLD': 'OPEN-WORLD SECTOR',
+          'AI_VS_AI': 'AUTO AI VS AI',
+          'TRAINING': 'TRAINING DOJO',
+          'SURVIVAL': `SURVIVAL (${state.survivalStreak})`
+        };
+        document.getElementById('mode-badge').textContent = labels[state.mode] || state.mode;
+        const physLabel = state.physicsMode === 'KIRLIAN_SQRT5' ? 'π/2=√5' : 'π=3.14';
+        document.getElementById('kernel-badge').textContent = `${physLabel} | 5/5 LP | COIL:ON`;
+      }
+
+      function updateRoundPips() {
+        const p1Pips = document.getElementById('p1-pips').children;
+        const p2Pips = document.getElementById('p2-pips').children;
+        for (let i = 0; i < 2; i++) {
+          p1Pips[i].classList.toggle('won', i < state.p1Wins);
+          p2Pips[i].classList.toggle('won', i < state.p2Wins);
+        }
+        document.getElementById('round-label').textContent =
+          state.mode === 'SURVIVAL' ? `WAVE ${state.round}` : `ROUND ${state.round}`;
+      }
+
+      function updateVitalHUD() {
+        document.getElementById('p1-name').textContent = p1.spec.name;
+        document.getElementById('p2-name').textContent = p2.spec.name;
+
+        document.getElementById('p1-hp').style.width = `${(p1.hp / p1.maxHp) * 100}%`;
+        document.getElementById('p2-hp').style.width = `${(p2.hp / p2.maxHp) * 100}%`;
+
+        document.getElementById('p1-stam').style.width = `${p1.stamina}%`;
+        document.getElementById('p2-stam').style.width = `${p2.stamina}%`;
+
+        document.getElementById('p1-kirl').style.width = `${p1.kirlian}%`;
+        document.getElementById('p2-kirl').style.width = `${p2.kirlian}%`;
+
+        document.getElementById('p1-ammo').textContent = `.45 ×${p1.ammo}`;
+        document.getElementById('p2-ammo').textContent = `.45 ×${p2.ammo}`;
+      }
+
+      // Populate Fighter Selectors
+      const optP1 = document.getElementById('opt-p1');
+      const optP2 = document.getElementById('opt-p2');
+      ROSTER_KEYS.forEach((key) => {
+        const o1 = document.createElement('option');
+        o1.value = key;
+        o1.textContent = `${key} (SPD ${FIGHTERS[key].speed} / PWR ${FIGHTERS[key].power})`;
+        optP1.appendChild(o1);
+
+        const o2 = document.createElement('option');
+        o2.value = key;
+        o2.textContent = `${key} (SPD ${FIGHTERS[key].speed} / PWR ${FIGHTERS[key].power})`;
+        optP2.appendChild(o2);
+      });
+
+      // Top HUD Buttons
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (state.paused) resumeSimulation();
+        else openPauseModal('MANUAL');
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        fullEngineReset();
+      });
+
+      document.getElementById('btn-bgm').addEventListener('click', (e) => {
+        const on = audioDSP.toggleBGM();
+        e.currentTarget.textContent = on ? '🎵 BGM: ON' : '🎵 BGM: OFF';
+        e.currentTarget.classList.toggle('active', on);
+        showToast(on ? 'WEBAUDIO SYNTH BGM ENABLED' : 'WEBAUDIO SYNTH BGM MUTED');
+      });
+
+      document.getElementById('btn-sfx').addEventListener('click', (e) => {
+        const on = audioDSP.toggleSFX();
+        e.currentTarget.textContent = on ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+        e.currentTarget.classList.toggle('active', on);
+      });
+
+      document.getElementById('btn-pad').addEventListener('click', (e) => {
+        const hidden = touchPadEl.classList.toggle('hidden');
+        e.currentTarget.classList.toggle('active', !hidden);
+      });
+
+      // Pause Menu Choice Buttons
+      document.getElementById('choice-resume').addEventListener('click', resumeSimulation);
+      document.getElementById('choice-ai-spectator').addEventListener('click', switchToAutoAISpectator);
+      document.getElementById('choice-rematch').addEventListener('click', () => {
+        resetRoundEntities();
+        resumeSimulation();
+        showToast(`ROUND ${state.round} STARTED`);
+      });
+      document.getElementById('choice-full-reset').addEventListener('click', fullEngineReset);
+
+      // Pause Menu Options Selectors
+      document.getElementById('opt-mode').addEventListener('change', (e) => {
+        state.mode = e.target.value;
+        state.survivalStreak = 0;
+        state.round = 1;
+        state.p1Wins = 0;
+        state.p2Wins = 0;
+        updateModeBadge();
+        updateRoundPips();
+        updateIdleBadge();
+        resetRoundEntities();
+        showToast(`GAME MODE: ${state.mode}`);
+      });
+
+      document.getElementById('opt-p1').addEventListener('change', (e) => {
+        state.p1Archetype = e.target.value;
+        resetRoundEntities();
+        showToast(`P1 ARCHETYPE: ${state.p1Archetype}`);
+      });
+
+      document.getElementById('opt-p2').addEventListener('change', (e) => {
+        state.p2Archetype = e.target.value;
+        resetRoundEntities();
+        showToast(`P2 ARCHETYPE: ${state.p2Archetype}`);
+      });
+
+      document.getElementById('opt-proj').addEventListener('change', (e) => {
+        state.projection = e.target.value;
+        showToast(`PROJECTION: ${state.projection}`);
+      });
+
+      document.getElementById('opt-shader').addEventListener('change', (e) => {
+        state.shader = e.target.value;
+        document.getElementById('crt-overlay').style.opacity = state.shader === 'CRT3D' ? '0.48' : '0';
+        showToast(`SHADER: ${state.shader}`);
+      });
+
+      document.getElementById('opt-physics').addEventListener('change', (e) => {
+        state.physicsMode = e.target.value;
+        updateModeBadge();
+        showToast(state.physicsMode === 'KIRLIAN_SQRT5' ? 'PHYSICS: KIRLIAN π/2 = √5' : 'PHYSICS: STANDARD π = 3.14159');
+      });
+
+      document.getElementById('opt-diff').addEventListener('change', (e) => {
+        state.difficulty = e.target.value;
+        showToast(`AI DIFFICULTY: ${state.difficulty}`);
+      });
+
+      // =========================================================================
+      // 11. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastFrameTime = performance.now();
+
+      function mainLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        updateSimulation(dt);
+        renderFrame();
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.addEventListener('load', () => {
+        updateModeBadge();
+        updateRoundPips();
+        updateVitalHUD();
+        updateIdleBadge();
+        requestAnimationFrame(mainLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
