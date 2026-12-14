@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STREET STRIKER 3D // STANDALONE 3D TEXTURE GENERATOR</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0e1626;
+    --panel-2: #131f35;
+    --border: #1e3254;
+    --cyan: #2ee6ff;
+    --gold: #ffcf56;
+    --magenta: #ff4d9e;
+    --text: #e2ecff;
+    --muted: #7f97be;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: linear-gradient(90deg, #0b1322 0%, #111d34 50%, #0b1322 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 16px;
+    letter-spacing: 1.5px;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  header .sub {
+    font-size: 12px;
+    color: var(--gold);
+    font-family: monospace;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 16px;
+    padding: 16px;
+    flex: 1;
+  }
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--cyan);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    font-weight: 700;
+  }
+  .chat-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  textarea {
+    width: 100%;
+    height: 82px;
+    background: #060a12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 10px;
+    font-size: 13px;
+    resize: vertical;
+    font-family: inherit;
+  }
+  textarea:focus { outline: none; border-color: var(--cyan); }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .chip:hover { border-color: var(--cyan); color: var(--text); }
+  .btn-primary {
+    background: linear-gradient(135deg, #00b8d9, #2ee6ff);
+    color: #03101c;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: 0.15s;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .control-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  select, input[type="number"], input[type="range"] {
+    background: #060a12;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .chat-log {
+    background: #060a12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: monospace;
+    font-size: 11px;
+    color: #98b4e0;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.45;
+  }
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .viewport-wrap {
+    position: relative;
+    background: radial-gradient(circle at center, #111f38 0%, #050811 100%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #glCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #glCanvas:active { cursor: grabbing; }
+  .hud-overlay {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    text-shadow: 0 1px 4px #000;
+  }
+  .hud-controls {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    display: flex;
+    gap: 8px;
+  }
+  .maps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 1100px) {
+    .maps-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .map-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .map-card canvas {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 4px;
+    border: 1px solid #1b2c4b;
+    background: #04070d;
+  }
+  .map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>STREET STRIKER 3D // STANDALONE 3D TEXTURE GENERATOR</h1>
+    <div class="sub">2D-VECTOR-TO-3D HI-RES PBR SYNTHESIZER &bull; INVARIANT: &pi;/2 = &radic;5</div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn-secondary" onclick="exportAllMaps()">Export All 4 PNGs</button>
+    <button class="btn-secondary" onclick="exportCPPHeader()">Export C++ Texture Header</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- LEFT CONTROL & CHAT PARSER PANEL -->
+  <div class="card">
+    <div class="section-title">1. Chat Prompt &rarr; 3D Texture Synthesis</div>
+    <div class="chat-box">
+      <textarea id="chatInput" placeholder="Describe a 3D surface or arena texture (e.g., 'cyberpunk neon arena grid with gold diamond sigil and high bump 1024', 'volcanic basalt magma veins', 'colosseum marble gold inlay')...">Cyberpunk neon arena grid with gold diamond sigil, radial ring, high bump relief and intense Kirlian glow</textarea>
+      <div class="preset-row">
+        <span class="chip" onclick="applyPrompt('Cyberpunk neon arena grid with gold diamond sigil and radial Kirlian ring')">Cyber Arena</span>
+        <span class="chip" onclick="applyPrompt('Colosseum white marble stone tiles with ornate gold diamond inlay and fine relief')">Colosseum Marble</span>
+        <span class="chip" onclick="applyPrompt('Volcanic obsidian basalt rock with glowing crimson plasma veins and deep cracks')">Volcanic Basalt</span>
+        <span class="chip" onclick="applyPrompt('Brushed titanium armor plating with hexagonal matrix and cyan energy conduits')">Titanium Armor</span>
+      </div>
+      <button class="btn-primary" onclick="parseAndGenerate()">GENERATE 3D PBR TEXTURES</button>
+    </div>
+
+    <div class="section-title">2. PBR Synthesis Parameters</div>
+    <div class="control-grid">
+      <label>Resolution
+        <select id="resSelect" onchange="bakeTextures()">
+          <option value="256">256 &times; 256</option>
+          <option value="512" selected>512 &times; 512 (Hi-Res)</option>
+          <option value="1024">1024 &times; 1024 (Ultra)</option>
+        </select>
+      </label>
+      <label>Biome Preset
+        <select id="biomeSelect" onchange="bakeTextures()">
+          <option value="0">0: Cyber Arena</option>
+          <option value="1">1: Colosseum Marble</option>
+          <option value="2">2: Volcanic Basalt</option>
+          <option value="3">3: Titanium Matrix</option>
+        </select>
+      </label>
+      <label>Seed
+        <input type="number" id="seedInput" value="1618" onchange="bakeTextures()">
+      </label>
+      <label>Vector Grid Freq
+        <input type="number" id="gridFreq" value="4" min="1" max="16" onchange="bakeTextures()">
+      </label>
+      <label>Bump Relief
+        <input type="range" id="bumpScale" min="0" max="2" step="0.05" value="1.15" oninput="render3D()">
+      </label>
+      <label>Kirlian Intensity
+        <input type="range" id="kirlianScale" min="0" max="2" step="0.05" value="1.0" oninput="render3D()">
+      </label>
+    </div>
+
+    <div class="section-title">3. Synthesizer Console Log</div>
+    <div class="chat-log" id="chatLog">
+      [SYS] Standalone 3D PBR Engine initialized.<br>
+      [SYS] Enter natural language prompt above or adjust parameters.
+    </div>
+  </div>
+
+  <!-- RIGHT 3D PREVIEW & PBR TEXTURE MAPS -->
+  <div class="right-col">
+    <div class="viewport-wrap">
+      <canvas id="glCanvas"></canvas>
+      <div class="hud-overlay">
+        <span id="hudMesh">MESH: 3D ARENA SPHERE &bull; DRAG TO ROTATE</span>
+        <span id="hudStats">RES: 512x512 &bull; PEA: --%</span>
+      </div>
+      <div class="hud-controls">
+        <button class="btn-secondary" onclick="setMesh('sphere')">Sphere</button>
+        <button class="btn-secondary" onclick="setMesh('cube')">Cube</button>
+        <button class="btn-secondary" onclick="setMesh('plane')">Arena Floor</button>
+        <button class="btn-secondary" onclick="toggleSpin()">Auto-Spin: <span id="spinState">ON</span></button>
+      </div>
+    </div>
+
+    <div class="maps-grid">
+      <div class="map-card">
+        <div class="map-header">
+          <span>ALBEDO (DIFFUSE)</span>
+          <button class="btn-secondary" style="padding:3px 7px;font-size:10px;" onclick="downloadCanvas('cAlbedo','albedo')">PNG</button>
+        </div>
+        <canvas id="cAlbedo" width="512" height="512"></canvas>
+      </div>
+      <div class="map-card">
+        <div class="map-header">
+          <span>BUMP / HEIGHT</span>
+          <button class="btn-secondary" style="padding:3px 7px;font-size:10px;" onclick="downloadCanvas('cBump','bump')">PNG</button>
+        </div>
+        <canvas id="cBump" width="512" height="512"></canvas>
+      </div>
+      <div class="map-card">
+        <div class="map-header">
+          <span>METAL / ROUGHNESS</span>
+          <button class="btn-secondary" style="padding:3px 7px;font-size:10px;" onclick="downloadCanvas('cRough','roughness')">PNG</button>
+        </div>
+        <canvas id="cRough" width="512" height="512"></canvas>
+      </div>
+      <div class="map-card">
+        <div class="map-header">
+          <span>KIRLIAN EMISSIVE</span>
+          <button class="btn-secondary" style="padding:3px 7px;font-size:10px;" onclick="downloadCanvas('cKirlian','kirlian')">PNG</button>
+        </div>
+        <canvas id="cKirlian" width="512" height="512"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. NATURAL LANGUAGE CHAT PARSER -> PBR PARAMETER MAPPER
+// ============================================================================
+function logMsg(msg) {
+  const el = document.getElementById('chatLog');
+  el.innerHTML += `<br>${msg}`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function applyPrompt(text) {
+  document.getElementById('chatInput').value = text;
+  parseAndGenerate();
+}
+
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 9999 + 100;
+}
+
+const state = {
+  albedoColor: [12, 24, 48],
+  accentColor: [46, 230, 255],
+  sigilColor: [255, 207, 86],
+  kirlianColor: [145, 235, 255],
+  hasSigil: true,
+  hasRing: true,
+  hasGrid: true,
+  noiseWeight: 0.25,
+  meshType: 'sphere',
+  autoSpin: true,
+  rotX: 0.35,
+  rotY: 0.6
+};
+
+function parseAndGenerate() {
+  const raw = document.getElementById('chatInput').value.trim();
+  const q = raw.toLowerCase();
+  if (!q) return;
+
+  // Deterministic seed from chat input unless user changed it manually
+  const derivedSeed = hashString(q);
+  document.getElementById('seedInput').value = derivedSeed;
+
+  // Biome detection
+  if (q.includes('marble') || q.includes('colosseum') || q.includes('stone') || q.includes('temple')) {
+    document.getElementById('biomeSelect').value = '1';
+    state.albedoColor = [215, 210, 198];
+    state.accentColor = [165, 152, 130];
+    state.sigilColor = [235, 185, 65];
+    state.kirlianColor = [255, 215, 110];
+  } else if (q.includes('volcanic') || q.includes('lava') || q.includes('magma') || q.includes('basalt') || q.includes('fire')) {
+    document.getElementById('biomeSelect').value = '2';
+    state.albedoColor = [24, 14, 16];
+    state.accentColor = [220, 45, 25];
+    state.sigilColor = [255, 140, 20];
+    state.kirlianColor = [255, 70, 30];
+  } else if (q.includes('titanium') || q.includes('metal') || q.includes('armor') || q.includes('hex') || q.includes('steel')) {
+    document.getElementById('biomeSelect').value = '3';
+    state.albedoColor = [42, 52, 68];
+    state.accentColor = [120, 195, 235];
+    state.sigilColor = [70, 240, 210];
+    state.kirlianColor = [90, 220, 255];
+  } else {
+    document.getElementById('biomeSelect').value = '0';
+    state.albedoColor = [10, 18, 36];
+    state.accentColor = [46, 230, 255];
+    state.sigilColor = [255, 207, 86];
+    state.kirlianColor = [145, 235, 255];
+  }
+
+  // Color overrides from chat keywords
+  if (q.includes('crimson') || q.includes('red')) {
+    state.accentColor = [255, 55, 85];
+    state.kirlianColor = [255, 80, 110];
+  } else if (q.includes('emerald') || q.includes('green') || q.includes('toxic')) {
+    state.accentColor = [45, 245, 145];
+    state.kirlianColor = [70, 255, 165];
+  } else if (q.includes('purple') || q.includes('violet') || q.includes('void')) {
+    state.accentColor = [185, 85, 255];
+    state.kirlianColor = [205, 120, 255];
+  } else if (q.includes('gold')) {
+    state.sigilColor = [255, 210, 75];
+  }
+
+  // Resolution keywords
+  if (q.includes('1024') || q.includes('ultra') || q.includes('4k')) {
+    document.getElementById('resSelect').value = '1024';
+  } else if (q.includes('256') || q.includes('fast')) {
+    document.getElementById('resSelect').value = '256';
+  } else if (q.includes('512')) {
+    document.getElementById('resSelect').value = '512';
+  }
+
+  // Geometric primitives
+  state.hasSigil = !q.includes('no sigil');
+  state.hasRing = q.includes('ring') || q.includes('circle') || q.includes('arena');
+  state.hasGrid = !q.includes('no grid');
+
+  if (q.includes('high bump') || q.includes('deep')) {
+    document.getElementById('bumpScale').value = '1.65';
+  }
+  if (q.includes('intense') || q.includes('glow')) {
+    document.getElementById('kirlianScale').value = '1.45';
+  }
+
+  logMsg(`[PROMPT] Parsed "${raw.slice(0, 46)}${raw.length > 46 ? '...' : ''}" -> Seed #${derivedSeed}`);
+  bakeTextures();
+}
+
+// ============================================================================
+// 2. 2D-VECTOR-TO-3D PBR TEXTURE SYNTHESIZER (ALBEDO, BUMP, ROUGH, KIRLIAN)
+// ============================================================================
+function hash2d(ix, iy, seed) {
+  const s = Math.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function valueNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3.0 - 2.0 * fx);
+  const uy = fy * fy * (3.0 - 2.0 * fy);
+  const a = hash2d(ix, iy, seed);
+  const b = hash2d(ix + 1, iy, seed);
+  const c = hash2d(ix, iy + 1, seed);
+  const d = hash2d(ix + 1, iy + 1, seed);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+function fbm2d(x, y, seed, octaves) {
+  let sum = 0.0, amp = 0.5, freq = 1.0;
+  for (let i = 0; i < octaves; i++) {
+    sum += amp * valueNoise(x * freq, y * freq, seed + i * 19);
+    freq *= 2.02;
+    amp *= 0.5;
+  }
+  return sum;
+}
+
+const texBuffers = {
+  size: 512,
+  albedo: null,
+  bump: null,
+  rough: null,
+  kirlian: null
+};
+
+function bakeTextures() {
+  const size = parseInt(document.getElementById('resSelect').value, 10);
+  const biome = parseInt(document.getElementById('biomeSelect').value, 10);
+  const seed = parseInt(document.getElementById('seedInput').value, 10) || 1618;
+  const gridFreq = parseFloat(document.getElementById('gridFreq').value) || 4.0;
+
+  texBuffers.size = size;
+  const canvases = ['cAlbedo', 'cBump', 'cRough', 'cKirlian'].map(id => {
+    const c = document.getElementById(id);
+    c.width = size;
+    c.height = size;
+    return c;
+  });
+
+  const [ctxA, ctxB, ctxR, ctxK] = canvases.map(c => c.getContext('2d'));
+  const imgA = ctxA.createImageData(size, size);
+  const imgB = ctxB.createImageData(size, size);
+  const imgR = ctxR.createImageData(size, size);
+  const imgK = ctxK.createImageData(size, size);
+
+  const piHalf = Math.PI * 0.5;
+  const sqrt5 = Math.sqrt(5.0);
+  const coupling = sqrt5 / piHalf;
+  let coronaActive = 0;
+
+  const [baseR, baseG, baseB] = state.albedoColor;
+  const [accR, accG, accB] = state.accentColor;
+  const [sigR, sigG, sigB] = state.sigilColor;
+  const [kirR, kirG, kirB] = state.kirlianColor;
+
+  for (let y = 0; y < size; y++) {
+    const ny = (y / size) * 2.0 - 1.0;
+    for (let x = 0; x < size; x++) {
+      const nx = (x / size) * 2.0 - 1.0;
+      const idx = (y * size + x) * 4;
+
+      // Vector primitives
+      const gx = Math.abs((((nx + 1.0) * gridFreq) % 1.0) - 0.5) * 2.0;
+      const gy = Math.abs((((ny + 1.0) * gridFreq) % 1.0) - 0.5) * 2.0;
+      const gridMask = (state.hasGrid && (gx > 0.91 || gy > 0.91)) ? 1.0 : 0.0;
+
+      const diamond = Math.abs(nx) + Math.abs(ny);
+      const sigilMask = (state.hasSigil && diamond > 0.70 && diamond < 0.78) ? 1.0 : 0.0;
+
+      const rad = Math.hypot(nx, ny);
+      const ringMask = (state.hasRing && rad > 0.42 && rad < 0.46) ? 1.0 : 0.0;
+
+      const n = fbm2d((nx + 1.0) * 3.5, (ny + 1.0) * 3.5, seed, 4);
+      let vField = gridMask * 0.65 + sigilMask * 0.85 + ringMask * 0.55 + n * 0.28;
+
+      if (biome === 2) {
+        const vein = Math.abs(Math.sin(nx * 7.0 + n * 4.2) * Math.cos(ny * 7.0 - n * 4.2));
+        vField = (vein > 0.92 ? 1.0 : 0.0) * 0.92 + n * 0.35;
+      } else if (biome === 3) {
+        const hex = Math.abs(Math.sin(nx * 10.0) + Math.cos(ny * 10.0)) * 0.5;
+        vField = (hex > 0.88 ? 0.85 : 0.0) + sigilMask * 0.8 + n * 0.22;
+      }
+
+      const quadWave = Math.sin(nx * piHalf * 6.0) * Math.cos(ny * piHalf * 6.0);
+      const heightVal = Math.max(0.0, Math.min(1.0, vField * 0.75 + (quadWave * 0.5 + 0.5) * 0.25));
+
+      // 1. Albedo
+      const lineMix = Math.min(1.0, gridMask + ringMask);
+      imgA.data[idx + 0] = Math.min(255, baseR * (0.7 + n * 0.6) + accR * lineMix * 0.85 + sigR * sigilMask);
+      imgA.data[idx + 1] = Math.min(255, baseG * (0.7 + n * 0.6) + accG * lineMix * 0.85 + sigG * sigilMask);
+      imgA.data[idx + 2] = Math.min(255, baseB * (0.7 + n * 0.6) + accB * lineMix * 0.85 + sigB * sigilMask);
+      imgA.data[idx + 3] = 255;
+
+      // 2. Bump Heightmap
+      const bByte = Math.round(heightVal * 255);
+      imgB.data[idx + 0] = bByte;
+      imgB.data[idx + 1] = bByte;
+      imgB.data[idx + 2] = bByte;
+      imgB.data[idx + 3] = 255;
+
+      // 3. Metallic (R) / Roughness (G)
+      imgR.data[idx + 0] = Math.round(Math.min(255, (lineMix * 0.8 + sigilMask * 0.9 + n * 0.2) * 235));
+      imgR.data[idx + 1] = Math.round(Math.min(255, (1.0 - heightVal * 0.65) * 225));
+      imgR.data[idx + 2] = 180;
+      imgR.data[idx + 3] = 255;
+
+      // 4. Kirlian pi/2 = sqrt(5) Resonance Glow
+      const corona = Math.max(0.0, Math.min(1.0,
+        vField * 0.68 + Math.abs(Math.sin(rad * sqrt5 * coupling * 4.0)) * 0.32
+      ));
+      if (corona > 0.55) coronaActive++;
+      imgK.data[idx + 0] = Math.min(255, Math.round(corona * kirR));
+      imgK.data[idx + 1] = Math.min(255, Math.round(corona * kirG));
+      imgK.data[idx + 2] = Math.min(255, Math.round(Math.max(40, corona * kirB)));
+      imgK.data[idx + 3] = 255;
+    }
+  }
+
+  ctxA.putImageData(imgA, 0, 0);
+  ctxB.putImageData(imgB, 0, 0);
+  ctxR.putImageData(imgR, 0, 0);
+  ctxK.putImageData(imgK, 0, 0);
+
+  texBuffers.albedo = imgA;
+  texBuffers.bump = imgB;
+  texBuffers.rough = imgR;
+  texBuffers.kirlian = imgK;
+
+  const peaPct = ((coronaActive / (size * size)) * 100).toFixed(2);
+  document.getElementById('hudStats').textContent = `RES: ${size}x${size} \u2022 PEA: ${peaPct}%`;
+  logMsg(`[BAKE] Synthesized ${size}x${size} PBR set (Biome ${biome}, PEA ${peaPct}%).`);
+  render3D();
+}
+
+// ============================================================================
+// 3. REAL-TIME 3D PBR SOFTWARE/CANVAS SHADER PREVIEWER (ZERO EXTERNAL LIBS)
+// ============================================================================
+const glCanvas = document.getElementById('glCanvas');
+const glCtx = glCanvas.getContext('2d');
+let dragging = false, lastX = 0, lastY = 0;
+
+glCanvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  state.rotY += (e.clientX - lastX) * 0.012;
+  state.rotX = Math.max(-1.3, Math.min(1.3, state.rotX + (e.clientY - lastY) * 0.012));
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+function setMesh(m) {
+  state.meshType = m;
+  document.getElementById('hudMesh').textContent = `MESH: 3D ${m.toUpperCase()} \u2022 DRAG TO ROTATE`;
+}
+
+function toggleSpin() {
+  state.autoSpin = !state.autoSpin;
+  document.getElementById('spinState').textContent = state.autoSpin ? 'ON' : 'OFF';
+}
+
+function sampleTex(imgData, u, v) {
+  const s = texBuffers.size;
+  const x = (((Math.floor(u * s) % s) + s) % s);
+  const y = (((Math.floor(v * s) % s) + s) % s);
+  const idx = (y * s + x) * 4;
+  return [imgData.data[idx], imgData.data[idx + 1], imgData.data[idx + 2]];
+}
+
+function render3D() {
+  if (!texBuffers.albedo) return;
+  const w = glCanvas.clientWidth || 640;
+  const h = glCanvas.clientHeight || 360;
+  if (glCanvas.width !== w || glCanvas.height !== h) {
+    glCanvas.width = w;
+    glCanvas.height = h;
+  }
+
+  const out = glCtx.createImageData(w, h);
+  const bumpScale = parseFloat(document.getElementById('bumpScale').value);
+  const kirlianScale = parseFloat(document.getElementById('kirlianScale').value);
+
+  const cx = w * 0.5, cy = h * 0.5;
+  const radius = Math.min(w, h) * 0.38;
+  const cosY = Math.cos(state.rotY), sinY = Math.sin(state.rotY);
+  const cosX = Math.cos(state.rotX), sinX = Math.sin(state.rotX);
+
+  // Directional light
+  const lx = 0.55, ly = -0.60, lz = 0.58;
+
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const pIdx = (py * w + px) * 4;
+      const dx = (px - cx) / radius;
+      const dy = (py - cy) / radius;
+
+      let hit = false, nx = 0, ny = 0, nz = 0, u = 0, v = 0;
+
+      if (state.meshType === 'sphere') {
+        const r2 = dx * dx + dy * dy;
+        if (r2 <= 1.0) {
+          hit = true;
+          nz = Math.sqrt(1.0 - r2);
+          nx = dx; ny = dy;
+          // Rotate normal
+          const rx = nx * cosY + nz * sinY;
+          const rz1 = -nx * sinY + nz * cosY;
+          const ry = ny * cosX - rz1 * sinX;
+          const rz = ny * sinX + rz1 * cosX;
+          u = 0.5 + Math.atan2(rx, rz) / (2 * Math.PI);
+          v = 0.5 + Math.asin(Math.max(-1, Math.min(1, ry))) / Math.PI;
+        }
+      } else if (state.meshType === 'cube') {
+        if (Math.abs(dx) <= 0.85 && Math.abs(dy) <= 0.85) {
+          hit = true;
+          nx = dx * 0.35; ny = dy * 0.35; nz = 0.92;
+          u = (dx / 1.7 + 0.5) + state.rotY * 0.25;
+          v = (dy / 1.7 + 0.5) + state.rotX * 0.25;
+        }
+      } else {
+        // Perspective 3D Arena Floor
+        if (py > cy * 0.65) {
+          const depth = (py - cy * 0.65) / (h - cy * 0.65);
+          const persp = 0.25 + depth * 1.65;
+          u = (dx / persp) * 0.65 + 0.5 + state.rotY * 0.3;
+          v = (1.0 / persp) * 0.55 + state.rotX * 0.3;
+          hit = true;
+          nx = 0; ny = -0.85; nz = 0.52;
+        }
+      }
+
+      if (!hit) {
+        out.data[pIdx + 3] = 0;
+        continue;
+      }
+
+      // Bump normal perturbation
+      const eps = 1.0 / texBuffers.size;
+      const hC = sampleTex(texBuffers.bump, u, v)[0] / 255.0;
+      const hU = sampleTex(texBuffers.bump, u + eps, v)[0] / 255.0;
+      const hV = sampleTex(texBuffers.bump, u, v + eps)[0] / 255.0;
+      const bNx = nx + (hC - hU) * bumpScale * 1.8;
+      const bNy = ny + (hC - hV) * bumpScale * 1.8;
+      const bNz = nz;
+      const invLen = 1.0 / Math.hypot(bNx, bNy, bNz);
+
+      const diff = Math.max(0.18, (bNx * lx + bNy * ly + bNz * lz) * invLen);
+      const [ar, ag, ab] = sampleTex(texBuffers.albedo, u, v);
+      const [metalByte, roughByte] = sampleTex(texBuffers.rough, u, v);
+      const [kr, kg, kb] = sampleTex(texBuffers.kirlian, u, v);
+
+      const specPow = 8 + (255 - roughByte) * 0.22;
+      const spec = Math.pow(Math.max(0, (bNz * invLen)), specPow) * (metalByte / 255.0) * 0.85;
+
+      out.data[pIdx + 0] = Math.min(255, ar * diff + spec * 220 + kr * kirlianScale * 0.42);
+      out.data[pIdx + 1] = Math.min(255, ag * diff + spec * 240 + kg * kirlianScale * 0.42);
+      out.data[pIdx + 2] = Math.min(255, ab * diff + spec * 255 + kb * kirlianScale * 0.42);
+      out.data[pIdx + 3] = 255;
+    }
+  }
+  glCtx.putImageData(out, 0, 0);
+}
+
+function animate() {
+  if (state.autoSpin && !dragging) {
+    state.rotY += 0.015;
+    render3D();
+  }
+  requestAnimationFrame(animate);
+}
+
+// ============================================================================
+// 4. STANDALONE EXPORT UTILITIES (PNGs & C++ HEADER FOR STREET STRIKER 3D)
+// ============================================================================
+function downloadCanvas(canvasId, suffix) {
+  const c = document.getElementById(canvasId);
+  const link = document.createElement('a');
+  link.download = `streetstriker_3d_${suffix}_${texBuffers.size}.png`;
+  link.href = c.toDataURL('image/png');
+  link.click();
+}
+
+function exportAllMaps() {
+  downloadCanvas('cAlbedo', 'albedo');
+  setTimeout(() => downloadCanvas('cBump', 'bump'), 150);
+  setTimeout(() => downloadCanvas('cRough', 'roughness'), 300);
+  setTimeout(() => downloadCanvas('cKirlian', 'kirlian'), 450);
+  logMsg('[EXPORT] Triggered batch PNG download for all 4 PBR maps.');
+}
+
+function exportCPPHeader() {
+  const size = texBuffers.size;
+  const biome = document.getElementById('biomeSelect').value;
+  const seed = document.getElementById('seedInput').value;
+  const promptText = document.getElementById('chatInput').value.replace(/"/g, '\\"');
+  const header = `/* Auto-generated by Street Striker 3D Standalone HTML Texture Generator */
+#ifndef STREETSTRIKER_3D_TEX_PRESET_H
+#define STREETSTRIKER_3D_TEX_PRESET_H
+
+#define SS3D_TEX_RES   ${size}
+#define SS3D_TEX_BIOME ${biome}
+#define SS3D_TEX_SEED  ${seed}u
+#define SS3D_TEX_DESC  "${promptText}"
+
+#endif /* STREETSTRIKER_3D_TEX_PRESET_H */
+`;
+  const blob = new Blob([header], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.download = 'streetstriker_3d_tex_preset.h';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  logMsg('[EXPORT] Downloaded C++ preset header (streetstriker_3d_tex_preset.h).');
+}
+
+// Initialize on load
+bakeTextures();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
