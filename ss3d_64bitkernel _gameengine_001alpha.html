@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Z.ITT  (street--striker)).64-bit game-engine......experimental))</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #05070c;
+      --bg-panel: #0b0f19;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-indigo: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg-void);
+      color: #e2e8f0;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(13, 19, 33, 0.94) 0%, rgba(7, 10, 18, 0.97) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-cyber {
+      transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(15, 23, 42, 0.88);
+    }
+    .btn-cyber:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+    }
+    .btn-cyber.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+    .scanlines {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.24) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
+    .animate-pulse-dot { animation: pulse-dot 1.3s infinite ease-in-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+  <!-- =========================================================================
+       1. ARENA COMMAND BAR (COLOSSEUM // ARENA03::SLOT==4020)
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 glass-card border-b border-sky-500/30 px-3 py-2">
+    <div class="max-w-[1640px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech">
+      <!-- Left: Kernel & Hardware Status Badges -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-1.5 bg-sky-950/90 border border-sky-400/40 px-2.5 py-1 rounded-lg">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+          <span class="font-bold text-sky-300 tracking-wider">.street--striker. ./.</span>
+        </div>
+        <span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-amber-300" title="Arena grid combat node">
+          COLOSSEUM // ARENA03::SLOT==4020
+        </span>
+        <span class="px-2 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 font-semibold">
+          C_PILE_PROCESS = LIVE.TRUE
+        </span>
+        <span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 hidden md:inline-block">
+          Supercoil Hardware: <strong class="text-emerald-400">ONLINE</strong>
+        </span>
+      </div>
+
+      <!-- Right: Float64 Tick, LP, Hyper-Metrics, Profiler & Pulse Feed Toggle -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="px-2 py-1 rounded-lg bg-slate-900/95 border border-slate-700/80 text-slate-300">
+          f64_tick: <span id="hud-tick" class="text-sky-400 font-bold">0.000000</span>
+        </div>
+        <div class="px-2 py-1 rounded-lg bg-slate-900/95 border border-slate-700/80 text-amber-300 font-bold">
+          <span id="hud-lp">5/5 LP</span>
+        </div>
+        <div class="px-2 py-1 rounded-lg bg-indigo-950/80 border border-indigo-400/35 text-indigo-200 hidden lg:inline-block">
+          π/2 = √5 (<span id="hud-pi2">2.236068</span>) | π == 1
+        </div>
+        <div class="px-2 py-1 rounded-lg bg-slate-900/95 border border-slate-700/80 text-emerald-300">
+          <span id="hud-fps">60</span> FPS · <span id="hud-frametime">16.6</span>ms
+        </div>
+        <button id="btn-toggle-pulse" class="btn-cyber px-2.5 py-1 rounded-lg text-sky-300 font-semibold cursor-pointer">
+          PULSE.DAT Feed
+        </button>
+        <button id="btn-full-reset" class="px-2.5 py-1 rounded-lg bg-rose-950/85 hover:bg-rose-800/85 border border-rose-500/50 text-rose-200 font-semibold transition cursor-pointer">
+          RESET
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Live PULSE.DAT & Arena Socket Frame Inspector -->
+    <div id="pulse-feed-drawer" class="hidden max-w-[1640px] mx-auto mt-2 pt-2 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px] font-mono-tech">
+      <div class="bg-slate-950/95 border border-slate-800 rounded-xl p-2.5">
+        <div class="flex items-center justify-between text-sky-400 mb-1">
+          <span>LIVE FRAME INSPECTOR // PULSE.DAT (IEEE-754 FLOAT64)</span>
+          <span id="pulse-packet-seq" class="text-slate-400">FRAME #0000</span>
+        </div>
+        <pre id="pulse-dat-log" class="text-emerald-300/95 h-24 overflow-y-auto whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+      <div class="bg-slate-950/95 border border-slate-800 rounded-xl p-2.5">
+        <div class="flex items-center justify-between text-amber-400 mb-1">
+          <span>ARENA BUS / QUAD-STATE PAYLOAD PREVIEW</span>
+          <span class="text-slate-400">bus://arena03:4020/quad64</span>
+        </div>
+        <pre id="bus-payload-preview" class="text-sky-200 h-24 overflow-y-auto whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       2. MAIN AUTONOMOUS SIMULATION & QUADRATURE WORKSPACE
+       ========================================================================= -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 grid grid-cols-1 xl:grid-cols-12 gap-3">
+
+    <!-- LEFT / CENTER (8 COLS): MULTI-DIMENSIONAL 64D ENGINE VIEWPORT -->
+    <section class="xl:col-span-8 flex flex-col gap-3">
+      <!-- Compact Minimal-Option Control Strip -->
+      <div class="glass-card rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- Projection Switcher -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Projection Dimension">
+          <span class="text-[11px] font-mono-tech uppercase text-slate-400 mr-1">Dim:</span>
+          <button data-proj="2D" class="proj-btn btn-cyber px-2.5 py-1.5 rounded-lg text-xs font-mono-tech font-semibold cursor-pointer">
+            2D (160×160)
+          </button>
+          <button data-proj="2.5D" class="proj-btn btn-cyber px-2.5 py-1.5 rounded-lg text-xs font-mono-tech font-semibold cursor-pointer">
+            2.5D Arcade
+          </button>
+          <button data-proj="3D" class="proj-btn btn-cyber active px-2.5 py-1.5 rounded-lg text-xs font-mono-tech font-semibold cursor-pointer">
+            3D Colosseum
+          </button>
+          <button data-proj="4D" class="proj-btn btn-cyber px-2.5 py-1.5 rounded-lg text-xs font-mono-tech font-semibold cursor-pointer">
+            4D Tesseract
+          </button>
+        </div>
+
+        <!-- Sector Toggle, Audio Toggles (Strictly OFF by default) & Autonomous Badge -->
+        <div class="flex flex-wrap items-center gap-1.5 font-mono-tech text-xs">
+          <select id="sector-select" aria-label="Sector Selector" class="bg-slate-900 border border-slate-700 text-amber-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-400 cursor-pointer">
+            <option value="TOMB_PI_2">SECTOR: TOMB_PI_2</option>
+            <option value="INTRKIL_45">SECTOR: INTRKIL_45</option>
+          </select>
+
+          <button id="btn-toggle-bgm" class="btn-cyber px-2.5 py-1.5 rounded-lg text-slate-300 font-bold cursor-pointer">
+            BGM: OFF
+          </button>
+          <button id="btn-toggle-sfx" class="btn-cyber px-2.5 py-1.5 rounded-lg text-slate-300 font-bold cursor-pointer">
+            SFX: OFF
+          </button>
+
+          <span class="px-2.5 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 font-semibold hidden sm:inline-block">
+            AUTO-SIM: ACTIVE
+          </span>
+        </div>
+      </div>
+
+      <!-- Primary 64D Multi-Dimensional Simulation Canvas -->
+      <div class="relative glass-card rounded-xl overflow-hidden border border-sky-500/30 flex-1 min-h-[420px] sm:min-h-[500px] flex flex-col">
+        <!-- Floating Combat & Vector Telemetry HUD -->
+        <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap justify-between items-start gap-2 pointer-events-none">
+          <!-- Unit 01 HUD -->
+          <div class="bg-slate-950/85 backdrop-blur-md border border-sky-500/40 rounded-xl p-2.5 min-w-[175px] sm:min-w-[225px]">
+            <div class="flex justify-between items-center text-xs font-mono-tech mb-1">
+              <span class="font-bold text-sky-400">UNIT-01 // STRIKER</span>
+              <span id="p1-hp-text" class="text-white font-bold">100%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="p1-hp-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 100%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono-tech text-slate-400 mt-1">
+              <span>KIRLIAN: <span id="p1-aura" class="text-cyan-300">READY</span></span>
+              <span>VEC: <span id="p1-coords">(-28, 0)</span></span>
+            </div>
+          </div>
+
+          <!-- Center Sector & Camera Readout -->
+          <div class="hidden md:flex flex-col items-center bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-1.5 text-[11px] font-mono-tech text-slate-300">
+            <span id="arena-banner" class="text-amber-300 font-bold tracking-wider">FLAVIAN COLOSSEUM // 12 MONOLITHS</span>
+            <span class="text-[10px] text-slate-400">Drag Canvas to Orbit · Scroll to Zoom · Autonomous AI vs AI Active</span>
+          </div>
+
+          <!-- Unit 02 HUD -->
+          <div class="bg-slate-950/85 backdrop-blur-md border border-rose-500/40 rounded-xl p-2.5 min-w-[175px] sm:min-w-[225px]">
+            <div class="flex justify-between items-center text-xs font-mono-tech mb-1">
+              <span class="font-bold text-rose-400">UNIT-02 // NEBULA-WARDEN</span>
+              <span id="p2-hp-text" class="text-white font-bold">100%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="p2-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-amber-400 transition-all duration-150" style="width: 100%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono-tech text-slate-400 mt-1">
+              <span>KIRLIAN: <span id="p2-aura" class="text-amber-300">READY</span></span>
+              <span>VEC: <span id="p2-coords">(+28, 0)</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Canvas -->
+        <canvas id="engine-canvas" class="w-full h-full flex-1 block cursor-grab active:cursor-grabbing"></canvas>
+        <div class="scanlines absolute inset-0"></div>
+
+        <!-- Bottom Quick Pulse Bar -->
+        <div class="relative z-20 bg-slate-950/95 border-t border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tech">
+          <div class="flex items-center gap-3 text-slate-400">
+            <span>GRID: <strong class="text-sky-300">160×160</strong></span>
+            <span>MONOLITHS: <strong class="text-amber-300">12 RADIAL</strong></span>
+            <span>TESSERACT: <strong class="text-indigo-300">16V / 32E</strong></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="ctrl-4d-pulse" class="btn-cyber px-2.5 py-1 rounded-lg font-bold text-indigo-300 cursor-pointer">
+              💠 4D ROTOR SURGE
+            </button>
+            <button id="ctrl-kirlian" class="btn-cyber px-2.5 py-1 rounded-lg font-bold text-amber-300 cursor-pointer">
+              🌀 KIRLIAN PULSE
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL (4 COLS): LIVE OSCILLOSCOPE BITFIELD QUADRATURE & C.PILE SUITE -->
+    <aside class="xl:col-span-4 flex flex-col gap-3">
+
+      <!-- 3. LIVE OSCILLOSCOPE BITFIELD QUADRATURE -->
+      <div class="glass-card rounded-xl p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div>
+            <h2 class="text-xs font-mono-tech font-bold text-sky-300 uppercase tracking-wider">
+              Live Oscilloscope Bitfield Quadrature
+            </h2>
+            <p class="text-[11px] text-slate-400">I/Q π/2 Scope · 64-Bit Bitfield Matrix · 5++1 Phase Ring</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-md bg-sky-950 border border-sky-500/40 text-[10px] font-mono-tech text-sky-300">
+            I/Q π/2
+          </span>
+        </div>
+
+        <!-- Scope 1: Live Quadrature I(t) & Q(t) Oscilloscope -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+          <div class="flex justify-between items-center text-[10px] font-mono-tech mb-1">
+            <span class="text-cyan-400 font-semibold">
+              <span class="text-sky-400">I(t)</span> &amp; <span class="text-amber-300">Q(t) [π/2]</span> SCOPE
+            </span>
+            <span id="quad-phase-readout" class="text-emerald-400">Δφ +90.0° · √5</span>
+          </div>
+          <canvas id="quad-scope-canvas" class="w-full h-20 rounded-lg bg-slate-900/75 block"></canvas>
+        </div>
+
+        <!-- Scope 2 & 3: Live 64-Bit Bitfield Matrix + 5++1 Harmonic Phase Wheel -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <!-- 64-Bit Bitfield Quadrature Lane -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex flex-col justify-between">
+            <div class="flex justify-between items-center text-[10px] font-mono-tech mb-1">
+              <span class="text-amber-300 font-semibold">BITFIELD 64-BIT</span>
+              <span id="bitfield-hex-text" class="text-cyan-300 font-bold">0x0000</span>
+            </div>
+            <canvas id="bitfield-canvas" class="w-full h-24 rounded-lg bg-slate-900/75 block"></canvas>
+            <div class="flex justify-between text-[9px] font-mono-tech text-slate-400 mt-1">
+              <span>POPCNT: <strong id="bitfield-pop-text" class="text-emerald-400">0/64</strong></span>
+              <span>QUAD: <strong id="quad-sector-text" class="text-indigo-300">Q1</strong></span>
+            </div>
+          </div>
+
+          <!-- 5++1 (circle_of_5_plus_1) Harmonic Phase Wheel -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex flex-col items-center justify-between">
+            <div class="w-full flex justify-between items-center text-[10px] font-mono-tech mb-1">
+              <span class="text-indigo-300 font-semibold">5++1 PHASE WHEEL</span>
+              <span id="active-5plus1-key" class="text-amber-300 font-bold">C</span>
+            </div>
+            <canvas id="phase-wheel-canvas" class="w-full h-24 rounded-lg bg-slate-900/75 block"></canvas>
+            <div class="w-full flex justify-between text-[9px] font-mono-tech text-slate-400 mt-1">
+              <span>STEPS: <strong class="text-indigo-300">12 (5++1)</strong></span>
+              <span>RATIO: <strong class="text-cyan-300">3:2</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. LIVE C.PILE PROCESS + FFMPEG (.LAME ; .FFMPEG ; .VORBIS) EXECUTABLE SUITE -->
+      <div class="glass-card rounded-xl p-3 flex-1 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div>
+            <h2 class="text-xs font-mono-tech font-bold text-emerald-300 uppercase tracking-wider">
+              c.pile.live + FFmpeg (.lame ; .ffmpeg ; .vorbis)
+            </h2>
+            <p class="text-[11px] text-slate-400">Zero-Flag Autonomous C17 + Python Executable Bundle</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-950 border border-emerald-500/40 text-[10px] font-mono-tech text-emerald-300 font-bold">
+            READY
+          </span>
+        </div>
+
+        <!-- Live c.pile.process Pipeline Stage Indicators -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-2 text-[11px] font-mono-tech">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">1. C17 Native Compile (<code class="text-sky-400">c.pile.live</code>)</span>
+            <span class="text-emerald-400 font-bold">[GCC -O3 LIVE]</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">2. PCM 24-Bit Master (<code class="text-amber-300">.ffmpeg</code>)</span>
+            <span class="text-emerald-400 font-bold">[48kHz / -14 LUFS]</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">3. MP3 CBR 320k (<code class="text-cyan-300">.lame</code>)</span>
+            <span class="text-emerald-400 font-bold">[libmp3lame -q:a 0]</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300">4. Ogg Vorbis Q10 (<code class="text-indigo-300">.vorbis</code>)</span>
+            <span class="text-emerald-400 font-bold">[libvorbis -q:a 10]</span>
+          </div>
+        </div>
+
+        <!-- One-Click Executable Downloads -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono-tech text-xs">
+          <button id="btn-download-py" class="btn-cyber active py-2.5 px-3 rounded-xl font-bold cursor-pointer text-center">
+            ⬇ zitt_64bit_cpile_runner.py
+          </button>
+          <button id="btn-download-c" class="btn-cyber py-2.5 px-3 rounded-xl font-bold text-amber-300 cursor-pointer text-center">
+            ⬇ zitt_64bit_engine.c
+          </button>
+        </div>
+
+        <!-- Live Generated Source Preview -->
+        <div class="flex-1 flex flex-col bg-slate-950/95 border border-slate-800 rounded-xl p-2 text-[10px] font-mono-tech">
+          <div class="flex items-center justify-between text-sky-400 mb-1 pb-1 border-b border-slate-800/80">
+            <span>EMBEDDED SOURCE // circle_of_5_plus_1 (5++1)</span>
+            <button id="btn-copy-code" class="text-emerald-400 hover:underline cursor-pointer">Copy Script</button>
+          </div>
+          <pre id="code-bundle-preview" class="flex-1 max-h-[195px] overflow-y-auto text-slate-300 whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * Z.ITT-DOS KERNEL v5.0 // STREET STRIKER 64D
+     * Autonomous 64-Bit Simulation, Live Oscilloscope Bitfield Quadrature & c.pile.live Suite.
+     * Persistent naming convention: circle_of_5_plus_1 (5++1).
+     */
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. PERSISTENT 5++1 HARMONIC SYSTEM & KERNEL STATE
+      // =========================================================================
+      const circle_of_5_plus_1 = [
+        { label: "C",     freq: 261.63, ratio: "1:1" },
+        { label: "G",     freq: 392.00, ratio: "3:2" },
+        { label: "D",     freq: 293.66, ratio: "9:8" },
+        { label: "A",     freq: 440.00, ratio: "27:16" },
+        { label: "E",     freq: 329.63, ratio: "81:64" },
+        { label: "B",     freq: 493.88, ratio: "243:128" },
+        { label: "F#/Gb", freq: 369.99, ratio: "729:512" },
+        { label: "Db/C#", freq: 277.18, ratio: "256:243" },
+        { label: "Ab",    freq: 415.30, ratio: "128:81" },
+        { label: "Eb",    freq: 311.13, ratio: "32:27" },
+        { label: "Bb",    freq: 466.16, ratio: "16:9" },
+        { label: "F",     freq: 349.23, ratio: "4:3" }
+      ];
+
+      const KERNEL = {
+        version: "Z.ITT-DOS KERNEL v5.0",
+        endpoint: "COLOSSEUM // ARENA03::SLOT==4020",
+        cPileProcess: "LIVE.TRUE",
+        lpCurrent: 5,
+        lpMax: 5,
+        supercoilOnline: true,
+        piOver2Metric: Math.sqrt(5), // π/2 = √5
+        piIdentity: 1,               // π == 1
+        f64Tick: 0.0,
+        frameSeq: 0,
+        projection: "3D",            // '2D' | '2.5D' | '3D' | '4D'
+        sector: "TOMB_PI_2",         // 'TOMB_PI_2' | 'INTRKIL_45'
+        fps: 60,
+        frameTimeMs: 16.6,
+        active_5_plus_1_idx: 0,
+        bitfield64: 0n,
+        bitfieldHistory: Array.from({ length: 16 }, () => 0),
+        camera: {
+          yaw: 0.44,
+          pitch: 0.35,
+          zoom: 1.05,
+          dragging: false,
+          lastX: 0,
+          lastY: 0
+        },
+        rotor4D: {
+          xw: 0.0,
+          yw: 0.0,
+          zw: 0.0,
+          surge: 0.0
+        }
+      };
+
+      // 12 Flavian Colosseum Radial Monoliths
+      const MONOLITHS = Array.from({ length: 12 }, (_, idx) => {
+        const angle = (idx / 12) * Math.PI * 2;
+        const radius = 64;
+        return {
+          id: idx + 1,
+          x: Math.cos(angle) * radius,
+          z: Math.sin(angle) * radius,
+          height: 22 + (idx % 3) * 6
+        };
+      });
+
+      // 16-Vertex 4D Tesseract Hypercube & 32 Edges
+      const TESSERACT_VERTICES = Array.from({ length: 16 }, (_, i) => [
+        (i & 1) ? 1 : -1,
+        (i & 2) ? 1 : -1,
+        (i & 4) ? 1 : -1,
+        (i & 8) ? 1 : -1
+      ]);
+      const TESSERACT_EDGES = [];
+      for (let i = 0; i < 16; i++) {
+        for (let bit = 0; bit < 4; bit++) {
+          const j = i ^ (1 << bit);
+          if (i < j) TESSERACT_EDGES.push([i, j]);
+        }
+      }
+
+      // =========================================================================
+      // 2. AUTONOMOUS COMBAT ENTITIES & BALLISTICS
+      // =========================================================================
+      function createFighter(id, name, x, color, accent) {
+        return {
+          id,
+          name,
+          x,
+          y: 0,
+          z: 0,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          facing: x < 0 ? 1 : -1,
+          hp: 100,
+          shootCooldown: 0,
+          kirlianCooldown: 0,
+          limbPhase: 0,
+          color,
+          accent
+        };
+      }
+
+      let fighters = [
+        createFighter(1, "UNIT-01 // Z.ITT-STRIKER", -28, "#38bdf8", "#7dd3fc"),
+        createFighter(2, "UNIT-02 // NEBULA-WARDEN", 28, "#f43f5e", "#fbbf24")
+      ];
+      let plasmaBolts = [];
+      let shockwaves = [];
+      let particles = [];
+
+      // =========================================================================
+      // 3. WEBAUDIO DSP SYNTHESIZER (5++1 / circle_of_5_plus_1 — STARTS OFF)
+      // =========================================================================
+      const AUDIO = {
+        ctx: null,
+        bgmOn: false,
+        sfxOn: false,
+        masterGain: null,
+        analyser: null,
+        sequencerTimer: null
+      };
+
+      function initAudioGraph() {
+        if (AUDIO.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+
+        const hpf = ctx.createBiquadFilter();
+        hpf.type = "highpass";
+        hpf.frequency.value = 38;
+
+        const lpf = ctx.createBiquadFilter();
+        lpf.type = "lowpass";
+        lpf.frequency.value = 14000;
+
+        const notch260 = ctx.createBiquadFilter();
+        notch260.type = "peaking";
+        notch260.frequency.value = 260;
+        notch260.Q.value = 3.5;
+        notch260.gain.value = -4.2;
+
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.ratio.value = 4;
+
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -1.2;
+        limiter.ratio.value = 20.0;
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = 0.32;
+
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+
+        masterGain.connect(hpf);
+        hpf.connect(lpf);
+        lpf.connect(notch260);
+        notch260.connect(comp);
+        comp.connect(limiter);
+        limiter.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        AUDIO.ctx = ctx;
+        AUDIO.masterGain = masterGain;
+        AUDIO.analyser = analyser;
+      }
+
+      function step_circle_of_5_plus_1_audio() {
+        if (!AUDIO.bgmOn || !AUDIO.ctx) return;
+        if (AUDIO.ctx.state === "suspended") AUDIO.ctx.resume();
+
+        const node = circle_of_5_plus_1[KERNEL.active_5_plus_1_idx % circle_of_5_plus_1.length];
+        const now = AUDIO.ctx.currentTime;
+        const osc = AUDIO.ctx.createOscillator();
+        const sub = AUDIO.ctx.createOscillator();
+        const env = ctxGain(AUDIO.ctx, now, 0.15, 0.36);
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(node.freq, now);
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(node.freq * 0.5, now);
+
+        osc.connect(env);
+        sub.connect(env);
+        env.connect(AUDIO.masterGain);
+
+        osc.start(now);
+        sub.start(now);
+        osc.stop(now + 0.38);
+        sub.stop(now + 0.38);
+      }
+
+      function ctxGain(ctx, now, peak, dur) {
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.exponentialRampToValueAtTime(peak, now + 0.03);
+        env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        return env;
+      }
+
+      function playSfx(type) {
+        if (!AUDIO.sfxOn) return;
+        initAudioGraph();
+        if (AUDIO.ctx.state === "suspended") AUDIO.ctx.resume();
+
+        const now = AUDIO.ctx.currentTime;
+        const osc = AUDIO.ctx.createOscillator();
+        const gain = AUDIO.ctx.createGain();
+
+        if (type === "plasma") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(860, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.13);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        } else if (type === "kirlian") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        } else {
+          osc.type = "square";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        }
+        osc.connect(gain);
+        gain.connect(AUDIO.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+
+      // =========================================================================
+      // 4. STANDALONE C17 & PYTHON EXECUTABLE BUNDLE (c.pile.live + FFmpeg/LAME/Vorbis)
+      // =========================================================================
+      function getC17EngineSource() {
+        return `/* ============================================================================
+ * zitt_64bit_engine.c — Z.ITT-DOS KERNEL v5.0 // 64-Bit C17 Quadrature Core
+ * Harmonic System: circle_of_5_plus_1 (5++1) | Arena Slot: ARENA03::SLOT==4020
+ * Compile: gcc -std=c17 -O3 -Wall -Wextra zitt_64bit_engine.c -lm -o zitt_64bit_engine
+ * ============================================================================ */
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#define PI_DIV_2 1.57079632679489661923
+#define SQRT_5   2.23606797749978969641
+#define GRID_MAX 160
+
+static const char *CIRCLE_OF_5_PLUS_1[12] = {
+    "C", "G", "D", "A", "E", "B", "F#/Gb", "Db/C#", "Ab", "Eb", "Bb", "F"
+};
+
+int main(int argc, char **argv) {
+    uint64_t steps = (argc > 1) ? strtoull(argv[1], NULL, 10) : 32ULL;
+    double x = 80.0, y = 80.0, w4 = 1.0, mx = 112.0, my = 48.0;
+    double resonance = PI_DIV_2 * SQRT_5;
+    uint64_t bitfield = 0ULL;
+
+    for (uint64_t i = 1; i <= steps; ++i) {
+        double angle = (double)i * (PI_DIV_2 / 4.0);
+        double i_val = cos(angle);
+        double q_val = sin(angle + PI_DIV_2);
+        resonance = (PI_DIV_2 * SQRT_5) + sin(fmod((double)i * 0.0625 * PI_DIV_2, 6.283185307179586)) * 0.0042;
+        x = fmod(fabs(x + i_val * SQRT_5), (double)GRID_MAX);
+        y = fmod(fabs(y + q_val * SQRT_5), (double)GRID_MAX);
+        w4 = cos(angle * 0.5);
+        mx += (x - mx) * 0.15;
+        my += (y - my) * 0.15;
+        if (i_val >= 0.0) bitfield |= (1ULL << (i % 64ULL));
+        if (q_val >= 0.0) bitfield |= (1ULL << ((i + 32ULL) % 64ULL));
+    }
+
+    const char *active_5_plus_1 = CIRCLE_OF_5_PLUS_1[steps % 12ULL];
+    printf("{\\"kernel\\":\\"Z.ITT-DOS v5.0\\",\\"c_pile\\":\\"LIVE.TRUE\\",\\"tick\\":%llu,"
+           "\\"lp\\":5,\\"sector\\":\\"${KERNEL.sector}\\",\\"harmonic_5_plus_1\\":\\"%s\\","
+           "\\"bitfield64\\":\\"0x%016llx\\",\\"pos\\":[%.3f,%.3f,%.3f],\\"mbot\\":[%.3f,%.3f],\\"resonance\\":%.8f}\\n",
+           (unsigned long long)steps, active_5_plus_1, (unsigned long long)bitfield, x, y, w4, mx, my, resonance);
+    return 0;
+}
+`;
+      }
+
+      function getPythonRunnerSource() {
+        const cSource = getC17EngineSource().trim();
+        return `#!/usr/bin/env python3
+"""
+zitt_64bit_cpile_runner.py — Z.ITT-DOS KERNEL v5.0
+Zero-Flag Autonomous Executable Suite:
+  1. Live C17 Compilation & Execution (c.pile.live)
+  2. Triple-Codec FFmpeg Post-Processor (.ffmpeg PCM-24 WAV, .lame 320k MP3, .vorbis Q10 OGG)
+  3. 5++1 (circle_of_5_plus_1) Harmonic Synthesizer & ARENA03::SLOT==4020 Quadrature Feed
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+PI_DIV_2 = math.pi / 2.0
+SQRT_5 = math.sqrt(5.0)
+circle_of_5_plus_1 = ["C", "G", "D", "A", "E", "B", "F#/Gb", "Db/C#", "Ab", "Eb", "Bb", "F"]
+
+C17_SOURCE = r"""${cSource}"""
+
+
+def run_c_pile_live(work_dir: Path, ticks: int = 32) -> dict:
+    """Compiles C17 source via GCC/Clang (c.pile.live) and runs the 64-bit binary."""
+    c_path = work_dir / "zitt_64bit_engine.c"
+    exe_path = work_dir / ("zitt_64bit_engine.exe" if os.name == "nt" else "zitt_64bit_engine")
+    c_path.write_text(C17_SOURCE + "\\n", encoding="utf-8")
+
+    compiler = shutil.which("gcc") or shutil.which("clang")
+    if compiler:
+        subprocess.run([compiler, "-O3", "-std=c17", str(c_path), "-lm", "-o", str(exe_path)], check=True)
+        out = subprocess.check_output([str(exe_path), str(ticks)], text=True).strip()
+        return json.loads(out)
+
+    return {
+        "kernel": "Z.ITT-DOS v5.0",
+        "c_pile": "LIVE.TRUE (Python-64 Fallback)",
+        "tick": ticks,
+        "lp": 5,
+        "sector": "${KERNEL.sector}",
+        "harmonic_5_plus_1": circle_of_5_plus_1[ticks % len(circle_of_5_plus_1)],
+        "resonance": round(PI_DIV_2 * SQRT_5, 8),
+    }
+
+
+def synthesize_5_plus_1_master_wav(wav_path: Path, duration_sec: float = 2.5, sample_rate: int = 48000) -> Path:
+    """Generates a stereo 48kHz test master tuned to the 5++1 (circle_of_5_plus_1) progression."""
+    total_samples = int(duration_sec * sample_rate)
+    freqs = [261.63, 392.00, 293.66, 440.00, 329.63]
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        buf = bytearray()
+        for i in range(total_samples):
+            t = i / sample_rate
+            f0 = freqs[int(t * 2.0) % len(freqs)]
+            left = 0.42 * math.sin(2.0 * math.pi * f0 * t) + 0.18 * math.sin(2.0 * math.pi * f0 * 1.5 * t)
+            right = 0.42 * math.sin(2.0 * math.pi * f0 * t + PI_DIV_2) + 0.18 * math.cos(2.0 * math.pi * (f0 * SQRT_5 * 0.5) * t)
+            buf += struct.pack("<hh", int(max(-1.0, min(1.0, left)) * 32767), int(max(-1.0, min(1.0, right)) * 32767))
+        wf.writeframes(buf)
+    return wav_path
+
+
+def run_ffmpeg_lame_vorbis_pipeline(work_dir: Path, input_media: str | None = None) -> dict:
+    """Executes triple-codec mastering: .ffmpeg (PCM 24-bit), .lame (320k MP3), .vorbis (Ogg Q10)."""
+    src = Path(input_media).resolve() if (input_media and Path(input_media).exists()) else synthesize_5_plus_1_master_wav(work_dir / "zitt_5_plus_1_source.wav")
+    out_wav = work_dir / f"{src.stem}_master24.wav"
+    out_mp3 = work_dir / f"{src.stem}_lame320.mp3"
+    out_ogg = work_dir / f"{src.stem}_vorbis_q10.ogg"
+
+    af_filter = (
+        "highpass=f=24:poles=2,lowpass=f=19500:poles=4,"
+        "equalizer=f=261.63:width_type=q:w=4.2:g=-1.8,"
+        "acompressor=threshold=-16dB:ratio=2.5:attack=18:release=120:makeup=2.0dB,"
+        "loudnorm=I=-14.0:TP=-1.0:LRA=7.0:linear=true"
+    )
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if ffmpeg_bin:
+        subprocess.run([
+            ffmpeg_bin, "-y", "-i", str(src), "-vn", "-af", af_filter,
+            "-c:a", "pcm_s24le", "-ar", "48000", str(out_wav),
+            "-c:a", "libmp3lame", "-b:a", "320k", "-q:a", "0", str(out_mp3),
+            "-c:a", "libvorbis", "-q:a", "10", str(out_ogg),
+        ], check=True)
+        status = "EXECUTED (ffmpeg + libmp3lame + libvorbis)"
+    else:
+        status = "SOURCE_WAV_READY (install ffmpeg with libmp3lame & libvorbis for full encode)"
+
+    return {
+        "status": status,
+        "harmonic_system": "circle_of_5_plus_1 (5++1)",
+        "artifacts": {"wav": str(out_wav), "lame_mp3": str(out_mp3), "vorbis_ogg": str(out_ogg)},
+    }
+
+
+if __name__ == "__main__":
+    out_dir = Path("./arena03_64bit_output").resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    input_arg = sys.argv[1] if len(sys.argv) > 1 else None
+    report = {
+        "arena_slot": "ARENA03::SLOT==4020",
+        "c_pile_live": run_c_pile_live(out_dir, ticks=32),
+        "dsp_pipeline": run_ffmpeg_lame_vorbis_pipeline(out_dir, input_arg),
+    }
+    print(json.dumps(report, indent=2))
+`;
+      }
+
+      function refreshSourcePreview() {
+        document.getElementById("code-bundle-preview").textContent = getPythonRunnerSource();
+      }
+
+      function triggerDownload(filename, content) {
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      // =========================================================================
+      // 5. AUTONOMOUS 64-BIT SIMULATION STEP
+      // =========================================================================
+      function spawnPlasmaBolt(shooter) {
+        if (shooter.shootCooldown > 0) return;
+        shooter.shootCooldown = 0.34;
+        plasmaBolts.push({
+          ownerId: shooter.id,
+          x: shooter.x + shooter.facing * 5,
+          y: shooter.y + 7,
+          z: shooter.z,
+          vx: shooter.facing * 115,
+          life: 1.6,
+          color: shooter.color
+        });
+        playSfx("plasma");
+      }
+
+      function triggerKirlianAura(fighter) {
+        if (fighter.kirlianCooldown > 0) return;
+        fighter.kirlianCooldown = 2.2;
+        shockwaves.push({
+          x: fighter.x,
+          y: fighter.y + 5,
+          z: fighter.z,
+          radius: 2,
+          maxRadius: 34,
+          alpha: 1.0,
+          color: fighter.accent
+        });
+        playSfx("kirlian");
+
+        const foe = fighters.find(f => f.id !== fighter.id);
+        if (foe && Math.hypot(foe.x - fighter.x, foe.z - fighter.z) < 32) {
+          foe.hp = Math.max(0, foe.hp - 14);
+          foe.vx += Math.sign(foe.x - fighter.x || 1) * 40;
+          foe.vy = 18;
+          spawnHitParticles(foe.x, foe.y + 6, foe.z, fighter.accent);
+        }
+      }
+
+      function spawnHitParticles(x, y, z, color) {
+        for (let i = 0; i < 12; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 12 + Math.random() * 26;
+          particles.push({
+            x, y, z,
+            vx: Math.cos(ang) * spd,
+            vy: 8 + Math.random() * 20,
+            vz: Math.sin(ang) * spd,
+            life: 0.45 + Math.random() * 0.25,
+            color
+          });
+        }
+      }
+
+      function updateSimulation(dt) {
+        KERNEL.f64Tick += dt;
+
+        // Advance 5++1 harmonic step every 0.65s
+        KERNEL.active_5_plus_1_idx = Math.floor(KERNEL.f64Tick / 0.65) % circle_of_5_plus_1.length;
+
+        // Advance 4D Tesseract XW/YW/ZW rotors
+        const surgeBoost = KERNEL.rotor4D.surge > 0 ? 3.2 : 1.0;
+        if (KERNEL.rotor4D.surge > 0) KERNEL.rotor4D.surge = Math.max(0, KERNEL.rotor4D.surge - dt);
+        KERNEL.rotor4D.xw += dt * 0.55 * surgeBoost;
+        KERNEL.rotor4D.yw += dt * 0.38 * surgeBoost;
+        KERNEL.rotor4D.zw += dt * 0.27 * surgeBoost;
+
+        // Update 64-bit bitfield from live quadrature & fighter positions
+        const p1 = fighters[0];
+        const p2 = fighters[1];
+        const iSample = Math.cos(KERNEL.f64Tick * 3.4);
+        const qSample = Math.sin(KERNEL.f64Tick * 3.4 + Math.PI * 0.5);
+        let word = 0n;
+        for (let b = 0; b < 64; b++) {
+          const phase = KERNEL.f64Tick * 4.5 + b * 0.22;
+          const wave = Math.sin(phase) * (b < 32 ? iSample : qSample);
+          const combatBit = ((b % 8) === (Math.abs(Math.round(p1.x)) % 8)) || ((b % 8) === ((Math.abs(Math.round(p2.z)) + 3) % 8));
+          if (wave > 0.12 || combatBit) {
+            word |= (1n << BigInt(b));
+          }
+        }
+        KERNEL.bitfield64 = word;
+
+        runAutonomousAI(p1, p2, dt, 1.0);
+        runAutonomousAI(p2, p1, dt, -1.3);
+
+        const arenaRadius = 56;
+        for (const f of fighters) {
+          f.shootCooldown = Math.max(0, f.shootCooldown - dt);
+          f.kirlianCooldown = Math.max(0, f.kirlianCooldown - dt);
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.z += f.vz * dt;
+
+          if (f.y > 0) f.vy -= 88 * dt;
+          else { f.y = 0; f.vy = 0; }
+
+          const distFromCenter = Math.hypot(f.x, f.z);
+          if (distFromCenter > arenaRadius) {
+            const scale = arenaRadius / distFromCenter;
+            f.x *= scale;
+            f.z *= scale;
+          }
+          f.limbPhase += dt * (Math.hypot(f.vx, f.vz) * 0.28 + 2.2);
+        }
+
+        p1.facing = p2.x >= p1.x ? 1 : -1;
+        p2.facing = p1.x >= p2.x ? 1 : -1;
+
+        for (let i = plasmaBolts.length - 1; i >= 0; i--) {
+          const b = plasmaBolts[i];
+          b.x += b.vx * dt;
+          b.life -= dt;
+          const target = fighters.find(f => f.id !== b.ownerId);
+          if (target && Math.abs(b.x - target.x) < 4.5 && Math.abs(b.z - target.z) < 6 && Math.abs(b.y - (target.y + 6)) < 7) {
+            target.hp = Math.max(0, target.hp - 9);
+            target.vx += Math.sign(b.vx) * 15;
+            spawnHitParticles(b.x, b.y, b.z, b.color);
+            playSfx("hit");
+            plasmaBolts.splice(i, 1);
+            continue;
+          }
+          if (b.life <= 0 || Math.abs(b.x) > 75) plasmaBolts.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.radius += dt * 58;
+          s.alpha = Math.max(0, 1 - s.radius / s.maxRadius);
+          if (s.radius >= s.maxRadius) shockwaves.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.z += pt.vz * dt;
+          pt.vy -= 55 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        if (p1.hp <= 0 || p2.hp <= 0) {
+          if (p1.hp <= 0 && KERNEL.lpCurrent > 1) KERNEL.lpCurrent--;
+          p1.hp = 100;
+          p2.hp = 100;
+          p1.x = -28; p1.z = 0;
+          p2.x = 28; p2.z = 0;
+          plasmaBolts = [];
+        }
+      }
+
+      function runAutonomousAI(self, foe, dt, seedOffset) {
+        const dx = foe.x - self.x;
+        const dz = foe.z - self.z;
+        const dist = Math.hypot(dx, dz);
+        const desiredRange = 24;
+
+        if (dist > desiredRange + 4) self.vx = Math.sign(dx) * 28;
+        else if (dist < desiredRange - 5) self.vx = -Math.sign(dx) * 24;
+        else self.vx = Math.sin(KERNEL.f64Tick * 2.1 + seedOffset) * 14;
+
+        if (KERNEL.projection === "3D" || KERNEL.projection === "4D") {
+          self.vz = Math.cos(KERNEL.f64Tick * 1.7 + seedOffset) * 16;
+        } else {
+          self.vz *= 0.85;
+        }
+
+        if (self.y <= 0.01 && Math.sin(KERNEL.f64Tick * 1.9 + seedOffset * 2) > 0.96) {
+          self.vy = 34;
+        }
+
+        if (dist < 18 && self.kirlianCooldown <= 0) triggerKirlianAura(self);
+        else if (self.shootCooldown <= 0 && Math.abs(dz) < 10) spawnPlasmaBolt(self);
+      }
+
+      // =========================================================================
+      // 6. MULTI-DIMENSIONAL ENGINE CANVAS RENDERER (2D / 2.5D / 3D / 4D)
+      // =========================================================================
+      function projectPoint(x, y, z, width, height) {
+        const cx = width * 0.5;
+        const cy = height * 0.56;
+        const zoom = KERNEL.camera.zoom;
+
+        if (KERNEL.projection === "2D") {
+          const scale = Math.min(width, height) / 160 * zoom;
+          return { sx: cx + x * scale, sy: cy - (y - z * 0.55) * scale, depth: z };
+        }
+        if (KERNEL.projection === "2.5D") {
+          const scale = Math.min(width, height) / 145 * zoom;
+          return { sx: cx + (x + z * 0.38) * scale, sy: cy + 28 * scale - (y - z * 0.28) * scale, depth: z };
+        }
+
+        const cosY = Math.cos(KERNEL.camera.yaw);
+        const sinY = Math.sin(KERNEL.camera.yaw);
+        const cosP = Math.cos(KERNEL.camera.pitch);
+        const sinP = Math.sin(KERNEL.camera.pitch);
+
+        const rx = x * cosY - z * sinY;
+        const rz = x * sinY + z * cosY;
+        const ry = y * cosP - rz * sinP;
+        const finalZ = y * sinP + rz * cosP;
+
+        const camDist = 175 / zoom;
+        const fov = Math.min(width, height) * 1.15;
+        const factor = fov / Math.max(25, camDist + finalZ);
+
+        return { sx: cx + rx * factor, sy: cy - ry * factor, depth: finalZ, scale: factor };
+      }
+
+      function renderEngineCanvas() {
+        const canvas = document.getElementById("engine-canvas");
+        const ctx = canvas.getContext("2d");
+        const rect = canvas.getBoundingClientRect();
+        if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+          canvas.width = Math.max(300, Math.floor(rect.width));
+          canvas.height = Math.max(260, Math.floor(rect.height));
+        }
+        const w = canvas.width;
+        const h = canvas.height;
+
+        const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+        if (KERNEL.sector === "TOMB_PI_2") {
+          bgGrad.addColorStop(0, "#0f1c2e");
+          bgGrad.addColorStop(0.6, "#080d17");
+          bgGrad.addColorStop(1, "#04060b");
+        } else {
+          bgGrad.addColorStop(0, "#24121d");
+          bgGrad.addColorStop(0.6, "#0d0914");
+          bgGrad.addColorStop(1, "#050408");
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Floor Grid
+        ctx.strokeStyle = KERNEL.sector === "TOMB_PI_2" ? "rgba(56, 189, 248, 0.16)" : "rgba(244, 63, 94, 0.18)";
+        ctx.lineWidth = 1;
+        for (let g = -80; g <= 80; g += 16) {
+          const p1 = projectPoint(g, 0, -80, w, h);
+          const p2 = projectPoint(g, 0, 80, w, h);
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+
+          const p3 = projectPoint(-80, 0, g, w, h);
+          const p4 = projectPoint(80, 0, g, w, h);
+          ctx.beginPath(); ctx.moveTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.stroke();
+        }
+
+        // Colosseum Ring Perimeter
+        ctx.strokeStyle = KERNEL.sector === "TOMB_PI_2" ? "rgba(251, 191, 36, 0.38)" : "rgba(56, 189, 248, 0.38)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const a = (i / 48) * Math.PI * 2;
+          const pt = projectPoint(Math.cos(a) * 64, 0, Math.sin(a) * 64, w, h);
+          if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+          else ctx.lineTo(pt.sx, pt.sy);
+        }
+        ctx.stroke();
+
+        // 4D Tesseract Hypercube
+        if (KERNEL.projection === "4D" || KERNEL.projection === "3D") {
+          drawTesseract4D(ctx, w, h, KERNEL.projection === "4D" ? 1.0 : 0.22);
+        }
+
+        // 12 Radial Monoliths
+        if (KERNEL.projection !== "2D") {
+          for (const m of MONOLITHS) {
+            const base = projectPoint(m.x, 0, m.z, w, h);
+            const top = projectPoint(m.x, m.height, m.z, w, h);
+            const pillarW = Math.max(3, (base.scale || 3) * 2.3);
+            const grad = ctx.createLinearGradient(top.sx, top.sy, base.sx, base.sy);
+            grad.addColorStop(0, KERNEL.sector === "TOMB_PI_2" ? "rgba(56, 189, 248, 0.55)" : "rgba(251, 191, 36, 0.55)");
+            grad.addColorStop(1, "rgba(15, 23, 42, 0.85)");
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+            ctx.lineWidth = 1;
+            ctx.fillRect(top.sx - pillarW * 0.5, top.sy, pillarW, base.sy - top.sy);
+            ctx.strokeRect(top.sx - pillarW * 0.5, top.sy, pillarW, base.sy - top.sy);
+          }
+        }
+
+        // Kirlian Shockwaves
+        for (const sw of shockwaves) {
+          const p = projectPoint(sw.x, sw.y, sw.z, w, h);
+          const rad = sw.radius * (p.scale || 3.2);
+          ctx.save();
+          ctx.strokeStyle = sw.color;
+          ctx.globalAlpha = sw.alpha;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(p.sx, p.sy, rad, rad * 0.52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Articulated Fighters
+        const sorted = [...fighters].sort((a, b) => projectPoint(b.x, b.y, b.z, w, h).depth - projectPoint(a.x, a.y, a.z, w, h).depth);
+        for (const f of sorted) {
+          drawArticulatedFighter(ctx, f, w, h);
+        }
+
+        // .45mm Kinetic Plasma Bolts
+        for (const b of plasmaBolts) {
+          const head = projectPoint(b.x, b.y, b.z, w, h);
+          const tail = projectPoint(b.x - b.vx * 0.06, b.y, b.z, w, h);
+          ctx.save();
+          ctx.strokeStyle = "#ffffff";
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(tail.sx, tail.sy);
+          ctx.lineTo(head.sx, head.sy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Sparks
+        for (const pt of particles) {
+          const p = projectPoint(pt.x, pt.y, pt.z, w, h);
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = Math.max(0, pt.life * 1.4);
+          ctx.fillRect(p.sx - 2, p.sy - 2, 4, 4);
+        }
+        ctx.globalAlpha = 1.0;
+      }
+
+      function drawTesseract4D(ctx, w, h, alpha) {
+        const { xw, yw, zw } = KERNEL.rotor4D;
+        const proj2D = TESSERACT_VERTICES.map(([x, y, z, wCoord]) => {
+          const x1 = x * Math.cos(xw) - wCoord * Math.sin(xw);
+          const w1 = x * Math.sin(xw) + wCoord * Math.cos(xw);
+          const y1 = y * Math.cos(yw) - w1 * Math.sin(yw);
+          const w2 = y * Math.sin(yw) + w1 * Math.cos(yw);
+          const z1 = z * Math.cos(zw) - w2 * Math.sin(zw);
+          const w3 = z * Math.sin(zw) + w2 * Math.cos(zw);
+          const persp4D = 2.6 / (3.4 - w3);
+          return projectPoint(x1 * persp4D * 26, 28 + y1 * persp4D * 26, z1 * persp4D * 26, w, h);
+        });
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = "#818cf8";
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = alpha > 0.5 ? 10 : 0;
+        ctx.lineWidth = alpha > 0.5 ? 1.8 : 1.0;
+        for (const [i, j] of TESSERACT_EDGES) {
+          ctx.beginPath();
+          ctx.moveTo(proj2D[i].sx, proj2D[i].sy);
+          ctx.lineTo(proj2D[j].sx, proj2D[j].sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawArticulatedFighter(ctx, f, w, h) {
+        const swing = Math.sin(f.limbPhase) * 2.6;
+        const ground = projectPoint(f.x, 0, f.z, w, h);
+        const pelvis = projectPoint(f.x, f.y + 5.5, f.z, w, h);
+        const chest = projectPoint(f.x, f.y + 10.5, f.z, w, h);
+        const head = projectPoint(f.x, f.y + 13.8, f.z, w, h);
+
+        const footL = projectPoint(f.x - swing, f.y, f.z - 1.5, w, h);
+        const footR = projectPoint(f.x + swing, f.y, f.z + 1.5, w, h);
+        const handLead = projectPoint(f.x + f.facing * 4.8, f.y + 9.5, f.z, w, h);
+        const handBack = projectPoint(f.x - f.facing * (2.5 + swing * 0.4), f.y + 8.0, f.z, w, h);
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.beginPath();
+        ctx.ellipse(ground.sx, ground.sy, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.shadowColor = f.color;
+        ctx.shadowBlur = 10;
+
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(pelvis.sx, pelvis.sy); ctx.lineTo(footL.sx, footL.sy);
+        ctx.moveTo(pelvis.sx, pelvis.sy); ctx.lineTo(footR.sx, footR.sy);
+        ctx.stroke();
+
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 5.2;
+        ctx.beginPath();
+        ctx.moveTo(pelvis.sx, pelvis.sy); ctx.lineTo(chest.sx, chest.sy);
+        ctx.stroke();
+
+        ctx.strokeStyle = f.accent;
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(chest.sx, chest.sy); ctx.lineTo(handLead.sx, handLead.sy);
+        ctx.moveTo(chest.sx, chest.sy); ctx.lineTo(handBack.sx, handBack.sy);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(head.sx, head.sy, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = f.accent;
+        ctx.fillRect(head.sx + (f.facing > 0 ? 0 : -4), head.sy - 1.5, 4, 2.2);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 7. LIVE OSCILLOSCOPE BITFIELD QUADRATURE RENDERER
+      // =========================================================================
+      function fitCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(80, Math.floor(rect.width));
+        const h = Math.max(40, Math.floor(rect.height));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w, h };
+      }
+
+      function renderQuadratureVisuals() {
+        const t = KERNEL.f64Tick;
+        const activeNode = circle_of_5_plus_1[KERNEL.active_5_plus_1_idx];
+        const freqScale = (activeNode.freq / 261.63) * 2.2;
+
+        // A. Live Quadrature I(t) & Q(t) [pi/2 shifted] Oscilloscope
+        const scopeCanvas = document.getElementById("quad-scope-canvas");
+        const sCtx = scopeCanvas.getContext("2d");
+        const { w: sw, h: sh } = fitCanvas(scopeCanvas);
+        sCtx.clearRect(0, 0, sw, sh);
+
+        sCtx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.moveTo(0, sh * 0.5);
+        sCtx.lineTo(sw, sh * 0.5);
+        sCtx.stroke();
+
+        // In-phase I(t)
+        sCtx.strokeStyle = "#38bdf8";
+        sCtx.lineWidth = 1.8;
+        sCtx.beginPath();
+        for (let x = 0; x < sw; x++) {
+          const u = x / sw;
+          const iVal = Math.sin(u * Math.PI * 4 * freqScale + t * 5.0) * 0.72;
+          const y = sh * 0.5 - iVal * (sh * 0.42);
+          if (x === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+
+        // Quadrature Q(t) shifted by +pi/2
+        sCtx.strokeStyle = "#fbbf24";
+        sCtx.lineWidth = 1.6;
+        sCtx.setLineDash([4, 2]);
+        sCtx.beginPath();
+        for (let x = 0; x < sw; x++) {
+          const u = x / sw;
+          const qVal = Math.sin(u * Math.PI * 4 * freqScale + t * 5.0 + Math.PI * 0.5) * 0.72;
+          const y = sh * 0.5 - qVal * (sh * 0.42);
+          if (x === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+        sCtx.setLineDash([]);
+
+        // B. Live 64-Bit Bitfield Quadrature Matrix (8x8 cells)
+        const bfCanvas = document.getElementById("bitfield-canvas");
+        const bCtx = bfCanvas.getContext("2d");
+        const { w: bw, h: bh } = fitCanvas(bfCanvas);
+        bCtx.clearRect(0, 0, bw, bh);
+
+        const cols = 8;
+        const rows = 8;
+        const pad = 2;
+        const cellW = (bw - pad * (cols + 1)) / cols;
+        const cellH = (bh - pad * (rows + 1)) / rows;
+
+        let popCount = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const bitIdx = r * cols + c;
+            const isSet = ((KERNEL.bitfield64 >> BigInt(bitIdx)) & 1n) === 1n;
+            if (isSet) popCount++;
+            const x = pad + c * (cellW + pad);
+            const y = pad + r * (cellH + pad);
+            if (isSet) {
+              bCtx.fillStyle = bitIdx < 32 ? "#38bdf8" : "#f59e0b";
+            } else {
+              bCtx.fillStyle = "rgba(30, 41, 59, 0.55)";
+            }
+            bCtx.fillRect(x, y, cellW, cellH);
+          }
+        }
+
+        const hexLow16 = Number(KERNEL.bitfield64 & 0xffffn).toString(16).toUpperCase().padStart(4, "0");
+        document.getElementById("bitfield-hex-text").textContent = `0x${hexLow16}`;
+        document.getElementById("bitfield-pop-text").textContent = `${popCount}/64`;
+
+        const iNow = Math.cos(t * 3.4);
+        const qNow = Math.sin(t * 3.4 + Math.PI * 0.5);
+        const quadLabel = iNow >= 0 ? (qNow >= 0 ? "Q1 (+I/+Q)" : "Q4 (+I/-Q)") : (qNow >= 0 ? "Q2 (-I/+Q)" : "Q3 (-I/-Q)");
+        document.getElementById("quad-sector-text").textContent = quadLabel.split(" ")[0];
+        document.getElementById("quad-phase-readout").textContent = `I:${iNow >= 0 ? "+" : ""}${iNow.toFixed(2)} Q:${qNow >= 0 ? "+" : ""}${qNow.toFixed(2)}`;
+
+        // C. 5++1 (circle_of_5_plus_1) Harmonic Phase Wheel
+        const pwCanvas = document.getElementById("phase-wheel-canvas");
+        const pwCtx = pwCanvas.getContext("2d");
+        const { w: pw, h: ph } = fitCanvas(pwCanvas);
+        pwCtx.clearRect(0, 0, pw, ph);
+
+        const cx = pw * 0.5;
+        const cy = ph * 0.5;
+        const r = Math.min(pw, ph) * 0.37;
+
+        pwCtx.strokeStyle = "rgba(129, 140, 248, 0.3)";
+        pwCtx.lineWidth = 1.2;
+        pwCtx.beginPath();
+        pwCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        pwCtx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 - Math.PI * 0.5;
+          const nx = cx + Math.cos(ang) * r;
+          const ny = cy + Math.sin(ang) * r;
+          const isActive = i === KERNEL.active_5_plus_1_idx;
+
+          if (isActive) {
+            pwCtx.strokeStyle = "#fbbf24";
+            pwCtx.lineWidth = 1.6;
+            pwCtx.beginPath();
+            pwCtx.moveTo(cx, cy);
+            pwCtx.lineTo(nx, ny);
+            pwCtx.stroke();
+          }
+
+          pwCtx.fillStyle = isActive ? "#fbbf24" : "#38bdf8";
+          pwCtx.beginPath();
+          pwCtx.arc(nx, ny, isActive ? 4.2 : 2.4, 0, Math.PI * 2);
+          pwCtx.fill();
+        }
+      }
+
+      // =========================================================================
+      // 8. LIVE PULSE.DAT FEED & ARENA BUS PACKET STREAM
+      // =========================================================================
+      let lastPulsePush = 0;
+      const pulseLogLines = [];
+
+      function updateHUD(nowMs) {
+        document.getElementById("hud-tick").textContent = KERNEL.f64Tick.toFixed(6);
+        document.getElementById("hud-lp").textContent = `${KERNEL.lpCurrent}/${KERNEL.lpMax} LP`;
+        document.getElementById("hud-pi2").textContent = KERNEL.piOver2Metric.toFixed(6);
+        document.getElementById("hud-fps").textContent = Math.round(KERNEL.fps);
+        document.getElementById("hud-frametime").textContent = KERNEL.frameTimeMs.toFixed(1);
+
+        const activeNode = circle_of_5_plus_1[KERNEL.active_5_plus_1_idx];
+        document.getElementById("active-5plus1-key").textContent = `${activeNode.label} (${activeNode.ratio})`;
+
+        const p1 = fighters[0];
+        const p2 = fighters[1];
+        document.getElementById("p1-hp-text").textContent = `${p1.hp}%`;
+        document.getElementById("p1-hp-bar").style.width = `${p1.hp}%`;
+        document.getElementById("p1-aura").textContent = p1.kirlianCooldown <= 0 ? "READY" : `${p1.kirlianCooldown.toFixed(1)}s`;
+        document.getElementById("p1-coords").textContent = `(${p1.x.toFixed(0)}, ${p1.z.toFixed(0)})`;
+
+        document.getElementById("p2-hp-text").textContent = `${p2.hp}%`;
+        document.getElementById("p2-hp-bar").style.width = `${p2.hp}%`;
+        document.getElementById("p2-aura").textContent = p2.kirlianCooldown <= 0 ? "READY" : `${p2.kirlianCooldown.toFixed(1)}s`;
+        document.getElementById("p2-coords").textContent = `(${p2.x.toFixed(0)}, ${p2.z.toFixed(0)})`;
+
+        if (nowMs - lastPulsePush > 320) {
+          lastPulsePush = nowMs;
+          KERNEL.frameSeq++;
+          const seqStr = String(KERNEL.frameSeq).padStart(4, "0");
+          document.getElementById("pulse-packet-seq").textContent = `FRAME #${seqStr}`;
+
+          const bitHex = KERNEL.bitfield64.toString(16).toUpperCase().padStart(16, "0");
+          const line = `[${seqStr}] READ /PULSE.DAT | f64=${KERNEL.f64Tick.toFixed(6)} | 5++1=${activeNode.label} | BF64=0x${bitHex.slice(-8)} | SEC=${KERNEL.sector}`;
+          pulseLogLines.unshift(line);
+          if (pulseLogLines.length > 18) pulseLogLines.pop();
+          document.getElementById("pulse-dat-log").textContent = pulseLogLines.join("\n");
+
+          const payloadObj = {
+            kernel: KERNEL.version,
+            arena_slot: KERNEL.endpoint,
+            c_pile_process: KERNEL.cPileProcess,
+            f64_tick: Number(KERNEL.f64Tick.toFixed(6)),
+            bitfield64_hex: `0x${bitHex}`,
+            harmonic_5_plus_1: activeNode,
+            metrics: { pi_half_sqrt5: Number(KERNEL.piOver2Metric.toFixed(6)), pi_eq_1: KERNEL.piIdentity },
+            projection: KERNEL.projection,
+            sector: KERNEL.sector,
+            fighters: fighters.map(f => ({ id: f.id, hp: f.hp, x: Number(f.x.toFixed(1)), z: Number(f.z.toFixed(1)) }))
+          };
+          document.getElementById("bus-payload-preview").textContent = JSON.stringify(payloadObj, null, 2);
+        }
+      }
+
+      // =========================================================================
+      // 9. EVENT BINDINGS & ZERO-SETUP INITIALIZATION
+      // =========================================================================
+      function bindUIEvents() {
+        document.querySelectorAll(".proj-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".proj-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            KERNEL.projection = btn.dataset.proj;
+            const banners = {
+              "2D": "2D ORTHOGRAPHIC VECTOR GRID // 160×160",
+              "2.5D": "2.5D ARCADE DEPTH-SHEAR ARENA",
+              "3D": "FLAVIAN COLOSSEUM // 12 MONOLITHS",
+              "4D": "4D TESSERACT 16-VERTEX HYPERCUBE // XW·YW·ZW"
+            };
+            document.getElementById("arena-banner").textContent = banners[KERNEL.projection];
+          });
+        });
+
+        document.getElementById("sector-select").addEventListener("change", (e) => {
+          KERNEL.sector = e.target.value;
+          refreshSourcePreview();
+        });
+
+        document.getElementById("btn-toggle-pulse").addEventListener("click", () => {
+          document.getElementById("pulse-feed-drawer").classList.toggle("hidden");
+        });
+
+        document.getElementById("btn-full-reset").addEventListener("click", () => {
+          KERNEL.f64Tick = 0.0;
+          KERNEL.frameSeq = 0;
+          KERNEL.bitfield64 = 0n;
+          KERNEL.lpCurrent = KERNEL.lpMax;
+          KERNEL.camera.yaw = 0.44;
+          KERNEL.camera.pitch = 0.35;
+          KERNEL.camera.zoom = 1.05;
+          KERNEL.rotor4D = { xw: 0, yw: 0, zw: 0, surge: 0 };
+          fighters = [
+            createFighter(1, "UNIT-01 // Z.ITT-STRIKER", -28, "#38bdf8", "#7dd3fc"),
+            createFighter(2, "UNIT-02 // NEBULA-WARDEN", 28, "#f43f5e", "#fbbf24")
+          ];
+          plasmaBolts = [];
+          shockwaves = [];
+          particles = [];
+        });
+
+        const btnBgm = document.getElementById("btn-toggle-bgm");
+        btnBgm.addEventListener("click", () => {
+          initAudioGraph();
+          AUDIO.bgmOn = !AUDIO.bgmOn;
+          if (AUDIO.bgmOn) {
+            btnBgm.textContent = "BGM: ON";
+            btnBgm.classList.add("active");
+            if (!AUDIO.sequencerTimer) {
+              step_circle_of_5_plus_1_audio();
+              AUDIO.sequencerTimer = setInterval(step_circle_of_5_plus_1_audio, 420);
+            }
+          } else {
+            btnBgm.textContent = "BGM: OFF";
+            btnBgm.classList.remove("active");
+            clearInterval(AUDIO.sequencerTimer);
+            AUDIO.sequencerTimer = null;
+          }
+        });
+
+        const btnSfx = document.getElementById("btn-toggle-sfx");
+        btnSfx.addEventListener("click", () => {
+          initAudioGraph();
+          AUDIO.sfxOn = !AUDIO.sfxOn;
+          if (AUDIO.sfxOn) {
+            btnSfx.textContent = "SFX: ON";
+            btnSfx.classList.add("active");
+            playSfx("plasma");
+          } else {
+            btnSfx.textContent = "SFX: OFF";
+            btnSfx.classList.remove("active");
+          }
+        });
+
+        document.getElementById("ctrl-4d-pulse").addEventListener("click", () => {
+          KERNEL.rotor4D.surge = 1.8;
+          triggerKirlianAura(fighters[1]);
+        });
+        document.getElementById("ctrl-kirlian").addEventListener("click", () => {
+          triggerKirlianAura(fighters[0]);
+        });
+
+        document.getElementById("btn-download-py").addEventListener("click", () => {
+          triggerDownload("zitt_64bit_cpile_runner.py", getPythonRunnerSource());
+        });
+        document.getElementById("btn-download-c").addEventListener("click", () => {
+          triggerDownload("zitt_64bit_engine.c", getC17EngineSource());
+        });
+        document.getElementById("btn-copy-code").addEventListener("click", () => {
+          const ta = document.createElement("textarea");
+          ta.value = getPythonRunnerSource();
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          const btn = document.getElementById("btn-copy-code");
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy Script"; }, 1400);
+        });
+
+        // Orbit & Zoom Camera Controls (Mouse & Touch)
+        const canvas = document.getElementById("engine-canvas");
+        canvas.addEventListener("mousedown", (e) => {
+          KERNEL.camera.dragging = true;
+          KERNEL.camera.lastX = e.clientX;
+          KERNEL.camera.lastY = e.clientY;
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!KERNEL.camera.dragging) return;
+          KERNEL.camera.yaw += (e.clientX - KERNEL.camera.lastX) * 0.008;
+          KERNEL.camera.pitch = Math.max(0.08, Math.min(1.25, KERNEL.camera.pitch + (e.clientY - KERNEL.camera.lastY) * 0.008));
+          KERNEL.camera.lastX = e.clientX;
+          KERNEL.camera.lastY = e.clientY;
+        });
+        window.addEventListener("mouseup", () => { KERNEL.camera.dragging = false; });
+        canvas.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          KERNEL.camera.zoom = Math.max(0.55, Math.min(2.1, KERNEL.camera.zoom - e.deltaY * 0.001));
+        }, { passive: false });
+
+        canvas.addEventListener("touchstart", (e) => {
+          if (e.touches.length === 1) {
+            KERNEL.camera.dragging = true;
+            KERNEL.camera.lastX = e.touches[0].clientX;
+            KERNEL.camera.lastY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        canvas.addEventListener("touchmove", (e) => {
+          if (!KERNEL.camera.dragging || e.touches.length !== 1) return;
+          KERNEL.camera.yaw += (e.touches[0].clientX - KERNEL.camera.lastX) * 0.009;
+          KERNEL.camera.pitch = Math.max(0.08, Math.min(1.25, KERNEL.camera.pitch + (e.touches[0].clientY - KERNEL.camera.lastY) * 0.009));
+          KERNEL.camera.lastX = e.touches[0].clientX;
+          KERNEL.camera.lastY = e.touches[0].clientY;
+        }, { passive: true });
+        canvas.addEventListener("touchend", () => { KERNEL.camera.dragging = false; });
+      }
+
+      // =========================================================================
+      // 10. MAIN 64-BIT AUTONOMOUS LOOP
+      // =========================================================================
+      let lastFrameTime = performance.now();
+
+      function kernelLoop(now) {
+        const rawDt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+        KERNEL.frameTimeMs = rawDt * 1000;
+        KERNEL.fps = KERNEL.fps * 0.9 + (1 / Math.max(0.001, rawDt)) * 0.1;
+
+        updateSimulation(dt);
+        renderEngineCanvas();
+        renderQuadratureVisuals();
+        updateHUD(now);
+
+        requestAnimationFrame(kernelLoop);
+      }
+
+      window.onload = function () {
+        refreshSourcePreview();
+        bindUIEvents();
+        requestAnimationFrame(kernelLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
