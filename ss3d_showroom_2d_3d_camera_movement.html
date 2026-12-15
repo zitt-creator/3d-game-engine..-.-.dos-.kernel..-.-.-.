@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Z.ITT-DOS v8.4 // VECTOR-MATRIX 3D ENGINE (STANDALONE MODULE)</title>
+<style>
+  :root {
+    --bg-void: #03060d;
+    --cyan: #00f3ff;
+    --cyan-glow: rgba(0, 243, 255, 0.35);
+    --amber: #ffaa00;
+    --amber-glow: rgba(255, 170, 0, 0.35);
+    --crimson: #ff2a55;
+    --emerald: #00ff99;
+    --violet: #b84dff;
+    --text-main: #eef5ff;
+    --text-dim: #7b8da8;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* Full-Bleed 3D Vector-Matrix Canvas */
+  #vm3d-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1;
+    display: block;
+    cursor: crosshair;
+    filter: contrast(1.08) saturate(1.22) brightness(1.04);
+  }
+
+  /* CRT Scanline & Vignette Mask */
+  #crt-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at center, transparent 58%, rgba(2, 4, 10, 0.72) 100%),
+      repeating-linear-gradient(0deg, rgba(0, 243, 255, 0.03) 0px, rgba(0, 243, 255, 0.03) 1px, transparent 1px, transparent 3px);
+  }
+
+  /* Kirlian Resonance Screen Flash Veil */
+  #kirlian-flash-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, rgba(0, 243, 255, 0.22), rgba(184, 77, 255, 0.42));
+    mix-blend-mode: screen;
+    transition: opacity 0.09s ease-out;
+  }
+
+  /* Heads-Up Display Overlay Shell */
+  #hud-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--safe-top) max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left));
+  }
+
+  .interactive {
+    pointer-events: auto;
+  }
+
+  .top-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+  }
+
+  /* Top Kernel Telemetry & Audio Bar */
+  .kernel-console-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+    background: rgba(5, 9, 19, 0.92);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.45);
+    border-left: 1px solid rgba(0, 243, 255, 0.25);
+    border-right: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 0 0 8px 8px;
+    padding: 4px 10px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.8);
+    flex-wrap: wrap;
+  }
+
+  .sys-tag-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--cyan);
+    white-space: nowrap;
+    flex-wrap: wrap;
+  }
+
+  .chip-tag {
+    background: rgba(0, 255, 153, 0.14);
+    border: 1px solid rgba(0, 255, 153, 0.65);
+    color: var(--emerald);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 8.5px;
+  }
+
+  .chip-invariant {
+    background: rgba(184, 77, 255, 0.16);
+    border-color: rgba(184, 77, 255, 0.75);
+    color: #e4b8ff;
+  }
+
+  .chip-perf {
+    background: rgba(0, 243, 255, 0.12);
+    border-color: rgba(0, 243, 255, 0.55);
+    color: var(--cyan);
+  }
+
+  .fft-strip {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    max-width: 130px;
+    min-width: 52px;
+    height: 16px;
+  }
+
+  #fft-canvas {
+    width: 100%;
+    height: 15px;
+    background: rgba(0, 0, 0, 0.68);
+    border-radius: 3px;
+    border: 1px solid rgba(0, 243, 255, 0.28);
+  }
+
+  .console-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .hud-btn {
+    background: rgba(12, 20, 36, 0.96);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    color: var(--text-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+  }
+
+  .hud-btn:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan-glow);
+  }
+
+  .hud-btn.on {
+    background: rgba(0, 255, 153, 0.2);
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  .hud-btn.off {
+    background: rgba(255, 42, 85, 0.2);
+    border-color: var(--crimson);
+    color: #ff859f;
+  }
+
+  .hud-btn.export-btn {
+    background: rgba(255, 170, 0, 0.18);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .hud-btn.export-btn:hover {
+    background: rgba(255, 170, 0, 0.34);
+    box-shadow: 0 0 12px var(--amber-glow);
+  }
+
+  .vol-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-dim);
+    background: rgba(0, 0, 0, 0.45);
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .vol-group input[type="range"] {
+    width: 50px;
+    height: 4px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  /* Secondary Sub-Row: Engine Mode Switchers + Live 4x4 MVP Matrix Inspector */
+  .sub-telemetry-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mode-deck {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: rgba(7, 12, 24, 0.86);
+    border: 1px solid rgba(0, 243, 255, 0.28);
+    border-radius: 8px;
+    padding: 5px 8px;
+    backdrop-filter: blur(6px);
+  }
+
+  .mode-btn {
+    background: rgba(14, 24, 44, 0.95);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .mode-btn:hover {
+    background: rgba(0, 243, 255, 0.18);
+  }
+
+  .mode-btn.resonance-active {
+    border-color: var(--violet);
+    background: rgba(184, 77, 255, 0.24);
+    color: #edd5ff;
+    box-shadow: 0 0 12px rgba(184, 77, 255, 0.45);
+  }
+
+  .mode-btn.amber {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  /* Live 4x4 Homogeneous MVP Matrix Inspector */
+  .mvp-panel {
+    background: rgba(6, 11, 22, 0.9);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 8px;
+    padding: 5px 9px;
+    backdrop-filter: blur(6px);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-width: 248px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  }
+
+  .mvp-panel.hidden {
+    display: none;
+  }
+
+  .mvp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--amber);
+    margin-bottom: 3px;
+    border-bottom: 1px solid rgba(255, 170, 0, 0.25);
+    padding-bottom: 2px;
+  }
+
+  .mvp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px 6px;
+    font-size: 9px;
+    color: var(--cyan);
+    text-align: right;
+  }
+
+  .mvp-cell {
+    background: rgba(0, 0, 0, 0.45);
+    padding: 1px 3px;
+    border-radius: 3px;
+  }
+
+  /* Center Stage Reticle & Announcer */
+  .stage-center {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  #crosshair {
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid rgba(0, 243, 255, 0.75);
+    border-radius: 50%;
+    position: relative;
+    box-shadow: 0 0 10px rgba(0, 243, 255, 0.35);
+  }
+
+  #crosshair::before, #crosshair::after {
+    content: '';
+    position: absolute;
+    background: var(--amber);
+  }
+
+  #crosshair::before {
+    top: 50%; left: 3px; right: 3px; height: 1px; transform: translateY(-50%);
+  }
+
+  #crosshair::after {
+    left: 50%; top: 3px; bottom: 3px; width: 1px; transform: translateX(-50%);
+  }
+
+  #announcer-text {
+    position: absolute;
+    top: 10%;
+    font-size: clamp(14px, 2.6vw, 28px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 18px var(--cyan), 0 3px 0 #000;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  #announcer-text.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Bottom Controls: Virtual Analog Stick + Telemetry Log + Spawn/Combat Actions */
+  .bottom-controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+    gap: 10px;
+  }
+
+  .stick-zone {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: rgba(6, 12, 24, 0.72);
+    border: 1.5px solid rgba(0, 243, 255, 0.45);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    box-shadow: inset 0 0 16px rgba(0, 243, 255, 0.15);
+    flex-shrink: 0;
+  }
+
+  #stick-nub {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, var(--cyan), #0284c7);
+    border: 2px solid #fff;
+    box-shadow: 0 0 14px var(--cyan);
+    position: absolute;
+    transform: translate(0px, 0px);
+    pointer-events: none;
+  }
+
+  .kernel-log-box {
+    flex: 1;
+    max-width: 480px;
+    background: rgba(5, 9, 19, 0.84);
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    color: var(--text-dim);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .log-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(66px, 84px));
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .act-btn {
+    height: 44px;
+    border-radius: 9px;
+    background: rgba(8, 15, 30, 0.9);
+    border: 1.5px solid rgba(0, 243, 255, 0.5);
+    color: #fff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.12s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+    text-align: center;
+    padding: 0 4px;
+  }
+
+  .act-btn:active {
+    transform: scale(0.93);
+  }
+
+  .act-btn .key-hint {
+    font-size: 7.5px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .act-btn.bolt { border-color: var(--amber); color: var(--amber); }
+  .act-btn.shockwave { border-color: var(--violet); color: #e2b6ff; }
+  .act-btn.spawn { border-color: var(--emerald); color: var(--emerald); }
+  .act-btn.drone { border-color: var(--crimson); color: #ff859f; }
+
+  @media (max-width: 820px) {
+    .fft-strip, .kernel-log-box, .hide-sm { display: none; }
+    .mvp-panel { min-width: 205px; font-size: 8px; }
+    .action-grid { grid-template-columns: repeat(3, 62px); gap: 4px; }
+    .act-btn { height: 40px; font-size: 8px; }
+    .stick-zone { width: 92px; height: 92px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Standalone Zero-Dependency 3D Vector-Matrix Canvas -->
+  <canvas id="vm3d-canvas"></canvas>
+  <div id="crt-mask"></div>
+  <div id="kirlian-flash-veil"></div>
+
+  <!-- Heads-Up Display Overlay -->
+  <div id="hud-shell">
+    <div class="top-cluster">
+      <!-- Top Kernel Telemetry, FFT & Executable Export Bar -->
+      <div class="kernel-console-bar interactive">
+        <div class="sys-tag-group">
+          <span>Z.ITT-DOS v8.4 // VECTOR-MATRIX 3D</span>
+          <span class="chip-tag chip-invariant">PI/2 = SQRT(5) (1.5708)</span>
+          <span class="chip-tag chip-perf" id="perf-telemetry">FPS: 60 | DRAW: 0 | VERTS: 0</span>
+        </div>
+
+        <div class="fft-strip" title="Autonomous WebAudio DSP FFT Spectrum">
+          <canvas id="fft-canvas" width="220" height="24"></canvas>
+        </div>
+
+        <div class="console-controls">
+          <button class="hud-btn on" id="btn-sound-toggle">SOUND: ON</button>
+          <div class="vol-group" title="Synthesizer BGM Volume">
+            <span>BGM</span>
+            <input type="range" id="bgm-vol-slider" min="0" max="100" value="55">
+          </div>
+          <div class="vol-group" title="Combat & Matrix SFX Volume">
+            <span>SFX</span>
+            <input type="range" id="sfx-vol-slider" min="0" max="100" value="80">
+          </div>
+          <button class="hud-btn on" id="btn-mvp-toggle" title="Toggle Live 4x4 MVP Matrix Inspector (M)">4x4 MVP: ON</button>
+          <button class="hud-btn export-btn" id="btn-export-exe" title="Download Complete Standalone HTML5 / Electron Executable File">EXPORT STANDALONE .HTML / .EXE WRAPPER</button>
+        </div>
+      </div>
+
+      <!-- Secondary Row: Camera/Physics Mode Switchers & Live 4x4 Homogeneous Matrix Inspector -->
+      <div class="sub-telemetry-row">
+        <div class="mode-deck interactive">
+          <button class="mode-btn" id="btn-cam-mode" title="Cycle Camera Rig (C)">CAM: 3RD-PERSON ORBIT</button>
+          <button class="mode-btn resonance-active" id="btn-phys-mode" title="Toggle Physics Invariant (P)">PHYSICS: π/2 = √5 RESONANCE</button>
+          <button class="mode-btn amber" id="btn-wire-mode" title="Toggle Solid/Wireframe Shading (G)">SHADE: SOLID + VECTOR</button>
+          <button class="mode-btn" id="btn-reset-scene" title="Reset Matrix Arena (R)">RESET ARENA</button>
+        </div>
+
+        <!-- Live 4x4 Model-View-Projection (MVP) Matrix Inspector -->
+        <div class="mvp-panel interactive" id="mvp-inspector">
+          <div class="mvp-header">
+            <span>4x4 HOMOGENEOUS MVP MATRIX [ROW-MAJOR]</span>
+            <span id="mvp-det-label">W-CLIP: ACTIVE</span>
+          </div>
+          <div class="mvp-grid" id="mvp-grid">
+            <div class="mvp-cell">1.000</div><div class="mvp-cell">0.000</div><div class="mvp-cell">0.000</div><div class="mvp-cell">0.000</div>
+            <div class="mvp-cell">0.000</div><div class="mvp-cell">1.000</div><div class="mvp-cell">0.000</div><div class="mvp-cell">0.000</div>
+            <div class="mvp-cell">0.000</div><div class="mvp-cell">0.000</div><div class="mvp-cell">1.000</div><div class="mvp-cell">0.000</div>
+            <div class="mvp-cell">0.000</div><div class="mvp-cell">0.000</div><div class="mvp-cell">0.000</div><div class="mvp-cell">1.000</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Announcer Banner -->
+    <div class="stage-center">
+      <div id="announcer-text">Z.ITT-DOS v8.4 // VECTOR-MATRIX 3D ONLINE</div>
+      <div id="crosshair"></div>
+    </div>
+
+    <!-- Bottom Controls: Virtual Analog Stick + Kernel Log + Spawn & Combat Actions -->
+    <div class="bottom-controls">
+      <div class="stick-zone interactive" id="stick-zone" title="Virtual Analog Movement Stick">
+        <div id="stick-nub"></div>
+      </div>
+
+      <div class="kernel-log-box" id="kernel-log">
+        <div class="log-line" style="color:var(--cyan);">[KERNEL] 4x4 Homogeneous Matrix Pipeline & Frustum Near-Plane Clipper Active.</div>
+        <div class="log-line" style="color:var(--emerald);">[WORKSPACE] /www3/ (C:\ZITT\DOS50) • LP: 5/5 • Supercoil Hardware: ONLINE.</div>
+        <div class="log-line">[CTRL] WASD Move • Space/Shift Up/Down • Drag Look • Click/F Fire • Q Shockwave</div>
+      </div>
+
+      <div class="action-grid interactive">
+        <button class="act-btn bolt" id="btn-fire-bolt">.45 PULSE<span class="key-hint">[F / LMB]</span></button>
+        <button class="act-btn shockwave" id="btn-shockwave">KIRLIAN WAVE<span class="key-hint">[Q / V]</span></button>
+        <button class="act-btn spawn" id="btn-spawn-cube">+ VECTOR CUBE<span class="key-hint">[1]</span></button>
+        <button class="act-btn drone" id="btn-spawn-drone">+ SENTINEL<span class="key-hint">[2]</span></button>
+        <button class="act-btn" id="btn-ascend">ASCEND / JUMP<span class="key-hint">[SPACE]</span></button>
+        <button class="act-btn" id="btn-descend">DESCEND / DASH<span class="key-hint">[SHIFT]</span></button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. Z.ITT-DOS v8.4 KERNEL CONSTANTS (PI/2 = SQRT(5) QUADRATURE COUPLING)
+     ============================================================================ */
+  const PI_DIV_2 = Math.PI / 2.0;          // 1.57079633 rad
+  const SQRT_5 = Math.sqrt(5.0);           // 2.23606798
+  const PHI = (1.0 + SQRT_5) / 2.0;        // 1.61803399
+  const COUPLING_KAPPA = SQRT_5 / PI_DIV_2; // 1.42352509
+
+  /* ============================================================================
+     2. PURE 4x4 HOMOGENEOUS MATRIX MATH KERNEL (Mat4 & Vec4)
+     ============================================================================ */
+  class Mat4 {
+    constructor(elements) {
+      this.m = elements ? new Float32Array(elements) : new Float32Array(16);
+      if (!elements) this.identity();
+    }
+
+    identity() {
+      const m = this.m;
+      m[0] = 1; m[1] = 0; m[2] = 0; m[3] = 0;
+      m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0;
+      m[8] = 0; m[9] = 0; m[10] = 1; m[11] = 0;
+      m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1;
+      return this;
+    }
+
+    copy(src) {
+      this.m.set(src.m);
+      return this;
+    }
+
+    clone() {
+      return new Mat4(this.m);
+    }
+
+    /* Standard Column-Major 4x4 Matrix Multiplication: out = a * b */
+    static multiply(a, b, out = new Mat4()) {
+      const am = a.m, bm = b.m, om = out.m;
+      for (let col = 0; col < 4; col++) {
+        const b0 = bm[col * 4];
+        const b1 = bm[col * 4 + 1];
+        const b2 = bm[col * 4 + 2];
+        const b3 = bm[col * 4 + 3];
+        om[col * 4]     = am[0] * b0 + am[4] * b1 + am[8]  * b2 + am[12] * b3;
+        om[col * 4 + 1] = am[1] * b0 + am[5] * b1 + am[9]  * b2 + am[13] * b3;
+        om[col * 4 + 2] = am[2] * b0 + am[6] * b1 + am[10] * b2 + am[14] * b3;
+        om[col * 4 + 3] = am[3] * b0 + am[7] * b1 + am[11] * b2 + am[15] * b3;
+      }
+      return out;
+    }
+
+    /* Homogeneous 4D Vector Transformation: v' = M * [x, y, z, w]^T */
+    transformVec4(x, y, z, w = 1.0) {
+      const m = this.m;
+      return {
+        x: m[0] * x + m[4] * y + m[8]  * z + m[12] * w,
+        y: m[1] * x + m[5] * y + m[9]  * z + m[13] * w,
+        z: m[2] * x + m[6] * y + m[10] * z + m[14] * w,
+        w: m[3] * x + m[7] * y + m[11] * z + m[15] * w
+      };
+    }
+
+    static translation(tx, ty, tz) {
+      const out = new Mat4();
+      out.m[12] = tx;
+      out.m[13] = ty;
+      out.m[14] = tz;
+      return out;
+    }
+
+    static scaling(sx, sy, sz) {
+      const out = new Mat4();
+      out.m[0] = sx;
+      out.m[5] = sy;
+      out.m[10] = sz;
+      return out;
+    }
+
+    static rotationX(rad) {
+      const out = new Mat4();
+      const c = Math.cos(rad), s = Math.sin(rad);
+      out.m[5] = c;  out.m[9]  = -s;
+      out.m[6] = s;  out.m[10] = c;
+      return out;
+    }
+
+    static rotationY(rad) {
+      const out = new Mat4();
+      const c = Math.cos(rad), s = Math.sin(rad);
+      out.m[0] = c;  out.m[8]  = s;
+      out.m[2] = -s; out.m[10] = c;
+      return out;
+    }
+
+    static rotationZ(rad) {
+      const out = new Mat4();
+      const c = Math.cos(rad), s = Math.sin(rad);
+      out.m[0] = c;  out.m[4] = -s;
+      out.m[1] = s;  out.m[5] = c;
+      return out;
+    }
+
+    /* Right-Handed Perspective Projection Matrix */
+    static perspective(fovYRad, aspect, near, far) {
+      const out = new Mat4();
+      const f = 1.0 / Math.tan(fovYRad * 0.5);
+      const nf = 1.0 / (near - far);
+      const m = out.m;
+      m[0] = f / aspect;
+      m[5] = f;
+      m[10] = (far + near) * nf;
+      m[11] = -1.0;
+      m[14] = 2.0 * far * near * nf;
+      m[15] = 0.0;
+      return out;
+    }
+
+    /* Right-Handed View Matrix (lookAt) */
+    static lookAt(eye, target, up) {
+      let zx = eye.x - target.x;
+      let zy = eye.y - target.y;
+      let zz = eye.z - target.z;
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+
+      let xx = up.y * zz - up.z * zy;
+      let xy = up.z * zx - up.x * zz;
+      let xz = up.x * zy - up.y * zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+
+      const out = new Mat4();
+      const m = out.m;
+      m[0] = xx; m[4] = xy; m[8]  = xz; m[12] = -(xx * eye.x + xy * eye.y + xz * eye.z);
+      m[1] = yx; m[5] = yy; m[9]  = yz; m[13] = -(yx * eye.x + yy * eye.y + yz * eye.z);
+      m[2] = zx; m[6] = zy; m[10] = zz; m[14] = -(zx * eye.x + zy * eye.y + zz * eye.z);
+      m[3] = 0;  m[7] = 0;  m[11] = 0;  m[15] = 1;
+      return out;
+    }
+
+    /* Compose Model Matrix: M = T * Ry * Rx * Rz * S */
+    static composeTRS(pos, rot, scale) {
+      const T = Mat4.translation(pos.x, pos.y, pos.z);
+      const Ry = Mat4.rotationY(rot.y);
+      const Rx = Mat4.rotationX(rot.x);
+      const Rz = Mat4.rotationZ(rot.z);
+      const S = Mat4.scaling(scale.x, scale.y, scale.z);
+      const R = Mat4.multiply(Ry, Mat4.multiply(Rx, Rz));
+      return Mat4.multiply(T, Mat4.multiply(R, S));
+    }
+  }
+
+  /* ============================================================================
+     3. ZERO-DEPENDENCY WEBAUDIO SYNTHESIZER & DSP FFT SPECTRUM ENGINE
+     ============================================================================ */
+  class VectorMatrixAudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.masterBus = null;
+      this.bgmBus = null;
+      this.sfxBus = null;
+      this.analyser = null;
+      this.bins = new Uint8Array(64);
+      this.noiseBuffer = null;
+
+      this.soundEnabled = true;
+      this.bgmVol = 0.55;
+      this.sfxVol = 0.80;
+      this.stepIdx = 0;
+      this.nextNoteTime = 0;
+      this.timerId = null;
+      this.notes = [82.41, 98.00, 110.00, 123.47, 146.83, 164.81, 196.00]; // E-Minor / Phrygian Matrix Pulse
+    }
+
+    boot() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtor();
+
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 1.2);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+      const ch = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+
+      this.masterBus = this.ctx.createGain();
+      this.masterBus.gain.value = this.soundEnabled ? 0.9 : 0.0;
+
+      this.bgmBus = this.ctx.createGain();
+      this.bgmBus.gain.value = this.bgmVol;
+
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = this.sfxVol;
+
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 3.5;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 128;
+      this.bins = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.bgmBus.connect(this.masterBus);
+      this.sfxBus.connect(this.masterBus);
+      this.masterBus.connect(comp);
+      comp.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      this.nextNoteTime = this.ctx.currentTime + 0.05;
+      this.timerId = setInterval(() => this.scheduler(), 28);
+    }
+
+    toggleSound() {
+      this.boot();
+      this.soundEnabled = !this.soundEnabled;
+      this.masterBus.gain.setTargetAtTime(this.soundEnabled ? 0.9 : 0.0, this.ctx.currentTime, 0.02);
+      return this.soundEnabled;
+    }
+
+    setBGM(v) {
+      this.boot();
+      this.bgmVol = v;
+      this.bgmBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
+    }
+
+    setSFX(v) {
+      this.boot();
+      this.sfxVol = v;
+      this.sfxBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
+    }
+
+    scheduler() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const stepDur = 0.19;
+      while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+        this.playSeqStep(this.stepIdx, this.nextNoteTime, stepDur);
+        this.nextNoteTime += stepDur;
+        this.stepIdx = (this.stepIdx + 1) % 32;
+      }
+    }
+
+    playSeqStep(step, t, dur) {
+      /* Matrix Sub-Bass */
+      if (step % 4 === 0) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        const lpf = this.ctx.createBiquadFilter();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(step % 16 === 12 ? this.notes[1] : this.notes[0], t);
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(360, t);
+        lpf.frequency.exponentialRampToValueAtTime(95, t + dur * 3);
+        g.gain.setValueAtTime(0.24, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur * 3.2);
+        osc.connect(lpf);
+        lpf.connect(g);
+        g.connect(this.bgmBus);
+        osc.start(t);
+        osc.stop(t + dur * 3.3);
+      }
+
+      /* Quadrature Arp */
+      if (step % 2 === 0) {
+        const freq = this.notes[(step * 3 + Math.floor(step / 8)) % this.notes.length] * 4;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.075, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.2);
+        osc.connect(g);
+        g.connect(this.bgmBus);
+        osc.start(t);
+        osc.stop(t + dur * 1.3);
+      }
+    }
+
+    playSFX(kind) {
+      if (!this.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const emitTone = (wave, f0, f1, dur, amp) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(24, f1), t + dur);
+        g.gain.setValueAtTime(amp, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g);
+        g.connect(this.sfxBus);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      };
+      const emitNoise = (type, f0, f1, q, dur, amp) => {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = type;
+        flt.Q.value = q;
+        flt.frequency.setValueAtTime(f0, t);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(amp, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(flt);
+        flt.connect(g);
+        g.connect(this.sfxBus);
+        src.start(t, Math.random() * 0.4, dur + 0.02);
+        src.stop(t + dur + 0.03);
+      };
+
+      switch (kind) {
+        case 'BOLT':
+          emitTone('sawtooth', 940, 62, 0.14, 0.52);
+          emitNoise('bandpass', 2600, 480, 1.5, 0.14, 0.44);
+          break;
+        case 'SHOCKWAVE':
+          emitTone('sawtooth', 155, 32, 0.36, 0.68);
+          emitNoise('bandpass', 520, 3400, 3.0, 0.36, 0.62);
+          break;
+        case 'HIT':
+          emitTone('triangle', 180, 40, 0.15, 0.62);
+          emitNoise('highpass', 1100, 380, 1.2, 0.12, 0.48);
+          break;
+        case 'SPAWN':
+          emitTone('sine', 330, 880, 0.18, 0.36);
+          break;
+        case 'MODE':
+          emitTone('triangle', 440, 660, 0.10, 0.28);
+          break;
+      }
+    }
+
+    drawFFT(canvas, timeSec) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const count = 24;
+      const bw = (w / count) - 2;
+      if (this.analyser && this.ctx && this.ctx.state === 'running' && this.soundEnabled) {
+        this.analyser.getByteFrequencyData(this.bins);
+        for (let i = 0; i < count; i++) {
+          const norm = this.bins[i] / 255;
+          const bh = Math.max(2, norm * (h - 2));
+          ctx.fillStyle = norm > 0.46 ? '#ff2a55' : (i % 2 === 0 ? '#00f3ff' : '#ffaa00');
+          ctx.fillRect(i * (bw + 2) + 1, h - bh - 1, bw, bh);
+        }
+      } else {
+        for (let i = 0; i < count; i++) {
+          const norm = 0.15 + 0.22 * Math.abs(Math.sin(timeSec * SQRT_5 + i * 0.45));
+          const bh = Math.max(2, norm * (h - 2));
+          ctx.fillStyle = i % 2 === 0 ? '#00f3ff' : '#ffaa00';
+          ctx.fillRect(i * (bw + 2) + 1, h - bh - 1, bw, bh);
+        }
+      }
+    }
+  }
+
+  const audioEngine = new VectorMatrixAudioEngine();
+  const unlockAudio = () => {
+    audioEngine.boot();
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('pointerdown', unlockAudio);
+  window.addEventListener('keydown', unlockAudio);
+
+  /* ============================================================================
+     4. 3D POLYHEDRA MESH GENERATORS & FRUSTUM NEAR-PLANE CLIPPING PIPELINE
+     ============================================================================ */
+  function createCubeMesh(hx, hy, hz) {
+    const verts = [
+      [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+      [-hx, -hy,  hz], [hx, -hy,  hz], [hx, hy,  hz], [-hx, hy,  hz]
+    ];
+    const edges = [
+      [0,1],[1,2],[2,3],[3,0],
+      [4,5],[5,6],[6,7],[7,4],
+      [0,4],[1,5],[2,6],[3,7]
+    ];
+    const faces = [
+      [0,3,2,1], [4,5,6,7],
+      [0,1,5,4], [2,3,7,6],
+      [0,4,7,3], [1,2,6,5]
+    ];
+    return { verts, edges, faces };
+  }
+
+  function createOctahedronMesh(r) {
+    const verts = [
+      [0, r, 0], [0, -r, 0],
+      [r, 0, 0], [-r, 0, 0],
+      [0, 0, r], [0, 0, -r]
+    ];
+    const edges = [
+      [0,2],[0,3],[0,4],[0,5],
+      [1,2],[1,3],[1,4],[1,5],
+      [2,4],[4,3],[3,5],[5,2]
+    ];
+    const faces = [
+      [0,2,4], [0,4,3], [0,3,5], [0,5,2],
+      [1,4,2], [1,3,4], [1,5,3], [1,2,5]
+    ];
+    return { verts, edges, faces };
+  }
+
+  function createTorusMesh(majorR, minorR, majorSegs = 18, minorSegs = 8) {
+    const verts = [];
+    const edges = [];
+    const faces = [];
+    for (let i = 0; i < majorSegs; i++) {
+      const u = (i / majorSegs) * Math.PI * 2;
+      const cu = Math.cos(u), su = Math.sin(u);
+      for (let j = 0; j < minorSegs; j++) {
+        const v = (j / minorSegs) * Math.PI * 2;
+        const cv = Math.cos(v), sv = Math.sin(v);
+        const r = majorR + minorR * cv;
+        verts.push([r * cu, minorR * sv, r * su]);
+
+        const iNext = (i + 1) % majorSegs;
+        const jNext = (j + 1) % minorSegs;
+        const a = i * minorSegs + j;
+        const b = iNext * minorSegs + j;
+        const c = iNext * minorSegs + jNext;
+        const d = i * minorSegs + jNext;
+        edges.push([a, b], [a, d]);
+        faces.push([a, b, c, d]);
+      }
+    }
+    return { verts, edges, faces };
+  }
+
+  const MESH_CACHE = {
+    unitCube: createCubeMesh(0.5, 0.5, 0.5),
+    octahedron: createOctahedronMesh(0.75),
+    kirlianTorus: createTorusMesh(2.6, 0.24, 24, 8)
+  };
+
+  /* Homogeneous Clip-Space Near-Plane Line Clipper (w_near = 0.18) */
+  function clipLineHomogeneous(c0, c1, wNear = 0.18) {
+    const d0 = c0.w - wNear;
+    const d1 = c1.w - wNear;
+    if (d0 < 0 && d1 < 0) return null;
+    let a = c0, b = c1;
+    if (d0 < 0) {
+      const t = d0 / (d0 - d1);
+      a = {
+        x: c0.x + (c1.x - c0.x) * t,
+        y: c0.y + (c1.y - c0.y) * t,
+        z: c0.z + (c1.z - c0.z) * t,
+        w: wNear
+      };
+    } else if (d1 < 0) {
+      const t = d1 / (d1 - d0);
+      b = {
+        x: c1.x + (c0.x - c1.x) * t,
+        y: c1.y + (c0.y - c1.y) * t,
+        z: c1.z + (c0.z - c1.z) * t,
+        w: wNear
+      };
+    }
+    return [a, b];
+  }
+
+  /* ============================================================================
+     5. SCENE GRAPH, PHYSICS INVARIANTS & INTERACTIVE 3D ENTITIES
+     ============================================================================ */
+  const EngineState = {
+    cameraModes: ['3RD-PERSON ORBIT', '1ST-PERSON COCKPIT', 'FREE-FLY 6-DOF'],
+    camModeIdx: 0,
+    resonanceMode: true,     // true: pi/2 = sqrt(5) Quadrature Wave + Low-Gravity Harmonic Distortion
+    shadeMode: 'SOLID_VEC',  // 'SOLID_VEC' | 'WIREFRAME'
+    showMVP: true,
+    drawCalls: 0,
+    vertexCount: 0,
+    fps: 60
+  };
+
+  const avatar = {
+    pos: { x: 0, y: 0, z: 4.5 },
+    vel: { x: 0, y: 0, z: 0 },
+    yaw: Math.PI,
+    pitch: -0.08,
+    grounded: true
+  };
+
+  const freeCam = {
+    pos: { x: 0, y: 5.2, z: 12.5 },
+    yaw: Math.PI,
+    pitch: -0.24
+  };
+
+  const SceneGraph = {
+    cubes: [],
+    drones: [],
+    bolts: [],
+    particles: [],
+    shockwaves: []
+  };
+
+  function spawnVectorCube(x, y, z) {
+    SceneGraph.cubes.push({
+      pos: { x, y, z },
+      vel: { x: (Math.random() - 0.5) * 2.5, y: 0, z: (Math.random() - 0.5) * 2.5 },
+      rot: { x: Math.random() * 3, y: Math.random() * 3, z: 0 },
+      angVel: { x: (Math.random() - 0.5) * 2.2, y: (Math.random() - 0.5) * 2.5, z: (Math.random() - 0.5) * 1.5 },
+      scale: 0.75 + Math.random() * 0.45,
+      hp: 60,
+      stroke: Math.random() < 0.5 ? '#00f3ff' : '#ffaa00',
+      fill: 'rgba(0, 243, 255, 0.16)'
+    });
+  }
+
+  function spawnSentinelDrone(x, y, z) {
+    SceneGraph.drones.push({
+      pos: { x, y, z },
+      vel: { x: 0, y: 0, z: 0 },
+      rot: { x: 0, y: 0, z: 0 },
+      phase: Math.random() * Math.PI * 2,
+      orbitRadius: 3.5 + Math.random() * 4.5,
+      orbitSpeed: (Math.random() < 0.5 ? 1 : -1) * (0.55 + Math.random() * 0.45),
+      hp: 100,
+      hurtTimer: 0
+    });
+  }
+
+  function initArenaEntities() {
+    SceneGraph.cubes = [];
+    SceneGraph.drones = [];
+    SceneGraph.bolts = [];
+    SceneGraph.particles = [];
+    SceneGraph.shockwaves = [];
+
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      spawnVectorCube(Math.cos(ang) * 5.2, 1.2 + (i % 3) * 0.8, Math.sin(ang) * 5.2);
+    }
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + 0.4;
+      spawnSentinelDrone(Math.cos(ang) * 6.5, 2.2, Math.sin(ang) * 6.5);
+    }
+  }
+
+  const announcerEl = document.getElementById('announcer-text');
+  let bannerTimer = null;
+  function announce(msg, ms = 1400) {
+    announcerEl.textContent = msg;
+    announcerEl.classList.add('visible');
+    if (bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => announcerEl.classList.remove('visible'), ms);
+  }
+
+  const logBox = document.getElementById('kernel-log');
+  function pushLog(msg, color = '#94a3b8') {
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.style.color = color;
+    line.textContent = msg;
+    logBox.appendChild(line);
+    while (logBox.children.length > 3) logBox.removeChild(logBox.firstChild);
+  }
+
+  const flashVeil = document.getElementById('kirlian-flash-veil');
+  function screenFlash(op = 0.65) {
+    flashVeil.style.opacity = String(op);
+    setTimeout(() => { flashVeil.style.opacity = '0'; }, 90);
+  }
+
+  function spawnParticles(pos, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+      SceneGraph.particles.push({
+        pos: { ...pos },
+        vel: {
+          x: (Math.random() - 0.5) * 9.5,
+          y: Math.random() * 6.5 + 1.2,
+          z: (Math.random() - 0.5) * 9.5
+        },
+        color,
+        life: 0.4 + Math.random() * 0.3
+      });
+    }
+  }
+
+  /* ============================================================================
+     6. INTERACTIVE ACTIONS (FIRE .45 PLASMA PULSE, KIRLIAN SHOCKWAVE, SPAWN)
+     ============================================================================ */
+  function getActiveOriginAndForward() {
+    const mode = EngineState.cameraModes[EngineState.camModeIdx];
+    if (mode === 'FREE-FLY 6-DOF') {
+      const cp = Math.cos(freeCam.pitch);
+      return {
+        origin: { ...freeCam.pos },
+        dir: {
+          x: Math.sin(freeCam.yaw) * cp,
+          y: Math.sin(freeCam.pitch),
+          z: Math.cos(freeCam.yaw) * cp
+        }
+      };
+    }
+    const cp = Math.cos(avatar.pitch);
+    return {
+      origin: { x: avatar.pos.x, y: avatar.pos.y + 1.35, z: avatar.pos.z },
+      dir: {
+        x: Math.sin(avatar.yaw) * cp,
+        y: Math.sin(avatar.pitch),
+        z: Math.cos(avatar.yaw) * cp
+      }
+    };
+  }
+
+  function firePlasmaBolt() {
+    audioEngine.playSFX('BOLT');
+    const { origin, dir } = getActiveOriginAndForward();
+    SceneGraph.bolts.push({
+      pos: {
+        x: origin.x + dir.x * 0.9,
+        y: origin.y + dir.y * 0.9,
+        z: origin.z + dir.z * 0.9
+      },
+      vel: {
+        x: dir.x * 28,
+        y: dir.y * 28,
+        z: dir.z * 28
+      },
+      life: 1.5
+    });
+  }
+
+  function triggerKirlianShockwave() {
+    audioEngine.playSFX('SHOCKWAVE');
+    screenFlash(0.75);
+    const { origin } = getActiveOriginAndForward();
+    SceneGraph.shockwaves.push({
+      pos: { x: origin.x, y: 0.08, z: origin.z },
+      life: 0.55
+    });
+    spawnParticles(origin, '#b84dff', 26);
+
+    const blastR = 6.5;
+    for (const c of SceneGraph.cubes) {
+      const dx = c.pos.x - origin.x;
+      const dy = c.pos.y - origin.y;
+      const dz = c.pos.z - origin.z;
+      const d = Math.hypot(dx, dy, dz) || 1;
+      if (d < blastR) {
+        const imp = ((blastR - d) / blastR) * 16.0;
+        c.vel.x += (dx / d) * imp;
+        c.vel.y += Math.abs(dy / d) * imp + 6.5;
+        c.vel.z += (dz / d) * imp;
+      }
+    }
+
+    for (let i = SceneGraph.drones.length - 1; i >= 0; i--) {
+      const dr = SceneGraph.drones[i];
+      const d = Math.hypot(dr.pos.x - origin.x, dr.pos.y - origin.y, dr.pos.z - origin.z);
+      if (d < blastR) {
+        dr.hp -= 55;
+        dr.hurtTimer = 0.2;
+        spawnParticles(dr.pos, '#ff2a55', 14);
+        if (dr.hp <= 0) {
+          SceneGraph.drones.splice(i, 1);
+          pushLog('[COMBAT] Sentinel Drone dissolved by Kirlian Matrix Shockwave!', '#ff2a55');
+        }
+      }
+    }
+    pushLog('[RESONANCE] π/2 = √5 Kirlian Matrix Shockwave discharged.', '#b84dff');
+  }
+
+  /* ============================================================================
+     7. INPUT BINDINGS (KEYBOARD, DRAG-LOOK, VIRTUAL ANALOG STICK & HUD BUTTONS)
+     ============================================================================ */
+  const keys = {};
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyF') firePlasmaBolt();
+    if (e.code === 'KeyQ' || e.code === 'KeyV') triggerKirlianShockwave();
+    if (e.code === 'Digit1') {
+      spawnVectorCube((Math.random() - 0.5) * 8, 3.2, (Math.random() - 0.5) * 8);
+      audioEngine.playSFX('SPAWN');
+    }
+    if (e.code === 'Digit2') {
+      spawnSentinelDrone((Math.random() - 0.5) * 9, 2.4, (Math.random() - 0.5) * 9);
+      audioEngine.playSFX('SPAWN');
+    }
+    if (e.code === 'KeyC') cycleCameraMode();
+    if (e.code === 'KeyP') togglePhysicsInvariant();
+    if (e.code === 'KeyG') toggleShadeMode();
+    if (e.code === 'KeyM') toggleMVPInspector();
+    if (e.code === 'KeyR') {
+      initArenaEntities();
+      announce('MATRIX ARENA REINITIALIZED', 1200);
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  const canvas = document.getElementById('vm3d-canvas');
+  let isLooking = false;
+  let lastLookX = 0;
+  let lastLookY = 0;
+  let pointerDownTime = 0;
+  let pointerMoved = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) {
+      firePlasmaBolt();
+      return;
+    }
+    isLooking = true;
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+    pointerDownTime = performance.now();
+    pointerMoved = 0;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isLooking) return;
+    const dx = e.clientX - lastLookX;
+    const dy = e.clientY - lastLookY;
+    pointerMoved += Math.hypot(dx, dy);
+
+    const mode = EngineState.cameraModes[EngineState.camModeIdx];
+    if (mode === 'FREE-FLY 6-DOF') {
+      freeCam.yaw -= dx * 0.0055;
+      freeCam.pitch = Math.max(-1.35, Math.min(1.35, freeCam.pitch - dy * 0.0045));
+    } else {
+      avatar.yaw -= dx * 0.0055;
+      avatar.pitch = Math.max(-0.85, Math.min(0.85, avatar.pitch - dy * 0.0045));
+    }
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (isLooking && e.button === 0 && pointerMoved < 8 && (performance.now() - pointerDownTime) < 260) {
+      firePlasmaBolt();
+    }
+    isLooking = false;
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* Virtual Touch Analog Stick */
+  const stickZone = document.getElementById('stick-zone');
+  const stickNub = document.getElementById('stick-nub');
+  let stickActive = false;
+  let stickX = 0;
+  let stickY = 0;
+
+  function updateStick(cx, cy) {
+    const r = stickZone.getBoundingClientRect();
+    const midX = r.left + r.width * 0.5;
+    const midY = r.top + r.height * 0.5;
+    const maxR = r.width * 0.36;
+    let dx = cx - midX;
+    let dy = cy - midY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    stickNub.style.transform = `translate(${dx}px, ${dy}px)`;
+    stickX = dx / maxR;
+    stickY = dy / maxR;
+  }
+
+  stickZone.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    stickActive = true;
+    stickZone.setPointerCapture(e.pointerId);
+    updateStick(e.clientX, e.clientY);
+  });
+  stickZone.addEventListener('pointermove', (e) => {
+    if (stickActive) updateStick(e.clientX, e.clientY);
+  });
+  const resetStick = () => {
+    stickActive = false;
+    stickX = 0;
+    stickY = 0;
+    stickNub.style.transform = 'translate(0px, 0px)';
+  };
+  stickZone.addEventListener('pointerup', resetStick);
+  stickZone.addEventListener('pointercancel', resetStick);
+
+  /* HUD Mode & Action Controls */
+  function cycleCameraMode() {
+    EngineState.camModeIdx = (EngineState.camModeIdx + 1) % EngineState.cameraModes.length;
+    const label = EngineState.cameraModes[EngineState.camModeIdx];
+    document.getElementById('btn-cam-mode').textContent = `CAM: ${label}`;
+    audioEngine.playSFX('MODE');
+    pushLog(`[CAMERA] Switched to ${label} matrix rig.`, '#00f3ff');
+  }
+
+  function togglePhysicsInvariant() {
+    EngineState.resonanceMode = !EngineState.resonanceMode;
+    const btn = document.getElementById('btn-phys-mode');
+    btn.textContent = EngineState.resonanceMode ? 'PHYSICS: π/2 = √5 RESONANCE' : 'PHYSICS: EUCLIDEAN 3D';
+    btn.classList.toggle('resonance-active', EngineState.resonanceMode);
+    audioEngine.playSFX('MODE');
+    announce(EngineState.resonanceMode ? 'π/2 = √5 QUADRATURE RESONANCE ACTIVE' : 'STANDARD EUCLIDEAN 3D MODE', 1300);
+  }
+
+  function toggleShadeMode() {
+    EngineState.shadeMode = EngineState.shadeMode === 'SOLID_VEC' ? 'WIREFRAME' : 'SOLID_VEC';
+    document.getElementById('btn-wire-mode').textContent =
+      EngineState.shadeMode === 'SOLID_VEC' ? 'SHADE: SOLID + VECTOR' : 'SHADE: PURE WIREFRAME';
+    audioEngine.playSFX('MODE');
+  }
+
+  function toggleMVPInspector() {
+    EngineState.showMVP = !EngineState.showMVP;
+    document.getElementById('mvp-inspector').classList.toggle('hidden', !EngineState.showMVP);
+    const btn = document.getElementById('btn-mvp-toggle');
+    btn.textContent = EngineState.showMVP ? '4x4 MVP: ON' : '4x4 MVP: OFF';
+    btn.classList.toggle('on', EngineState.showMVP);
+    btn.classList.toggle('off', !EngineState.showMVP);
+  }
+
+  document.getElementById('btn-cam-mode').addEventListener('click', cycleCameraMode);
+  document.getElementById('btn-phys-mode').addEventListener('click', togglePhysicsInvariant);
+  document.getElementById('btn-wire-mode').addEventListener('click', toggleShadeMode);
+  document.getElementById('btn-mvp-toggle').addEventListener('click', toggleMVPInspector);
+  document.getElementById('btn-reset-scene').addEventListener('click', () => {
+    initArenaEntities();
+    audioEngine.playSFX('SPAWN');
+    announce('MATRIX ARENA RESET', 1100);
+  });
+
+  document.getElementById('btn-fire-bolt').addEventListener('click', firePlasmaBolt);
+  document.getElementById('btn-shockwave').addEventListener('click', triggerKirlianShockwave);
+  document.getElementById('btn-spawn-cube').addEventListener('click', () => {
+    spawnVectorCube((Math.random() - 0.5) * 8, 3.2, (Math.random() - 0.5) * 8);
+    audioEngine.playSFX('SPAWN');
+    pushLog('[SPAWN] Rigid-Body Vector Cube instantiated in scene graph.', '#00ff99');
+  });
+  document.getElementById('btn-spawn-drone').addEventListener('click', () => {
+    spawnSentinelDrone((Math.random() - 0.5) * 9, 2.4, (Math.random() - 0.5) * 9);
+    audioEngine.playSFX('SPAWN');
+    pushLog('[SPAWN] Autonomous Vector Sentinel Drone deployed.', '#ff2a55');
+  });
+  document.getElementById('btn-ascend').addEventListener('click', () => {
+    if (EngineState.cameraModes[EngineState.camModeIdx] === 'FREE-FLY 6-DOF') freeCam.pos.y += 1.4;
+    else if (avatar.grounded) { avatar.vel.y = 8.8; avatar.grounded = false; }
+  });
+  document.getElementById('btn-descend').addEventListener('click', () => {
+    if (EngineState.cameraModes[EngineState.camModeIdx] === 'FREE-FLY 6-DOF') freeCam.pos.y = Math.max(0.6, freeCam.pos.y - 1.4);
+    else {
+      avatar.vel.x += Math.sin(avatar.yaw) * 11;
+      avatar.vel.z += Math.cos(avatar.yaw) * 11;
+    }
+  });
+
+  /* Audio Controls */
+  const btnSound = document.getElementById('btn-sound-toggle');
+  btnSound.addEventListener('click', () => {
+    const on = audioEngine.toggleSound();
+    btnSound.textContent = on ? 'SOUND: ON' : 'SOUND: OFF';
+    btnSound.classList.toggle('on', on);
+    btnSound.classList.toggle('off', !on);
+  });
+  document.getElementById('bgm-vol-slider').addEventListener('input', (e) => audioEngine.setBGM(Number(e.target.value) / 100));
+  document.getElementById('sfx-vol-slider').addEventListener('input', (e) => audioEngine.setSFX(Number(e.target.value) / 100));
+
+  /* Self-Contained Single-File HTML5 / Electron Wrapper Export */
+  document.getElementById('btn-export-exe').addEventListener('click', () => {
+    const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ZITTDOS84_VectorMatrix3D_Standalone.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    pushLog('[EXPORT] Standalone ZITTDOS84_VectorMatrix3D_Standalone.html downloaded!', '#ffaa00');
+    announce('STANDALONE EXECUTABLE BUNDLE EXPORTED', 1500);
+  });
+
+  /* ============================================================================
+     8. 4x4 HOMOGENEOUS MATRIX RASTERIZER & SCENE RENDERER
+     ============================================================================ */
+  const ctx2d = canvas.getContext('2d', { alpha: false });
+  const fftCanvas = document.getElementById('fft-canvas');
+  const mvpCells = Array.from(document.getElementById('mvp-grid').children);
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function handleResize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  handleResize();
+  window.addEventListener('resize', handleResize);
+
+  function clipToScreen(clip) {
+    const invW = 1.0 / clip.w;
+    return {
+      x: (clip.x * invW * 0.5 + 0.5) * viewW,
+      y: (0.5 - clip.y * invW * 0.5) * viewH,
+      z: clip.z * invW,
+      w: clip.w
+    };
+  }
+
+  /* Render a 3D Polyhedron through a full 4x4 MVP Matrix */
+  function renderMeshMVP(mesh, modelMat, vpMat, strokeCol, fillCol, lineWidth = 1.5, nowSec = 0) {
+    const mvp = Mat4.multiply(vpMat, modelMat);
+    EngineState.drawCalls += 1;
+    EngineState.vertexCount += mesh.verts.length;
+
+    const clipVerts = mesh.verts.map(([vx, vy, vz]) => {
+      let wy = vy;
+      if (EngineState.resonanceMode) {
+        wy += Math.sin(nowSec * SQRT_5 + (vx + vz) * PI_DIV_2) * 0.04;
+      }
+      return mvp.transformVec4(vx, wy, vz, 1.0);
+    });
+
+    /* Solid Backface-Culled Shaded Faces */
+    if (EngineState.shadeMode === 'SOLID_VEC' && fillCol && mesh.faces) {
+      const allInFront = clipVerts.every((c) => c.w > 0.22);
+      if (allInFront) {
+        const scrVerts = clipVerts.map(clipToScreen);
+        ctx2d.save();
+        ctx2d.fillStyle = fillCol;
+        for (const face of mesh.faces) {
+          const p0 = scrVerts[face[0]];
+          const p1 = scrVerts[face[1]];
+          const p2 = scrVerts[face[2]];
+          /* 2D Signed Area Winding Check */
+          const cross2d = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+          if (cross2d < 0) continue;
+
+          ctx2d.beginPath();
+          ctx2d.moveTo(p0.x, p0.y);
+          for (let k = 1; k < face.length; k++) {
+            const pk = scrVerts[face[k]];
+            ctx2d.lineTo(pk.x, pk.y);
+          }
+          ctx2d.closePath();
+          ctx2d.fill();
+        }
+        ctx2d.restore();
+      }
+    }
+
+    /* Near-Plane Clipped Vector Edges */
+    ctx2d.save();
+    ctx2d.strokeStyle = strokeCol;
+    ctx2d.lineWidth = lineWidth;
+    ctx2d.beginPath();
+    for (const [i, j] of mesh.edges) {
+      const clipped = clipLineHomogeneous(clipVerts[i], clipVerts[j], 0.18);
+      if (!clipped) continue;
+      const sa = clipToScreen(clipped[0]);
+      const sb = clipToScreen(clipped[1]);
+      ctx2d.moveTo(sa.x, sa.y);
+      ctx2d.lineTo(sb.x, sb.y);
+    }
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  /* Render World-Space Grid Lines & Concentric Matrix Rings via VP Matrix */
+  function drawWorldSegment(vpMat, ax, ay, az, bx, by, bz, color, width = 1.2, alpha = 1.0) {
+    const ca = vpMat.transformVec4(ax, ay, az, 1.0);
+    const cb = vpMat.transformVec4(bx, by, bz, 1.0);
+    const clipped = clipLineHomogeneous(ca, cb, 0.18);
+    if (!clipped) return;
+    const sa = clipToScreen(clipped[0]);
+    const sb = clipToScreen(clipped[1]);
+    ctx2d.save();
+    ctx2d.globalAlpha = alpha;
+    ctx2d.strokeStyle = color;
+    ctx2d.lineWidth = width;
+    ctx2d.beginPath();
+    ctx2d.moveTo(sa.x, sa.y);
+    ctx2d.lineTo(sb.x, sb.y);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  function renderMatrixArena(vpMat, nowSec) {
+    const bgGrad = ctx2d.createRadialGradient(viewW * 0.5, viewH * 0.45, 30, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.8);
+    bgGrad.addColorStop(0, '#091326');
+    bgGrad.addColorStop(0.55, '#040814');
+    bgGrad.addColorStop(1, '#020409');
+    ctx2d.fillStyle = bgGrad;
+    ctx2d.fillRect(0, 0, viewW, viewH);
+
+    /* Cartesian & Quadrature Vector Grid Floor (Y = 0) + Ceiling Matrix Lattice (Y = 11) */
+    const extent = 14;
+    const step = 2;
+    for (let i = -extent; i <= extent; i += step) {
+      const waveY = EngineState.resonanceMode ? Math.sin(nowSec * SQRT_5 + i * 0.4) * 0.14 : 0;
+      const isAxis = i === 0;
+      const col = isAxis ? '#ffaa00' : '#00f3ff';
+      const alpha = isAxis ? 0.65 : 0.24;
+      drawWorldSegment(vpMat, i, waveY, -extent, i, waveY, extent, col, isAxis ? 1.6 : 1.0, alpha);
+      drawWorldSegment(vpMat, -extent, waveY, i, extent, waveY, i, col, isAxis ? 1.6 : 1.0, alpha);
+
+      /* Upper Ceiling Matrix Lattice */
+      drawWorldSegment(vpMat, i, 11.5, -extent, i, 11.5, extent, '#b84dff', 0.8, 0.14);
+      drawWorldSegment(vpMat, -extent, 11.5, i, extent, 11.5, i, '#b84dff', 0.8, 0.14);
+    }
+
+    /* Concentric Vector Arena Perimeter Rings */
+    const radii = [3.5, 7.5, 11.5];
+    radii.forEach((r, idx) => {
+      const segs = 48;
+      const col = idx === 2 ? '#00f3ff' : (idx === 1 ? '#ffaa00' : '#00ff99');
+      for (let s = 0; s < segs; s++) {
+        const a0 = (s / segs) * Math.PI * 2;
+        const a1 = ((s + 1) / segs) * Math.PI * 2;
+        drawWorldSegment(
+          vpMat,
+          Math.cos(a0) * r, 0.02, Math.sin(a0) * r,
+          Math.cos(a1) * r, 0.02, Math.sin(a1) * r,
+          col, 1.5, 0.65
+        );
+      }
+    });
+
+    /* 8 Perimeter Matrix Monolith Pylons */
+    for (let p = 0; p < 8; p++) {
+      const ang = (p / 8) * Math.PI * 2;
+      const px = Math.cos(ang) * 12.2;
+      const pz = Math.sin(ang) * 12.2;
+      const pylonMat = Mat4.composeTRS(
+        { x: px, y: 2.8, z: pz },
+        { x: 0, y: -ang, z: 0 },
+        { x: 0.55, y: 5.6, z: 0.55 }
+      );
+      renderMeshMVP(
+        MESH_CACHE.unitCube,
+        pylonMat,
+        vpMat,
+        p % 2 === 0 ? 'rgba(0, 243, 255, 0.65)' : 'rgba(255, 170, 0, 0.65)',
+        'rgba(8, 16, 32, 0.55)',
+        1.3,
+        nowSec
+      );
+    }
+
+    /* Central 4D-to-3D Projected Dual-Tesseract Core & Kirlian Torus */
+    const corePos = { x: 0, y: 4.2 + Math.sin(nowSec * 2.2) * 0.25, z: 0 };
+    const outerTesseract = Mat4.composeTRS(
+      corePos,
+      { x: nowSec * 0.55, y: nowSec * 0.95, z: nowSec * 0.35 },
+      { x: 1.85, y: 1.85, z: 1.85 }
+    );
+    const innerTesseract = Mat4.composeTRS(
+      corePos,
+      { x: -nowSec * 1.1, y: -nowSec * 1.65, z: nowSec * 0.85 },
+      { x: 0.92, y: 0.92, z: 0.92 }
+    );
+    const torusMat = Mat4.composeTRS(
+      corePos,
+      { x: PI_DIV_2 * 0.65 + Math.sin(nowSec) * 0.25, y: nowSec * 0.7, z: Math.cos(nowSec * 0.8) * 0.25 },
+      { x: 1.0, y: 1.0, z: 1.0 }
+    );
+
+    renderMeshMVP(MESH_CACHE.unitCube, outerTesseract, vpMat, '#00f3ff', 'rgba(0, 243, 255, 0.10)', 1.7, nowSec);
+    renderMeshMVP(MESH_CACHE.unitCube, innerTesseract, vpMat, '#ffaa00', 'rgba(255, 170, 0, 0.22)', 1.6, nowSec);
+    renderMeshMVP(MESH_CACHE.kirlianTorus, torusMat, vpMat, 'rgba(184, 77, 255, 0.72)', null, 1.2, nowSec);
+  }
+
+  /* ============================================================================
+     9. MAIN 60FPS PHYSICS, MATRIX PIPELINE & HUD TELEMETRY LOOP
+     ============================================================================ */
+  let lastTime = performance.now();
+  let fpsAccum = 0;
+  let fpsFrames = 0;
+
+  function updateMVPInspector(mvpMat) {
+    if (!EngineState.showMVP) return;
+    const m = mvpMat.m;
+    /* Display Row-Major layout for human readability */
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 4; col++) {
+        const val = m[col * 4 + row];
+        mvpCells[row * 4 + col].textContent = val.toFixed(2);
+      }
+    }
+  }
+
+  function mainLoop(now) {
+    requestAnimationFrame(mainLoop);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const nowSec = now * 0.001;
+
+    fpsAccum += dt;
+    fpsFrames += 1;
+    if (fpsAccum >= 0.4) {
+      EngineState.fps = Math.round(fpsFrames / fpsAccum);
+      fpsAccum = 0;
+      fpsFrames = 0;
+    }
+
+    audioEngine.drawFFT(fftCanvas, nowSec);
+
+    const camMode = EngineState.cameraModes[EngineState.camModeIdx];
+    const moveFwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - stickY;
+    const moveStrafe = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) + stickX;
+    const turnYaw = (keys['ArrowLeft'] ? 1 : 0) - (keys['ArrowRight'] ? 1 : 0);
+
+    if (camMode === 'FREE-FLY 6-DOF') {
+      freeCam.yaw += turnYaw * 2.2 * dt;
+      const cp = Math.cos(freeCam.pitch);
+      const fx = Math.sin(freeCam.yaw) * cp;
+      const fy = Math.sin(freeCam.pitch);
+      const fz = Math.cos(freeCam.yaw) * cp;
+      const rx = -fz;
+      const rz = fx;
+      const spd = 8.5;
+
+      freeCam.pos.x += (fx * moveFwd + rx * moveStrafe) * spd * dt;
+      freeCam.pos.y += (fy * moveFwd) * spd * dt;
+      freeCam.pos.z += (fz * moveFwd + rz * moveStrafe) * spd * dt;
+      if (keys['Space']) freeCam.pos.y += spd * dt;
+      if (keys['ShiftLeft'] || keys['ShiftRight']) freeCam.pos.y = Math.max(0.5, freeCam.pos.y - spd * dt);
+    } else {
+      avatar.yaw += turnYaw * 2.4 * dt;
+      const fx = Math.sin(avatar.yaw);
+      const fz = Math.cos(avatar.yaw);
+      const rx = -fz;
+      const rz = fx;
+      const spd = 6.4;
+
+      avatar.pos.x += (fx * moveFwd + rx * moveStrafe) * spd * dt;
+      avatar.pos.z += (fz * moveFwd + rz * moveStrafe) * spd * dt;
+
+      if (keys['Space'] && avatar.grounded) {
+        avatar.vel.y = EngineState.resonanceMode ? 9.4 : 8.2;
+        avatar.grounded = false;
+      }
+
+      const grav = EngineState.resonanceMode ? -14.5 : -22.0;
+      avatar.pos.x += avatar.vel.x * dt;
+      avatar.pos.y += avatar.vel.y * dt;
+      avatar.pos.z += avatar.vel.z * dt;
+      avatar.vel.x *= Math.pow(0.05, dt);
+      avatar.vel.z *= Math.pow(0.05, dt);
+
+      if (!avatar.grounded) {
+        avatar.vel.y += grav * dt;
+        if (avatar.pos.y <= 0) {
+          avatar.pos.y = 0;
+          avatar.vel.y = 0;
+          avatar.grounded = true;
+        }
+      }
+
+      const r = Math.hypot(avatar.pos.x, avatar.pos.z);
+      if (r > 11.2) {
+        avatar.pos.x *= 11.2 / r;
+        avatar.pos.z *= 11.2 / r;
+      }
+    }
+
+    /* Step Rigid-Body Vector Cubes */
+    const cubeGrav = EngineState.resonanceMode ? -8.5 : -18.0;
+    for (const c of SceneGraph.cubes) {
+      c.pos.x += c.vel.x * dt;
+      c.pos.y += c.vel.y * dt;
+      c.pos.z += c.vel.z * dt;
+      c.vel.x *= Math.pow(0.25, dt);
+      c.vel.z *= Math.pow(0.25, dt);
+      c.vel.y += cubeGrav * dt;
+
+      const floorY = c.scale * 0.5;
+      if (c.pos.y < floorY) {
+        c.pos.y = floorY;
+        c.vel.y = Math.abs(c.vel.y) > 1.2 ? -c.vel.y * 0.65 : 0;
+      }
+      const r = Math.hypot(c.pos.x, c.pos.z);
+      if (r > 11.0) {
+        c.pos.x *= 11.0 / r;
+        c.pos.z *= 11.0 / r;
+        c.vel.x = -c.vel.x * 0.7;
+        c.vel.z = -c.vel.z * 0.7;
+      }
+      c.rot.x += c.angVel.x * dt;
+      c.rot.y += c.angVel.y * dt;
+      c.rot.z += c.angVel.z * dt;
+    }
+
+    /* Step Sentinel Drones */
+    for (const dr of SceneGraph.drones) {
+      dr.phase += dr.orbitSpeed * dt;
+      if (dr.hurtTimer > 0) dr.hurtTimer -= dt;
+      dr.pos.x = Math.cos(dr.phase) * dr.orbitRadius;
+      dr.pos.z = Math.sin(dr.phase) * dr.orbitRadius;
+      dr.pos.y = 2.1 + Math.sin(nowSec * 3.0 + dr.phase) * 0.35;
+      dr.rot.y += 1.8 * dt;
+      dr.rot.x = Math.sin(nowSec * 2.0) * 0.25;
+    }
+
+    /* Step .45 Plasma Bolts & Collisions */
+    for (let i = SceneGraph.bolts.length - 1; i >= 0; i--) {
+      const b = SceneGraph.bolts[i];
+      b.pos.x += b.vel.x * dt;
+      b.pos.y += b.vel.y * dt;
+      b.pos.z += b.vel.z * dt;
+      b.life -= dt;
+
+      let hit = false;
+      for (const c of SceneGraph.cubes) {
+        if (Math.hypot(b.pos.x - c.pos.x, b.pos.y - c.pos.y, b.pos.z - c.pos.z) < c.scale * 0.85) {
+          c.vel.x += b.vel.x * 0.35;
+          c.vel.y += 4.2;
+          c.vel.z += b.vel.z * 0.35;
+          spawnParticles(b.pos, '#00f3ff', 12);
+          audioEngine.playSFX('HIT');
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) {
+        for (let j = SceneGraph.drones.length - 1; j >= 0; j--) {
+          const dr = SceneGraph.drones[j];
+          if (Math.hypot(b.pos.x - dr.pos.x, b.pos.y - dr.pos.y, b.pos.z - dr.pos.z) < 0.95) {
+            dr.hp -= 35;
+            dr.hurtTimer = 0.16;
+            spawnParticles(b.pos, '#ffaa00', 14);
+            audioEngine.playSFX('HIT');
+            if (dr.hp <= 0) {
+              SceneGraph.drones.splice(j, 1);
+              pushLog('[HIT] Sentinel Drone neutralized by .45 Plasma Pulse!', '#ffaa00');
+            }
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (hit || b.life <= 0) SceneGraph.bolts.splice(i, 1);
+    }
+
+    /* Step Particles & Shockwaves */
+    for (let i = SceneGraph.particles.length - 1; i >= 0; i--) {
+      const pt = SceneGraph.particles[i];
+      pt.pos.x += pt.vel.x * dt;
+      pt.pos.y += pt.vel.y * dt;
+      pt.pos.z += pt.vel.z * dt;
+      pt.vel.y -= 14 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) SceneGraph.particles.splice(i, 1);
+    }
+    for (let i = SceneGraph.shockwaves.length - 1; i >= 0; i--) {
+      SceneGraph.shockwaves[i].life -= dt;
+      if (SceneGraph.shockwaves[i].life <= 0) SceneGraph.shockwaves.splice(i, 1);
+    }
+
+    /* Compute 4x4 View & Perspective Projection Matrices */
+    let eye, target;
+    if (camMode === 'FREE-FLY 6-DOF') {
+      const cp = Math.cos(freeCam.pitch);
+      eye = freeCam.pos;
+      target = {
+        x: eye.x + Math.sin(freeCam.yaw) * cp,
+        y: eye.y + Math.sin(freeCam.pitch),
+        z: eye.z + Math.cos(freeCam.yaw) * cp
+      };
+    } else if (camMode === '1ST-PERSON COCKPIT') {
+      const cp = Math.cos(avatar.pitch);
+      eye = { x: avatar.pos.x, y: avatar.pos.y + 1.55, z: avatar.pos.z };
+      target = {
+        x: eye.x + Math.sin(avatar.yaw) * cp,
+        y: eye.y + Math.sin(avatar.pitch),
+        z: eye.z + Math.cos(avatar.yaw) * cp
+      };
+    } else {
+      /* 3RD-PERSON ORBIT */
+      const dist = 4.4;
+      eye = {
+        x: avatar.pos.x - Math.sin(avatar.yaw) * dist,
+        y: avatar.pos.y + 2.45 - Math.sin(avatar.pitch) * 1.8,
+        z: avatar.pos.z - Math.cos(avatar.yaw) * dist
+      };
+      target = { x: avatar.pos.x, y: avatar.pos.y + 1.25, z: avatar.pos.z };
+    }
+
+    const projMat = Mat4.perspective((58 * Math.PI) / 180, viewW / Math.max(1, viewH), 0.18, 120.0);
+    const viewMat = Mat4.lookAt(eye, target, { x: 0, y: 1, z: 0 });
+    const vpMat = Mat4.multiply(projMat, viewMat);
+
+    EngineState.drawCalls = 0;
+    EngineState.vertexCount = 0;
+
+    renderMatrixArena(vpMat, nowSec);
+
+    /* Render Pilotable Vector Mech Avatar (when not in 1st-Person Cockpit) */
+    let heroModelMat = Mat4.composeTRS(
+      { x: avatar.pos.x, y: avatar.pos.y + 1.0, z: avatar.pos.z },
+      { x: 0, y: avatar.yaw, z: 0 },
+      { x: 0.72, y: 1.25, z: 0.48 }
+    );
+    if (camMode !== '1ST-PERSON COCKPIT') {
+      renderMeshMVP(MESH_CACHE.unitCube, heroModelMat, vpMat, '#00f3ff', 'rgba(0, 243, 255, 0.24)', 1.8, nowSec);
+      const headMat = Mat4.composeTRS(
+        { x: avatar.pos.x, y: avatar.pos.y + 1.88, z: avatar.pos.z },
+        { x: avatar.pitch * 0.5, y: avatar.yaw, z: 0 },
+        { x: 0.42, y: 0.42, z: 0.42 }
+      );
+      renderMeshMVP(MESH_CACHE.unitCube, headMat, vpMat, '#00ff99', 'rgba(0, 255, 153, 0.28)', 1.6, nowSec);
+    }
+
+    /* Update Live 4x4 MVP Inspector with Hero/Tesseract MVP Matrix */
+    const inspectedMVP = Mat4.multiply(vpMat, heroModelMat);
+    updateMVPInspector(inspectedMVP);
+
+    /* Render Rigid-Body Cubes */
+    for (const c of SceneGraph.cubes) {
+      const m = Mat4.composeTRS(c.pos, c.rot, { x: c.scale, y: c.scale, z: c.scale });
+      renderMeshMVP(MESH_CACHE.unitCube, m, vpMat, c.stroke, c.fill, 1.6, nowSec);
+    }
+
+    /* Render Sentinel Drones */
+    for (const dr of SceneGraph.drones) {
+      const m = Mat4.composeTRS(dr.pos, dr.rot, { x: 0.9, y: 0.9, z: 0.9 });
+      const col = dr.hurtTimer > 0 ? '#ffffff' : '#ff2a55';
+      renderMeshMVP(MESH_CACHE.octahedron, m, vpMat, col, 'rgba(255, 42, 85, 0.22)', 1.7, nowSec);
+    }
+
+    /* Render .45 Plasma Bolts */
+    for (const b of SceneGraph.bolts) {
+      const m = Mat4.composeTRS(b.pos, { x: nowSec * 12, y: nowSec * 9, z: 0 }, { x: 0.28, y: 0.28, z: 0.28 });
+      renderMeshMVP(MESH_CACHE.octahedron, m, vpMat, '#ffaa00', '#ffaa00', 1.8, nowSec);
+    }
+
+    /* Render Particles */
+    for (const pt of SceneGraph.particles) {
+      const c = vpMat.transformVec4(pt.pos.x, pt.pos.y, pt.pos.z, 1.0);
+      if (c.w <= 0.18) continue;
+      const s = clipToScreen(c);
+      const sz = Math.max(2, pt.life * 9);
+      ctx2d.fillStyle = pt.color;
+      ctx2d.fillRect(s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
+    }
+
+    /* Render Expanding Kirlian Floor Shockwaves */
+    for (const sw of SceneGraph.shockwaves) {
+      const r = 0.6 + (0.55 - sw.life) * 11.5;
+      const segs = 32;
+      for (let s = 0; s < segs; s++) {
+        const a0 = (s / segs) * Math.PI * 2;
+        const a1 = ((s + 1) / segs) * Math.PI * 2;
+        drawWorldSegment(
+          vpMat,
+          sw.pos.x + Math.cos(a0) * r, sw.pos.y, sw.pos.z + Math.sin(a0) * r,
+          sw.pos.x + Math.cos(a1) * r, sw.pos.y, sw.pos.z + Math.sin(a1) * r,
+          '#b84dff', 2.2, Math.max(0, sw.life * 1.7)
+        );
+      }
+    }
+
+    document.getElementById('perf-telemetry').textContent =
+      `FPS: ${EngineState.fps} | DRAW: ${EngineState.drawCalls} | VERTS: ${EngineState.vertexCount}`;
+  }
+
+  initArenaEntities();
+  announce('Z.ITT-DOS v8.4 // VECTOR-MATRIX 3D ENGINE ONLINE', 1700);
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>
