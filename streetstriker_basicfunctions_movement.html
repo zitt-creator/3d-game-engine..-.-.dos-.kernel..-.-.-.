@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Z.ITT-DOS KERNEL v8.4 // STREET STRIKER 3D — C-PILE & LAME EXECUTABLE</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-void: #03060c;
+      --panel-glass: rgba(6, 12, 24, 0.90);
+      --cyan: #00f0ff;
+      --teal: #008080;
+      --amber: #fbbf24;
+      --crimson: #ff2a55;
+      --emerald: #10b981;
+      --violet: #a855f7;
+      --text-main: #eef6ff;
+      --text-dim: #889bb8;
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* C-Pile Post-Processing Shaders */
+    #cpile-kirlian {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      box-shadow:
+        inset 0 0 90px rgba(168, 85, 247, 0.28),
+        inset 0 0 40px rgba(0, 240, 255, 0.24),
+        inset 3px 0 12px rgba(255, 42, 95, 0.14),
+        inset -3px 0 12px rgba(0, 240, 255, 0.14);
+      transition: opacity 0.2s ease;
+    }
+
+    #cpile-crt {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.30) 50%),
+        linear-gradient(90deg, rgba(255, 0, 60, 0.03), rgba(0, 255, 180, 0.015), rgba(0, 120, 255, 0.03)),
+        radial-gradient(circle at center, transparent 58%, rgba(0, 5, 14, 0.72) 100%);
+      background-size: 100% 3px, 6px 100%, 100% 100%;
+      transition: opacity 0.2s ease;
+    }
+
+    /* Main HUD Shell */
+    #hud-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+
+    .interactive { pointer-events: auto; }
+
+    /* Top Telemetry & C-Pile / LAME Bar */
+    .top-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    .kernel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--panel-glass);
+      border: 1px solid rgba(0, 240, 255, 0.36);
+      border-radius: 10px;
+      padding: 5px 10px;
+      backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: clamp(9.5px, 1vw, 11.5px);
+    }
+
+    .kernel-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 800;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .badge.green {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald);
+    }
+
+    .badge.amber {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--amber);
+    }
+
+    .fft-box {
+      flex: 1;
+      min-width: 70px;
+      max-width: 190px;
+      height: 22px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    #fft-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .sys-btn {
+      background: rgba(12, 22, 42, 0.94);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: clamp(9px, 0.95vw, 11px);
+      font-weight: 800;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .sys-btn:hover, .sys-btn.active {
+      background: rgba(0, 240, 255, 0.24);
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+    }
+
+    .sys-btn.gold {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: var(--amber);
+    }
+
+    .sys-btn.gold.active, .sys-btn.gold:hover {
+      background: rgba(251, 191, 36, 0.24);
+    }
+
+    /* Fighter Health + 4D Tesseract Clock Row */
+    .battle-hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: clamp(6px, 1.4vw, 16px);
+    }
+
+    .fighter-hud {
+      background: var(--panel-glass);
+      border: 1px solid rgba(0, 240, 255, 0.34);
+      border-radius: 11px;
+      padding: 7px 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .fighter-hud.p2 {
+      border-color: rgba(168, 85, 247, 0.45);
+      text-align: right;
+    }
+
+    .fighter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: clamp(10px, 1.2vw, 14px);
+      font-weight: 900;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+
+    .fighter-hud.p2 .fighter-row { flex-direction: row-reverse; }
+
+    .hp-track {
+      width: 100%;
+      height: clamp(11px, 1.5vh, 15px);
+      background: rgba(0, 0, 0, 0.72);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      position: relative;
+    }
+
+    .hp-lag {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 100%;
+      background: var(--crimson);
+      transition: width 0.3s ease-out;
+    }
+
+    .hp-fill {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 100%;
+      background: linear-gradient(90deg, #0284c7, #00f0ff, #a5f3fc);
+      transition: width 0.09s linear;
+    }
+
+    .fighter-hud.p2 .hp-lag, .fighter-hud.p2 .hp-fill { right: 0; }
+    .fighter-hud.p2 .hp-fill {
+      background: linear-gradient(270deg, #7e22ce, #c084fc, #fbbf24);
+    }
+
+    .sub-meters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+    }
+
+    .fighter-hud.p2 .sub-meters { flex-direction: row-reverse; }
+
+    .sub-bar {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .stam-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+    }
+
+    .ki-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #f59e0b, #e879f9);
+    }
+
+    .pips { display: flex; gap: 4px; }
+    .pip {
+      width: 9px; height: 9px; border-radius: 50%;
+      border: 1px solid var(--amber);
+      background: rgba(0, 0, 0, 0.5);
+    }
+    .pip.won { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    /* Center 4D Tesseract + Clock Module */
+    .center-clock-card {
+      background: var(--panel-glass);
+      border: 1.5px solid rgba(0, 240, 255, 0.52);
+      border-radius: 13px;
+      padding: 5px 10px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 118px;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.25);
+    }
+
+    #tesseract-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 8px;
+      border: 1px solid rgba(168, 85, 247, 0.48);
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.2), rgba(0, 240, 255, 0.06));
+      margin-bottom: 3px;
+      position: relative;
+    }
+
+    #tesseract-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .round-txt {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+    }
+
+    #clock-val {
+      font-family: var(--font-mono);
+      font-size: clamp(20px, 2.4vw, 28px);
+      font-weight: 900;
+      line-height: 1.05;
+      color: #fff;
+      text-shadow: 0 0 12px var(--cyan);
+    }
+
+    /* Announcer & Combo Callouts */
+    #stage-banners {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #announcer {
+      font-family: var(--font-mono);
+      font-size: clamp(24px, 5vw, 56px);
+      font-weight: 900;
+      font-style: italic;
+      color: #fff;
+      text-shadow: 0 0 24px var(--cyan), 0 4px 0 #000;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      text-align: center;
+    }
+
+    #announcer.show { opacity: 1; transform: scale(1); }
+
+    .combo-callout {
+      position: absolute;
+      top: 8%;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: clamp(13px, 1.8vw, 21px);
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(4, 10, 20, 0.82);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    #p1-combo { left: 2%; }
+    #p2-combo { right: 2%; }
+    .combo-callout.show { opacity: 1; }
+
+    /* Bottom Arcade Deck: 360° Stick + 8-Button Combat Matrix */
+    .bottom-deck {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 1680px;
+      margin: 0 auto;
+      gap: 10px;
+    }
+
+    #stick-base {
+      position: relative;
+      width: clamp(104px, 14vmin, 140px);
+      height: clamp(104px, 14vmin, 140px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.15), rgba(6, 12, 24, 0.88) 72%);
+      border: 2px solid rgba(0, 240, 255, 0.5);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.22);
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #stick-knob {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: clamp(42px, 5.6vmin, 56px);
+      height: clamp(42px, 5.6vmin, 56px);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7 65%, #082f49);
+      border: 2px solid #fff;
+      pointer-events: none;
+    }
+
+    .right-pad {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .mob-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mob-btn {
+      background: rgba(10, 20, 36, 0.92);
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: clamp(9.5px, 1vw, 11.5px);
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .mob-btn:active, .mob-btn.active {
+      background: rgba(16, 185, 129, 0.3);
+      transform: scale(0.94);
+    }
+
+    .combat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(clamp(54px, 7.6vw, 84px), 1fr));
+      gap: 5px;
+    }
+
+    .act-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 4px;
+      border-radius: 9px;
+      background: rgba(12, 22, 42, 0.94);
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      color: #fff;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: transform 0.06s ease;
+    }
+
+    .act-btn:active, .act-btn.active {
+      transform: scale(0.92);
+      background: rgba(0, 240, 255, 0.32);
+      border-color: #fff;
+    }
+
+    .act-btn.heavy { border-color: rgba(251, 191, 36, 0.65); }
+    .act-btn.vortex { border-color: rgba(168, 85, 247, 0.72); }
+    .act-btn.guard { border-color: rgba(255, 42, 85, 0.68); }
+
+    .act-name { font-size: clamp(8.5px, 0.95vw, 11px); font-weight: 800; }
+    .act-key { font-size: 8px; color: var(--text-dim); margin-top: 2px; }
+
+    /* Unified C-Pile, LAME, Roster & 30s Idle Watchdog Modal */
+    .modal-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 5, 12, 0.88);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-veil.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 980px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: #060b16;
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 0 42px rgba(0, 240, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.28);
+      padding-bottom: 8px;
+      font-family: var(--font-mono);
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 10px;
+    }
+
+    .box-sec {
+      background: rgba(11, 20, 36, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+
+    .sec-hdr {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cyan);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 4px;
+    }
+
+    .row-ctrl {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: #0c1628;
+      color: #eef6ff;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .atlas-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .atlas-row canvas {
+      width: 64px;
+      height: 64px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+    }
+
+    @media (max-width: 720px) {
+      .hide-sm { display: none; }
+      .act-key { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="webgl-canvas"></canvas>
+  <div id="cpile-kirlian"></div>
+  <div id="cpile-crt"></div>
+
+  <div id="hud-shell">
+    <div class="top-stack">
+      <!-- Top Telemetry & C-Pile / LAME Pipeline Bar -->
+      <div class="kernel-bar interactive">
+        <div class="kernel-tags">
+          <span class="badge">Z.ITT-DOS v8.4 // SS3D</span>
+          <span class="badge green">C-PILE: ACTIVE</span>
+          <span class="badge amber">LAME-DSP: -1.2dBTP</span>
+          <span class="badge hide-sm" id="wd-pill">IDLE: 30.0s</span>
+        </div>
+
+        <div class="fft-box" title="Live Studio Master Bus FFT">
+          <canvas id="fft-canvas" width="190" height="24"></canvas>
+        </div>
+
+        <div class="top-actions">
+          <button class="sys-btn gold" id="btn-mode">MODE: 1P VS AI</button>
+          <button class="sys-btn" id="btn-cam">CAM: ARC-1v1</button>
+          <button class="sys-btn" id="btn-bgm">BGM: OFF</button>
+          <button class="sys-btn" id="btn-sfx">SFX: OFF</button>
+          <button class="sys-btn active" id="btn-options">⚙ OPTIONS &amp; BUILD</button>
+        </div>
+      </div>
+
+      <!-- Health Bars & Top-Center 4D Tesseract Clock -->
+      <div class="battle-hud">
+        <div class="fighter-hud p1">
+          <div class="fighter-row">
+            <span id="p1-name" style="color: var(--cyan);">KAZUYA-Z</span>
+            <div class="pips" id="p1-pips"><span class="pip"></span><span class="pip"></span></div>
+          </div>
+          <div class="hp-track">
+            <div class="hp-lag" id="p1-hp-lag"></div>
+            <div class="hp-fill" id="p1-hp"></div>
+          </div>
+          <div class="sub-meters">
+            <span>STM</span>
+            <div class="sub-bar"><div class="stam-fill" id="p1-stam"></div></div>
+            <span>KI</span>
+            <div class="sub-bar"><div class="ki-fill" id="p1-ki"></div></div>
+          </div>
+        </div>
+
+        <div class="center-clock-card">
+          <div id="tesseract-box" title="4D Tesseract Hypercube Stereographic Projection">
+            <canvas id="tesseract-canvas" width="96" height="96"></canvas>
+          </div>
+          <div class="round-txt" id="round-label">ROUND 1</div>
+          <div id="clock-val">99</div>
+        </div>
+
+        <div class="fighter-hud p2">
+          <div class="fighter-row">
+            <span id="p2-name" style="color: var(--amber);">SHADOW-LO [AI]</span>
+            <div class="pips" id="p2-pips"><span class="pip"></span><span class="pip"></span></div>
+          </div>
+          <div class="hp-track">
+            <div class="hp-lag" id="p2-hp-lag"></div>
+            <div class="hp-fill" id="p2-hp"></div>
+          </div>
+          <div class="sub-meters">
+            <span>STM</span>
+            <div class="sub-bar"><div class="stam-fill" id="p2-stam"></div></div>
+            <span>KI</span>
+            <div class="sub-bar"><div class="ki-fill" id="p2-ki"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Callouts -->
+    <div id="stage-banners">
+      <div id="p1-combo" class="combo-callout">2 HIT COMBO!</div>
+      <div id="p2-combo" class="combo-callout">2 HIT COMBO!</div>
+      <div id="announcer">ROUND 1 // FIGHT!</div>
+    </div>
+
+    <!-- Bottom 360° Stick & 8-Button Combat Deck -->
+    <div class="bottom-deck">
+      <div id="stick-base" class="interactive" aria-label="360 Degree Vector Stick">
+        <div id="stick-knob"></div>
+      </div>
+
+      <div class="right-pad interactive">
+        <div class="mob-row">
+          <button class="mob-btn" data-cmd="JUMP">JUMP [SPC]</button>
+          <button class="mob-btn" data-cmd="DASH">DASH [SHF]</button>
+          <button class="mob-btn" data-cmd="DUCK">DUCK [Q]</button>
+        </div>
+        <div class="combat-grid">
+          <button class="act-btn" data-cmd="HIGH_STRIKE"><span class="act-name">HIGH FIST</span><span class="act-key">[J/F]</span></button>
+          <button class="act-btn" data-cmd="MID_SPIN"><span class="act-name">MID SPIN</span><span class="act-key">[K/G]</span></button>
+          <button class="act-btn" data-cmd="LOW_SWEEP"><span class="act-name">LOW SWEEP</span><span class="act-key">[L/H]</span></button>
+          <button class="act-btn heavy" data-cmd="BOLT_45"><span class="act-name">.45 BOLT</span><span class="act-key">[E/;]</span></button>
+          <button class="act-btn heavy" data-cmd="LAUNCHER"><span class="act-name">LAUNCHER</span><span class="act-key">[U/Y]</span></button>
+          <button class="act-btn heavy" data-cmd="BLADE_SLASH"><span class="act-name">AXE SLASH</span><span class="act-key">[I]</span></button>
+          <button class="act-btn vortex" data-cmd="KIRLIAN_VORTEX"><span class="act-name">π/2 VORTEX</span><span class="act-key">[O]</span></button>
+          <button class="act-btn guard" data-cmd="GUARD"><span class="act-name">GUARD</span><span class="act-key">[R]</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Options, Hi-Res Texture Atlas & 30s Idle Watchdog Modal -->
+  <div class="modal-veil" id="options-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong style="color: var(--cyan);">Z.ITT STREET STRIKER 3D // C-PILE &amp; LAME UNIFIED CONSOLE</strong>
+        <button class="sys-btn active" id="btn-close-modal">▶ RESUME ARENA [ESC]</button>
+      </div>
+
+      <div id="watchdog-notice" style="display:none; background:rgba(251,191,36,0.16); border:1px solid var(--amber); border-radius:8px; padding:8px 12px; font-family:var(--font-mono); font-size:11.5px; color:var(--amber);">
+        ⏱ 30.0s UNIVERSAL HARDWARE IDLE WATCHDOG PAUSE — SELECT MODE OR RESUME BELOW
+      </div>
+
+      <div class="modal-grid">
+        <div class="box-sec">
+          <div class="sec-hdr">1. FIGHTER ROSTER &amp; COMBAT MODE</div>
+          <div class="row-ctrl">
+            <span>Combat Mode:</span>
+            <select id="sel-mode">
+              <option value="1p">1P vs CPU Hunter</option>
+              <option value="aivsai">AI vs AI Autonomous Spectator</option>
+              <option value="2p">2P Local Versus (Arrows + Numpad)</option>
+              <option value="training">Free Training Lab</option>
+            </select>
+          </div>
+          <div class="row-ctrl">
+            <span>P1 Hi-Res Fighter Skin:</span>
+            <select id="sel-p1">
+              <option value="kazuya">Kazuya-Z (Electric Titanium)</option>
+              <option value="ryu">Ryu-Jin (Ansatsuken Gi)</option>
+              <option value="shadow">Shadow-Lo (Cyber-Kasa Katana)</option>
+              <option value="kingrex">King-Rex (Jaguar Gold)</option>
+              <option value="nina">Nina-V (Kirlian Violet)</option>
+              <option value="gouki">Gouki-X (Satsui Crimson)</option>
+            </select>
+          </div>
+          <div class="row-ctrl">
+            <span>P2 Hi-Res Fighter Skin:</span>
+            <select id="sel-p2">
+              <option value="shadow">Shadow-Lo (Cyber-Kasa Katana)</option>
+              <option value="kazuya">Kazuya-Z (Electric Titanium)</option>
+              <option value="ryu">Ryu-Jin (Ansatsuken Gi)</option>
+              <option value="kingrex">King-Rex (Jaguar Gold)</option>
+              <option value="nina">Nina-V (Kirlian Violet)</option>
+              <option value="gouki">Gouki-X (Satsui Crimson)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="box-sec">
+          <div class="sec-hdr">2. C-PILE SHADERS, CAMERA &amp; LAME DSP</div>
+          <div class="row-ctrl">
+            <span>Camera Rig:</span>
+            <select id="sel-cam">
+              <option value="ARC">ARC-1v1 Broadcast Lock</option>
+              <option value="OTS">OTS-1v1 Over-Shoulder</option>
+              <option value="HIGH">HIGH-1v1 Orbital Colosseum</option>
+            </select>
+          </div>
+          <div class="row-ctrl">
+            <span>C-Pile Post-Processing:</span>
+            <select id="sel-shader">
+              <option value="all">CRT Scanlines + Kirlian Bloom</option>
+              <option value="kirlian">Kirlian Aura Only</option>
+              <option value="crt">CRT Scanlines Only</option>
+              <option value="clean">Clean 3D Vector</option>
+            </select>
+          </div>
+          <div class="row-ctrl">
+            <span>LAME Synth Soundtrack:</span>
+            <select id="sel-track">
+              <option value="quintenzirkel">Quintenzirkel Circle-of-Fifths</option>
+              <option value="metal">Heavy Metal Riff</option>
+              <option value="steel">Steel Drum &amp; Breakbeat</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="box-sec">
+          <div class="sec-hdr">3. HI-RES TEXTURES (&lt;500 KB) &amp; EXECUTABLE</div>
+          <div class="atlas-row">
+            <canvas id="prev-arena" width="128" height="128" title="2048px Arena Vector Atlas"></canvas>
+            <canvas id="prev-skin" width="128" height="128" title="1024px Fighter Vector Atlas"></canvas>
+            <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
+              <button class="sys-btn" id="btn-export-tex">⬇ EXPORT HIRES PNG (&lt;500KB)</button>
+              <button class="sys-btn gold" id="btn-reset-match">↻ RESET ROUND &amp; MATCH</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. KERNEL STATE & 30s UNIVERSAL HARDWARE IDLE WATCHDOG
+    // =========================================================================
+    const State = {
+      mode: '1p',          // '1p' | 'aivsai' | '2p' | 'training'
+      p1Skin: 'kazuya',
+      p2Skin: 'shadow',
+      camMode: 'ARC',      // 'ARC' | 'OTS' | 'HIGH'
+      shaderMode: 'all',
+      paused: false,
+      round: 1,
+      timer: 99,
+      timerAcc: 0,
+      roundOver: false,
+      roundDelay: 0,
+      hitstop: 0,
+      shake: 0,
+      idleSeconds: 0
+    };
+
+    const registerHardwareActivity = () => {
+      State.idleSeconds = 0;
+    };
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(evt => {
+      window.addEventListener(evt, registerHardwareActivity, { passive: true });
+    });
+
+    // =========================================================================
+    // 2. LAME-STYLE STUDIO WEBAUDIO DSP SYNTHESIZER (STARTS OFF BY DEFAULT)
+    // =========================================================================
+    class LameStudioDSP {
+      constructor() {
+        this.ctx = null;
+        this.bgmOn = false;
+        this.sfxOn = false;
+        this.track = 'quintenzirkel';
+        this.master = null;
+        this.analyser = null;
+        this.bins = new Uint8Array(64);
+        this.noiseBuf = null;
+        this.step = 0;
+        this.timer = null;
+      }
+
+      boot() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        this.ctx = new Ctx();
+
+        const sr = this.ctx.sampleRate;
+        this.noiseBuf = this.ctx.createBuffer(1, sr, sr);
+        const d = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < sr; i++) d[i] = Math.random() * 2 - 1;
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.55;
+
+        const hpf = this.ctx.createBiquadFilter();
+        hpf.type = 'highpass'; hpf.frequency.value = 38;
+
+        const notch = this.ctx.createBiquadFilter();
+        notch.type = 'peaking'; notch.frequency.value = 260; notch.Q.value = 3.5; notch.gain.value = -3.5;
+
+        const pres = this.ctx.createBiquadFilter();
+        pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 1.6; pres.gain.value = 2.8;
+
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass'; lpf.frequency.value = 14500;
+
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.14;
+
+        const limiter = this.ctx.createDynamicsCompressor();
+        limiter.threshold.value = -1.2; limiter.knee.value = 0; limiter.ratio.value = 20;
+        limiter.attack.value = 0.001; limiter.release.value = 0.05;
+
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 128;
+        this.bins = new Uint8Array(this.analyser.frequencyBinCount);
+
+        this.master.connect(hpf);
+        hpf.connect(notch);
+        notch.connect(pres);
+        pres.connect(lpf);
+        lpf.connect(comp);
+        comp.connect(limiter);
+        limiter.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+      }
+
+      setBGM(on) {
+        this.bgmOn = on;
+        if (on) {
+          this.boot();
+          if (!this.timer) {
+            this.timer = setInterval(() => this.tickBGM(), 150);
+          }
+        }
+      }
+
+      setSFX(on) {
+        this.sfxOn = on;
+        if (on) this.boot();
+      }
+
+      tickBGM() {
+        if (!this.bgmOn || !this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        const s = this.step++;
+        const fifths = [261.63, 392.00, 293.66, 440.00, 329.63, 246.94, 349.23, 261.63];
+        const metal = [82.41, 82.41, 98.00, 82.41, 110.00, 82.41, 123.47, 98.00];
+        const steel = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00];
+
+        const bank = this.track === 'metal' ? metal : (this.track === 'steel' ? steel : fifths);
+        const f = bank[s % bank.length];
+
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = this.track === 'metal' ? 'sawtooth' : (this.track === 'steel' ? 'sine' : 'triangle');
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + 0.15);
+
+        if (s % 2 === 0) this.sfx('KICK', 0.14);
+      }
+
+      sfx(kind, vol = 0.35) {
+        if (!this.sfxOn && kind !== 'KICK') return;
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+
+        if (kind === 'KICK' || kind === 'HIT_HEAVY') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, t);
+          osc.frequency.exponentialRampToValueAtTime(32, t + 0.18);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+        } else if (kind === 'HIT_LIGHT') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, t);
+          osc.frequency.exponentialRampToValueAtTime(55, t + 0.11);
+          g.gain.setValueAtTime(vol * 0.8, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        } else if (kind === 'BLOCK') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(840, t);
+          osc.frequency.exponentialRampToValueAtTime(480, t + 0.09);
+          g.gain.setValueAtTime(vol * 0.65, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        } else if (kind === 'BOLT' || kind === 'VORTEX') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(620, t);
+          osc.frequency.exponentialRampToValueAtTime(95, t + 0.25);
+          g.gain.setValueAtTime(vol * 0.85, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, t);
+          osc.frequency.exponentialRampToValueAtTime(110, t + 0.1);
+          g.gain.setValueAtTime(vol * 0.5, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        }
+
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + 0.27);
+      }
+
+      drawFFT(canvas) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        if ((this.bgmOn || this.sfxOn) && this.analyser) {
+          this.analyser.getByteFrequencyData(this.bins);
+        } else {
+          this.bins.fill(0);
+        }
+        const n = 24, bw = (w / n) - 2;
+        for (let i = 0; i < n; i++) {
+          const v = this.bins[i] / 255;
+          const bh = Math.max(2, v * (h - 4));
+          ctx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#fbbf24';
+          ctx.fillRect(i * (bw + 2) + 1, h - bh - 2, bw, bh);
+        }
+      }
+    }
+
+    const dsp = new LameStudioDSP();
+
+    // =========================================================================
+    // 3. PROCEDURAL HI-RES VECTOR TEXTURE ATLAS (2048px ARENA & 1024px SKINS)
+    // =========================================================================
+    const SKIN_PALETTES = {
+      kazuya:  { name: 'KAZUYA-Z',  bg1: '#091124', bg2: '#1e293b', belt: '#dc2626', trim: '#fbbf24', arc: '#00f0ff', power: 1.08, speed: 1.05 },
+      ryu:     { name: 'RYU-JIN',   bg1: '#1e293b', bg2: '#e2e8f0', belt: '#b91c1c', trim: '#ef4444', arc: '#38bdf8', power: 1.05, speed: 1.02 },
+      shadow:  { name: 'SHADOW-LO', bg1: '#0a0418', bg2: '#1e0b36', belt: '#008080', trim: '#a855f7', arc: '#00f0ff', power: 1.04, speed: 1.15 },
+      kingrex: { name: 'KING-REX',  bg1: '#1e1b08', bg2: '#ca8a04', belt: '#1d4ed8', trim: '#fef08a', arc: '#facc15', power: 1.22, speed: 0.94 },
+      nina:    { name: 'NINA-V',    bg1: '#1f0726', bg2: '#701a75', belt: '#f472b6', trim: '#fdf4ff', arc: '#e879f9', power: 0.96, speed: 1.20 },
+      gouki:   { name: 'GOUKI-X',   bg1: '#1c050a', bg2: '#4c1d95', belt: '#ef4444', trim: '#fca5a5', arc: '#ff2a55', power: 1.24, speed: 1.08 }
+    };
+
+    const skinCanvases = {};
+    const skinTextures = {};
+
+    function buildHiResSkin(key) {
+      const pal = SKIN_PALETTES[key];
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 1024;
+      const ctx = c.getContext('2d');
+      const W = 1024, H = 1024;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, pal.bg1);
+      grad.addColorStop(0.5, pal.bg2);
+      grad.addColorStop(1, pal.bg1);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Hi-res geometric vector armor grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < H; y += 32) {
+        for (let x = 0; x < W; x += 32) {
+          ctx.strokeRect(x + 3, y + 3, 26, 26);
+        }
+      }
+
+      // Martial arts lapel vectors
+      ctx.strokeStyle = pal.trim;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(220, 0); ctx.lineTo(540, 460);
+      ctx.moveTo(804, 0); ctx.lineTo(484, 460);
+      ctx.stroke();
+
+      // Obi belt
+      ctx.fillStyle = pal.belt;
+      ctx.fillRect(0, H * 0.43, W, H * 0.14);
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(0, H * 0.42, W, 10);
+      ctx.fillRect(0, H * 0.57, W, 10);
+
+      // Kirlian energy arcs
+      ctx.strokeStyle = pal.arc;
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 16; i++) {
+        ctx.beginPath();
+        let lx = (i * 64) % W, ly = 0;
+        ctx.moveTo(lx, ly);
+        while (ly < H) {
+          ly += 44;
+          lx += Math.sin(ly * 0.03 + i) * 32;
+          ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = pal.arc;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+      skinCanvases[key] = c;
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      skinTextures[key] = tex;
+    }
+
+    Object.keys(SKIN_PALETTES).forEach(buildHiResSkin);
+
+    // 2048x2048 Hi-Res Arena Vector Atlas
+    const arenaCanvas = document.createElement('canvas');
+    arenaCanvas.width = 2048; arenaCanvas.height = 2048;
+    const aCtx = arenaCanvas.getContext('2d');
+    const W2 = 2048, H2 = 2048, CX = 1024, CY = 1024;
+    aCtx.fillStyle = '#040812';
+    aCtx.fillRect(0, 0, W2, H2);
+    aCtx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+    aCtx.lineWidth = 2;
+    for (let i = 0; i <= W2; i += 64) {
+      aCtx.beginPath(); aCtx.moveTo(i, 0); aCtx.lineTo(i, H2); aCtx.stroke();
+      aCtx.beginPath(); aCtx.moveTo(0, i); aCtx.lineTo(W2, i); aCtx.stroke();
+    }
+    [240, 440, 640, 840, 960].forEach((r, idx) => {
+      aCtx.strokeStyle = idx % 2 === 0 ? '#00f0ff' : '#a855f7';
+      aCtx.lineWidth = idx === 4 ? 10 : 4;
+      aCtx.beginPath(); aCtx.arc(CX, CY, r, 0, Math.PI * 2); aCtx.stroke();
+    });
+    aCtx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    aCtx.lineWidth = 4;
+    aCtx.beginPath();
+    aCtx.moveTo(0, CY); aCtx.lineTo(W2, CY);
+    aCtx.moveTo(CX, 0); aCtx.lineTo(CX, H2);
+    aCtx.stroke();
+
+    const arenaTex = new THREE.CanvasTexture(arenaCanvas);
+    arenaTex.anisotropy = 4;
+
+    // =========================================================================
+    // 4. THREE.JS 3D COLOSSEUM SCENE & ARTICULATED FIGHTERS
+    // =========================================================================
+    const webglCanvas = document.getElementById('webgl-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x03060d);
+    scene.fog = new THREE.FogExp2(0x03060d, 0.02);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 150);
+    const renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+
+    scene.add(new THREE.AmbientLight(0x7aa2f7, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    dirLight.position.set(10, 22, 12);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const p1Light = new THREE.PointLight(0x00f0ff, 1.8, 16);
+    const p2Light = new THREE.PointLight(0xa855f7, 1.8, 16);
+    scene.add(p1Light, p2Light);
+
+    const ARENA_RADIUS = 13.0;
+    const floorMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(ARENA_RADIUS, ARENA_RADIUS + 0.4, 0.6, 72),
+      new THREE.MeshStandardMaterial({ map: arenaTex, roughness: 0.34, metalness: 0.42 })
+    );
+    floorMesh.position.y = -0.3;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const rimMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(ARENA_RADIUS + 0.1, 0.12, 16, 96),
+      new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+    );
+    rimMesh.rotation.x = Math.PI / 2;
+    rimMesh.position.y = 0.04;
+    scene.add(rimMesh);
+
+    // 12 Flavian Colosseum Monoliths
+    const monoliths = [];
+    const pillarGeo = new THREE.BoxGeometry(0.65, 5.4, 0.65);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x008080, emissive: 0x003333, roughness: 0.3, metalness: 0.7 });
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(pillarGeo, pillarMat);
+      const ang = (i / 12) * Math.PI * 2;
+      m.position.set(Math.cos(ang) * (ARENA_RADIUS + 2.2), 2.3, Math.sin(ang) * (ARENA_RADIUS + 2.2));
+      scene.add(m);
+      monoliths.push(m);
+    }
+
+    function buildFighterRig(isP1, skinKey) {
+      const root = new THREE.Group();
+      const rig = new THREE.Group();
+      root.add(rig);
+
+      const tex = skinTextures[skinKey];
+      const accent = isP1 ? 0x00f0ff : 0xfbbf24;
+      const bodyMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.32, metalness: 0.48 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.6 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: accent });
+
+      const hips = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.34), darkMat);
+      hips.position.y = 0.98;
+      rig.add(hips);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.76, 0.38), bodyMat);
+      torso.position.y = 1.48;
+      torso.castShadow = true;
+      rig.add(torso);
+
+      const head = new THREE.Group();
+      head.position.y = 2.04;
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.4, 0.38), bodyMat);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.14), glowMat);
+      visor.position.set(0, 0.04, 0.16);
+      head.add(skull, visor);
+      rig.add(head);
+
+      const makeLimb = (w, h, d, mat, yOff) => {
+        const p = new THREE.Group();
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.y = yOff;
+        mesh.castShadow = true;
+        p.add(mesh);
+        return p;
+      };
+
+      const leftArm = makeLimb(0.22, 0.68, 0.22, bodyMat, -0.28);
+      leftArm.position.set(0.46, 1.78, 0);
+      const rightArm = makeLimb(0.22, 0.68, 0.22, bodyMat, -0.28);
+      rightArm.position.set(-0.46, 1.78, 0);
+      rig.add(leftArm, rightArm);
+
+      const leftLeg = makeLimb(0.24, 0.86, 0.26, darkMat, -0.42);
+      leftLeg.position.set(0.18, 0.92, 0);
+      const rightLeg = makeLimb(0.24, 0.86, 0.26, darkMat, -0.42);
+      rightLeg.position.set(-0.18, 0.92, 0);
+      rig.add(leftLeg, rightLeg);
+
+      const shield = new THREE.Mesh(
+        new THREE.SphereGeometry(1.15, 18, 14),
+        new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.48 })
+      );
+      shield.position.y = 1.15;
+      shield.visible = false;
+      rig.add(shield);
+
+      scene.add(root);
+      return { root, rig, bodyMat, torso, head, leftArm, rightArm, leftLeg, rightLeg, shield };
+    }
+
+    const fighters = [
+      {
+        id: 1, skin: 'kazuya',
+        pos: new THREE.Vector3(-3.2, 0, 0), vel: new THREE.Vector3(),
+        facing: new THREE.Vector3(1, 0, 0), yaw: Math.PI / 2,
+        hp: 1000, lagHp: 1000, maxHp: 1000, stam: 100, ki: 50, wins: 0,
+        grounded: true, ducking: false, guarding: false,
+        hitStun: 0, attack: null, combo: 0, comboTimer: 0, phase: 0,
+        mesh: buildFighterRig(true, 'kazuya')
+      },
+      {
+        id: 2, skin: 'shadow',
+        pos: new THREE.Vector3(3.2, 0, 0), vel: new THREE.Vector3(),
+        facing: new THREE.Vector3(-1, 0, 0), yaw: -Math.PI / 2,
+        hp: 1000, lagHp: 1000, maxHp: 1000, stam: 100, ki: 50, wins: 0,
+        grounded: true, ducking: false, guarding: false,
+        hitStun: 0, attack: null, combo: 0, comboTimer: 0, phase: 1.4,
+        aiTimer: 0, aiDir: 1,
+        mesh: buildFighterRig(false, 'shadow')
+      }
+    ];
+
+    const bolts = [];
+    const sparks = [];
+
+    function spawnSparks(pos, hex, count = 14) {
+      const geo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+      const mat = new THREE.MeshBasicMaterial({ color: hex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(pos);
+        scene.add(m);
+        sparks.push({
+          m,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 6 + 1.5, (Math.random() - 0.5) * 9),
+          life: 0.35 + Math.random() * 0.2
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. COMBAT MOVES, INPUTS & AI CONTROLLER
+    // =========================================================================
+    const MOVES = {
+      HIGH_STRIKE:    { dmg: 70,  range: 2.25, dur: 0.28, s: 0.08, e: 0.18, kb: 3.8, lift: 1.0, stam: 8,  h: 'high' },
+      MID_SPIN:       { dmg: 105, range: 2.50, dur: 0.38, s: 0.12, e: 0.26, kb: 6.2, lift: 2.0, stam: 12, h: 'mid' },
+      LOW_SWEEP:      { dmg: 95,  range: 2.55, dur: 0.40, s: 0.14, e: 0.28, kb: 5.4, lift: 3.2, stam: 11, h: 'low' },
+      LAUNCHER:       { dmg: 135, range: 2.35, dur: 0.46, s: 0.12, e: 0.28, kb: 3.4, lift: 9.2, stam: 18, h: 'mid' },
+      BLADE_SLASH:    { dmg: 145, range: 2.85, dur: 0.50, s: 0.16, e: 0.34, kb: 7.2, lift: 2.2, stam: 20, h: 'overhead' },
+      KIRLIAN_VORTEX: { dmg: 210, range: 3.40, dur: 0.64, s: 0.18, e: 0.48, kb: 9.5, lift: 5.5, stam: 28, h: 'unblockable' }
+    };
+
+    const announcerEl = document.getElementById('announcer');
+    let annTimer = null;
+    function announce(txt, ms = 1400) {
+      announcerEl.textContent = txt;
+      announcerEl.classList.add('show');
+      clearTimeout(annTimer);
+      annTimer = setTimeout(() => announcerEl.classList.remove('show'), ms);
+    }
+
+    function executeCmd(f, cmd, pressed) {
+      if (State.roundOver || State.paused) return;
+      if (cmd === 'GUARD') {
+        if (pressed && !f.guarding) dsp.sfx('BLOCK', 0.25);
+        f.guarding = pressed;
+        return;
+      }
+      if (cmd === 'DUCK') { f.ducking = pressed; return; }
+      if (!pressed) return;
+
+      if (cmd === 'JUMP' && f.grounded && f.hitStun <= 0) {
+        f.vel.y = 10.2;
+        f.grounded = false;
+        dsp.sfx('WHOOSH', 0.25);
+        return;
+      }
+      if (cmd === 'DASH' && f.stam >= 15 && f.hitStun <= 0) {
+        f.stam -= 15;
+        f.vel.addScaledVector(f.facing, 12.5);
+        spawnSparks(f.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), f.id === 1 ? 0x00f0ff : 0xfbbf24, 8);
+        dsp.sfx('WHOOSH', 0.3);
+        return;
+      }
+      if (cmd === 'BOLT_45') {
+        if (f.ki < 25 || f.attack || f.hitStun > 0) return;
+        f.ki -= 25;
+        f.attack = { type: 'BOLT_45', dur: 0.32, t: 0, fired: false };
+        dsp.sfx('BOLT', 0.35);
+        return;
+      }
+
+      const spec = MOVES[cmd];
+      if (!spec || f.attack || f.hitStun > 0 || f.stam < spec.stam) return;
+      if (cmd === 'KIRLIAN_VORTEX' && f.ki < 50 && State.mode !== 'training') return;
+      if (cmd === 'KIRLIAN_VORTEX' && State.mode !== 'training') f.ki -= 50;
+
+      f.stam -= spec.stam;
+      f.attack = { type: cmd, ...spec, t: 0, hit: false };
+      f.vel.addScaledVector(f.facing, 2.2);
+      if (cmd === 'LAUNCHER' || cmd === 'BLADE_SLASH') {
+        if (f.grounded) { f.vel.y = 6.2; f.grounded = false; }
+      }
+      dsp.sfx(cmd === 'KIRLIAN_VORTEX' ? 'VORTEX' : 'WHOOSH', 0.32);
+    }
+
+    function applyStrike(att, def, dmg, kb, lift, height) {
+      if (height === 'high' && def.ducking && def.grounded) {
+        spawnSparks(def.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0x10b981, 6);
+        return;
+      }
+      const blocked = def.guarding && height !== 'unblockable' &&
+        (height === 'high' || ((height === 'mid' || height === 'overhead') && !def.ducking) || (height === 'low' && def.ducking));
+
+      const pal = SKIN_PALETTES[att.skin];
+      const scaled = Math.round(dmg * pal.power);
+
+      if (blocked) {
+        def.hp = Math.max(0, def.hp - Math.round(scaled * 0.15));
+        def.vel.addScaledVector(att.facing, kb * 0.45);
+        dsp.sfx('BLOCK', 0.35);
+        spawnSparks(def.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xfbbf24, 10);
+        return;
+      }
+
+      def.hp = Math.max(0, def.hp - scaled);
+      def.hitStun = lift >= 8 ? 0.4 : 0.25;
+      def.attack = null;
+      def.vel.addScaledVector(att.facing, kb);
+      def.vel.y = Math.max(def.vel.y, lift);
+      def.grounded = false;
+
+      att.ki = Math.min(100, att.ki + scaled * 0.16);
+      def.ki = Math.min(100, def.ki + scaled * 0.10);
+      att.combo++;
+      att.comboTimer = 2.2;
+
+      const cEl = document.getElementById(att.id === 1 ? 'p1-combo' : 'p2-combo');
+      if (att.combo >= 2) {
+        cEl.textContent = `${att.combo} HIT COMBO!`;
+        cEl.classList.add('show');
+      }
+
+      State.hitstop = 0.045;
+      State.shake = Math.min(0.42, scaled / 340);
+      dsp.sfx(scaled >= 110 ? 'HIT_HEAVY' : 'HIT_LIGHT', 0.45);
+      spawnSparks(def.pos.clone().add(new THREE.Vector3(0, 1.25, 0)), att.id === 1 ? 0x00f0ff : 0xfbbf24, 18);
+    }
+
+    // Inputs: Keyboard + Virtual Stick + Touch Pad + Gamepad
+    const keys = {};
+    const vStick = { x: 0, y: 0, active: false, id: null };
+
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      if (e.code === 'Escape') { toggleModal(false); return; }
+      if (keys[e.code]) return;
+      keys[e.code] = true;
+
+      if (State.mode !== 'aivsai') {
+        if (e.code === 'KeyJ' || e.code === 'KeyF') executeCmd(fighters[0], 'HIGH_STRIKE', true);
+        if (e.code === 'KeyK' || e.code === 'KeyG') executeCmd(fighters[0], 'MID_SPIN', true);
+        if (e.code === 'KeyL' || e.code === 'KeyH') executeCmd(fighters[0], 'LOW_SWEEP', true);
+        if (e.code === 'KeyE' || e.code === 'Semicolon') executeCmd(fighters[0], 'BOLT_45', true);
+        if (e.code === 'KeyU' || e.code === 'KeyY') executeCmd(fighters[0], 'LAUNCHER', true);
+        if (e.code === 'KeyI') executeCmd(fighters[0], 'BLADE_SLASH', true);
+        if (e.code === 'KeyO') executeCmd(fighters[0], 'KIRLIAN_VORTEX', true);
+        if (e.code === 'KeyR') executeCmd(fighters[0], 'GUARD', true);
+        if (e.code === 'KeyQ') executeCmd(fighters[0], 'DUCK', true);
+        if (e.code === 'Space') executeCmd(fighters[0], 'JUMP', true);
+        if (e.code === 'ShiftLeft') executeCmd(fighters[0], 'DASH', true);
+      }
+      if (State.mode === '2p') {
+        if (e.code === 'Numpad1') executeCmd(fighters[1], 'HIGH_STRIKE', true);
+        if (e.code === 'Numpad2') executeCmd(fighters[1], 'MID_SPIN', true);
+        if (e.code === 'Numpad3') executeCmd(fighters[1], 'LOW_SWEEP', true);
+        if (e.code === 'Numpad0') executeCmd(fighters[1], 'BOLT_45', true);
+        if (e.code === 'NumpadEnter') executeCmd(fighters[1], 'JUMP', true);
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      keys[e.code] = false;
+      if (e.code === 'KeyR') executeCmd(fighters[0], 'GUARD', false);
+      if (e.code === 'KeyQ') executeCmd(fighters[0], 'DUCK', false);
+    });
+
+    const stickBase = document.getElementById('stick-base');
+    const stickKnob = document.getElementById('stick-knob');
+    const updateStick = (cx, cy) => {
+      const r = stickBase.getBoundingClientRect();
+      const mx = r.left + r.width / 2, my = r.top + r.height / 2, maxR = r.width * 0.4;
+      let dx = cx - mx, dy = cy - my;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      vStick.x = dx / maxR; vStick.y = dy / maxR;
+      stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    };
+    stickBase.addEventListener('pointerdown', e => {
+      e.preventDefault(); stickBase.setPointerCapture(e.pointerId);
+      vStick.active = true; vStick.id = e.pointerId; updateStick(e.clientX, e.clientY);
+    });
+    stickBase.addEventListener('pointermove', e => {
+      if (vStick.active && e.pointerId === vStick.id) updateStick(e.clientX, e.clientY);
+    });
+    const endStick = e => {
+      if (e.pointerId === vStick.id) {
+        vStick.active = false; vStick.x = 0; vStick.y = 0;
+        stickKnob.style.transform = 'translate(-50%, -50%)';
+      }
+    };
+    stickBase.addEventListener('pointerup', endStick);
+    stickBase.addEventListener('pointercancel', endStick);
+
+    document.querySelectorAll('[data-cmd]').forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('active'); executeCmd(fighters[0], cmd, true); });
+      const up = e => { e.preventDefault(); btn.classList.remove('active'); executeCmd(fighters[0], cmd, false); };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointerleave', up);
+    });
+
+    function runFighterAI(ai, opp, dt) {
+      if (State.mode === 'training') return { fwd: 0, right: 0 };
+      ai.aiTimer -= dt;
+      const dist = ai.pos.distanceTo(opp.pos);
+      let fwd = 0, right = ai.aiDir * 0.65;
+
+      if (dist > 3.2) fwd = 0.85;
+      else if (dist < 1.65) fwd = -0.6;
+
+      if (ai.aiTimer <= 0) {
+        ai.aiTimer = 0.28 + Math.random() * 0.35;
+        ai.guarding = false; ai.ducking = false;
+        if (Math.random() < 0.45) ai.aiDir *= -1;
+
+        if (opp.attack && dist < 3.0 && Math.random() < 0.58) {
+          ai.guarding = true;
+        } else if (dist < 2.6) {
+          const list = ['HIGH_STRIKE', 'MID_SPIN', 'LOW_SWEEP', 'LAUNCHER', 'BLADE_SLASH'];
+          if (ai.ki >= 50) list.push('KIRLIAN_VORTEX');
+          executeCmd(ai, list[Math.floor(Math.random() * list.length)], true);
+        } else if (dist > 5.8 && ai.ki >= 25 && Math.random() < 0.45) {
+          executeCmd(ai, 'BOLT_45', true);
+        }
+      }
+      return { fwd, right };
+    }
+
+    // =========================================================================
+    // 6. 4D TESSERACT CLOCK RENDERER & MAIN 60FPS LOOP
+    // =========================================================================
+    const tessCanvas = document.getElementById('tesseract-canvas');
+    const tessCtx = tessCanvas.getContext('2d');
+    const tessVerts = Array.from({ length: 16 }, (_, i) => [
+      (i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1
+    ]);
+    const tessEdges = [];
+    for (let i = 0; i < 16; i++) {
+      for (let b = 0; b < 4; b++) {
+        const j = i ^ (1 << b);
+        if (i < j) tessEdges.push([i, j]);
+      }
+    }
+
+    function draw4DTesseract(tSec) {
+      const W = tessCanvas.width, H = tessCanvas.height;
+      tessCtx.clearRect(0, 0, W, H);
+      const a1 = tSec * 1.1, a2 = tSec * 0.78;
+      const c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2);
+
+      const pts = tessVerts.map(([x, y, z, w]) => {
+        const x1 = x * c1 - w * s1, w1 = x * s1 + w * c1;
+        const y1 = y * c2 - z * s2, z1 = y * s2 + z * c2;
+        const s3d = 1 / (2.7 - w1);
+        const persp = 1.9 / (2.5 - z1 * s3d);
+        return [W / 2 + x1 * s3d * persp * 34, H / 2 + y1 * s3d * persp * 34];
+      });
+
+      tessCtx.lineWidth = 1.5;
+      tessEdges.forEach(([i, j], idx) => {
+        tessCtx.strokeStyle = idx % 2 === 0 ? '#00f0ff' : '#c084fc';
+        tessCtx.beginPath();
+        tessCtx.moveTo(pts[i][0], pts[i][1]);
+        tessCtx.lineTo(pts[j][0], pts[j][1]);
+        tessCtx.stroke();
+      });
+    }
+
+    function resetRound(announceIt = true) {
+      fighters[0].pos.set(-3.2, 0, 0); fighters[0].vel.set(0, 0, 0);
+      fighters[1].pos.set(3.2, 0, 0);  fighters[1].vel.set(0, 0, 0);
+      fighters.forEach(f => {
+        f.hp = f.maxHp; f.lagHp = f.maxHp; f.stam = 100; f.ki = 50;
+        f.grounded = true; f.ducking = false; f.guarding = false;
+        f.hitStun = 0; f.attack = null; f.combo = 0;
+      });
+      bolts.forEach(b => scene.remove(b.m)); bolts.length = 0;
+      State.timer = 99; State.roundOver = false;
+      if (announceIt) announce(`ROUND ${State.round} // FIGHT!`);
+    }
+
+    function applySkin(f, key) {
+      f.skin = key;
+      f.mesh.bodyMat.map = skinTextures[key];
+      f.mesh.bodyMat.needsUpdate = true;
+    }
+
+    const _camFwd = new THREE.Vector3();
+    const _camRgt = new THREE.Vector3();
+
+    function stepFighter(f, opp, moveIn, dt) {
+      const pal = SKIN_PALETTES[f.skin];
+      f.stam = Math.min(100, f.stam + 16 * dt);
+      f.ki = Math.min(100, f.ki + 5 * dt);
+      if (f.lagHp > f.hp) f.lagHp = Math.max(f.hp, f.lagHp - 280 * dt);
+      if (State.mode === 'training') { f.hp = f.maxHp; f.lagHp = f.maxHp; f.ki = 100; }
+
+      if (f.hitStun > 0) f.hitStun = Math.max(0, f.hitStun - dt);
+      if (f.comboTimer > 0) {
+        f.comboTimer -= dt;
+        if (f.comboTimer <= 0) {
+          f.combo = 0;
+          document.getElementById(f.id === 1 ? 'p1-combo' : 'p2-combo').classList.remove('show');
+        }
+      }
+
+      const toOpp = new THREE.Vector3().subVectors(opp.pos, f.pos);
+      toOpp.y = 0;
+      const dist = toOpp.length();
+      if (dist > 0.05) f.facing.copy(toOpp).divideScalar(dist);
+      f.yaw = Math.atan2(f.facing.x, f.facing.z);
+
+      if (f.hitStun <= 0 && !f.guarding && (Math.abs(moveIn.fwd) > 0.05 || Math.abs(moveIn.right) > 0.05)) {
+        camera.getWorldDirection(_camFwd);
+        _camFwd.y = 0; _camFwd.normalize();
+        _camRgt.set(-_camFwd.z, 0, _camFwd.x);
+        const mv = new THREE.Vector3().addScaledVector(_camFwd, moveIn.fwd).addScaledVector(_camRgt, moveIn.right);
+        if (mv.lengthSq() > 0.001) {
+          mv.normalize();
+          const spd = (f.ducking ? 3.2 : 6.4) * pal.speed;
+          f.pos.addScaledVector(mv, spd * dt);
+          f.phase += dt * 13;
+        }
+      } else {
+        f.phase += dt * 4;
+      }
+
+      f.pos.addScaledVector(f.vel, dt);
+      f.vel.x *= Math.pow(0.05, dt);
+      f.vel.z *= Math.pow(0.05, dt);
+
+      if (!f.grounded) {
+        f.vel.y -= 26 * dt;
+        if (f.pos.y <= 0) { f.pos.y = 0; f.vel.y = 0; f.grounded = true; }
+      }
+
+      // Arena & Separation constraints
+      const rad = Math.hypot(f.pos.x, f.pos.z);
+      if (rad > ARENA_RADIUS - 0.8) {
+        const s = (ARENA_RADIUS - 0.8) / rad;
+        f.pos.x *= s; f.pos.z *= s;
+      }
+      if (dist < 1.25 && dist > 0.001) {
+        const push = (1.25 - dist) * 0.5;
+        f.pos.addScaledVector(f.facing, -push);
+      }
+
+      // Attack resolution
+      if (f.attack) {
+        const a = f.attack;
+        a.t += dt;
+        if (a.type === 'BOLT_45') {
+          if (!a.fired && a.t >= 0.12) {
+            a.fired = true;
+            const bm = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.24, 1),
+              new THREE.MeshBasicMaterial({ color: f.id === 1 ? 0x00f0ff : 0xfbbf24 })
+            );
+            bm.position.copy(f.pos).add(new THREE.Vector3(0, 1.35, 0)).addScaledVector(f.facing, 0.9);
+            scene.add(bm);
+            bolts.push({ owner: f, m: bm, dir: f.facing.clone(), life: 1.4 });
+          }
+        } else if (!a.hit && a.t >= a.s && a.t <= a.e) {
+          if (f.pos.distanceTo(opp.pos) <= a.range) {
+            a.hit = true;
+            applyStrike(f, opp, a.dmg, a.kb, a.lift, a.h);
+          }
+        }
+        if (a.t >= a.dur) f.attack = null;
+      }
+
+      // Rig Pose Update
+      const m = f.mesh;
+      m.root.position.copy(f.pos);
+      m.root.rotation.y = f.yaw;
+      m.shield.visible = f.guarding;
+      m.rig.scale.y = (f.ducking && f.grounded) ? 0.68 : 1.0;
+
+      const sw = Math.sin(f.phase) * 0.45;
+      m.leftLeg.rotation.x = sw;
+      m.rightLeg.rotation.x = -sw;
+      m.leftArm.rotation.x = f.guarding ? -1.4 : -0.5 - sw * 0.5;
+      m.rightArm.rotation.x = f.guarding ? -1.4 : -0.6 + sw * 0.5;
+      m.rig.rotation.y = 0;
+
+      if (f.attack) {
+        const p = Math.sin((f.attack.t / f.attack.dur) * Math.PI);
+        if (f.attack.type === 'KIRLIAN_VORTEX') {
+          m.rig.rotation.y = (f.attack.t / f.attack.dur) * Math.PI * 4;
+          m.rightArm.rotation.x = -1.57; m.leftArm.rotation.x = -1.57;
+        } else if (f.attack.type === 'LOW_SWEEP' || f.attack.type === 'MID_SPIN') {
+          m.rightLeg.rotation.x = -1.9 * p;
+        } else {
+          m.rightArm.rotation.x = -2.2 * p;
+        }
+      }
+    }
+
+    const fftCanvas = document.getElementById('fft-canvas');
+    const modalEl = document.getElementById('options-modal');
+    const wdNotice = document.getElementById('watchdog-notice');
+
+    function toggleModal(fromWatchdog = false) {
+      State.paused = !State.paused;
+      modalEl.classList.toggle('open', State.paused);
+      wdNotice.style.display = fromWatchdog ? 'block' : 'none';
+      if (State.paused) {
+        document.getElementById('prev-arena').getContext('2d').drawImage(arenaCanvas, 0, 0, 128, 128);
+        document.getElementById('prev-skin').getContext('2d').drawImage(skinCanvases[State.p1Skin], 0, 0, 128, 128);
+      }
+    }
+
+    let lastT = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const rawDt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      draw4DTesseract(now * 0.001);
+      dsp.drawFFT(fftCanvas);
+
+      monoliths.forEach((m, idx) => {
+        m.position.y = 2.3 + Math.sin(now * 0.002 + idx * 0.6) * 0.3;
+      });
+
+      if (!State.paused) {
+        // 30s Universal Hardware Idle Watchdog (disabled in AI vs AI spectator)
+        if (State.mode !== 'aivsai') {
+          State.idleSeconds += rawDt;
+          const rem = Math.max(0, 30 - State.idleSeconds);
+          document.getElementById('wd-pill').textContent = `IDLE: ${rem.toFixed(1)}s`;
+          if (State.idleSeconds >= 30.0) {
+            State.idleSeconds = 0;
+            toggleModal(true);
+            return;
+          }
+        } else {
+          document.getElementById('wd-pill').textContent = 'AI SPECTATOR';
+        }
+
+        if (State.hitstop > 0) {
+          State.hitstop -= rawDt;
+        } else {
+          const dt = rawDt;
+
+          if (!State.roundOver && State.mode !== 'training') {
+            State.timerAcc += dt;
+            if (State.timerAcc >= 1) {
+              State.timerAcc -= 1;
+              State.timer = Math.max(0, State.timer - 1);
+            }
+          }
+
+          // P1 Input or AI
+          let p1Move = { fwd: 0, right: 0 };
+          if (State.mode === 'aivsai') {
+            p1Move = runFighterAI(fighters[0], fighters[1], dt);
+          } else {
+            const kf = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
+            const kr = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+            p1Move = {
+              fwd: Math.max(-1, Math.min(1, kf - vStick.y)),
+              right: Math.max(-1, Math.min(1, kr + vStick.x))
+            };
+          }
+
+          // P2 Input or AI
+          let p2Move = { fwd: 0, right: 0 };
+          if (State.mode === '2p') {
+            p2Move = {
+              fwd: (keys['ArrowUp'] ? 1 : 0) - (keys['ArrowDown'] ? 1 : 0),
+              right: (keys['ArrowRight'] ? 1 : 0) - (keys['ArrowLeft'] ? 1 : 0)
+            };
+          } else {
+            p2Move = runFighterAI(fighters[1], fighters[0], dt);
+          }
+
+          stepFighter(fighters[0], fighters[1], p1Move, dt);
+          stepFighter(fighters[1], fighters[0], p2Move, dt);
+
+          // Projectiles
+          for (let i = bolts.length - 1; i >= 0; i--) {
+            const b = bolts[i];
+            b.life -= dt;
+            b.m.position.addScaledVector(b.dir, 22 * dt);
+            b.m.rotation.y += dt * 14;
+            const tgt = b.owner.id === 1 ? fighters[1] : fighters[0];
+            if (b.m.position.distanceTo(tgt.pos.clone().add(new THREE.Vector3(0, 1.25, 0))) < 0.95) {
+              applyStrike(b.owner, tgt, 95, 5.8, 2.2, 'high');
+              scene.remove(b.m); bolts.splice(i, 1); continue;
+            }
+            if (b.life <= 0) { scene.remove(b.m); bolts.splice(i, 1); }
+          }
+
+          // Sparks
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.life -= dt;
+            s.vel.y -= 16 * dt;
+            s.m.position.addScaledVector(s.vel, dt);
+            if (s.life <= 0) { scene.remove(s.m); sparks.splice(i, 1); }
+          }
+
+          // Round Evaluation
+          if (!State.roundOver && (fighters[0].hp <= 0 || fighters[1].hp <= 0 || State.timer <= 0)) {
+            State.roundOver = true;
+            State.roundDelay = 2.4;
+            const win = fighters[0].hp > fighters[1].hp ? fighters[0] : (fighters[1].hp > fighters[0].hp ? fighters[1] : null);
+            if (win) {
+              win.wins++;
+              announce(`${SKIN_PALETTES[win.skin].name} WINS ROUND ${State.round}!`, 2100);
+            } else {
+              announce('DOUBLE K.O. // DRAW', 2100);
+            }
+          } else if (State.roundOver) {
+            State.roundDelay -= dt;
+            if (State.roundDelay <= 0) {
+              if (fighters[0].wins >= 2 || fighters[1].wins >= 2) {
+                const champ = fighters[0].wins >= 2 ? fighters[0] : fighters[1];
+                announce(`${SKIN_PALETTES[champ.skin].name} — CHAMPION!`, 2400);
+                fighters[0].wins = 0; fighters[1].wins = 0; State.round = 1;
+              } else {
+                State.round++;
+              }
+              resetRound(true);
+            }
+          }
+        }
+      }
+
+      // Camera Rig Tracking
+      const p1 = fighters[0], p2 = fighters[1];
+      const mid = new THREE.Vector3().addVectors(p1.pos, p2.pos).multiplyScalar(0.5);
+      const sep = p1.pos.distanceTo(p2.pos);
+      const toOpp = new THREE.Vector3().subVectors(p2.pos, p1.pos).setY(0);
+      if (toOpp.lengthSq() > 0.01) toOpp.normalize(); else toOpp.set(1, 0, 0);
+      const rgt = new THREE.Vector3(-toOpp.z, 0, toOpp.x);
+
+      const targetCam = new THREE.Vector3();
+      if (State.camMode === 'ARC') {
+        targetCam.copy(mid).addScaledVector(rgt, Math.max(6.8, Math.min(14, sep * 0.9 + 5.2)));
+        targetCam.y = 2.55;
+      } else if (State.camMode === 'OTS') {
+        targetCam.copy(p1.pos).addScaledVector(toOpp, -4.5).addScaledVector(rgt, 1.3);
+        targetCam.y = p1.pos.y + 2.45;
+      } else {
+        targetCam.copy(mid).addScaledVector(rgt, 8.8);
+        targetCam.y = 6.8;
+      }
+      camera.position.lerp(targetCam, 0.14);
+      if (State.shake > 0) {
+        camera.position.x += (Math.random() - 0.5) * State.shake;
+        camera.position.y += (Math.random() - 0.5) * State.shake;
+        State.shake = Math.max(0, State.shake - rawDt * 2.4);
+      }
+      camera.lookAt(mid.x, 1.25, mid.z);
+
+      p1Light.position.set(p1.pos.x, p1.pos.y + 3, p1.pos.z);
+      p2Light.position.set(p2.pos.x, p2.pos.y + 3, p2.pos.z);
+
+      // Sync HUD
+      document.getElementById('p1-hp').style.width = `${(p1.hp / p1.maxHp) * 100}%`;
+      document.getElementById('p1-hp-lag').style.width = `${(p1.lagHp / p1.maxHp) * 100}%`;
+      document.getElementById('p1-stam').style.width = `${p1.stam}%`;
+      document.getElementById('p1-ki').style.width = `${p1.ki}%`;
+
+      document.getElementById('p2-hp').style.width = `${(p2.hp / p2.maxHp) * 100}%`;
+      document.getElementById('p2-hp-lag').style.width = `${(p2.lagHp / p2.maxHp) * 100}%`;
+      document.getElementById('p2-stam').style.width = `${p2.stam}%`;
+      document.getElementById('p2-ki').style.width = `${p2.ki}%`;
+
+      document.querySelectorAll('#p1-pips .pip').forEach((el, i) => el.classList.toggle('won', i < p1.wins));
+      document.querySelectorAll('#p2-pips .pip').forEach((el, i) => el.classList.toggle('won', i < p2.wins));
+      document.getElementById('round-label').textContent = State.mode === 'training' ? 'TRAINING' : `ROUND ${State.round}`;
+      document.getElementById('clock-val').textContent = State.mode === 'training' ? '∞' : String(Math.ceil(State.timer)).padStart(2, '0');
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 7. UI BUTTON & SELECTOR WIRING
+    // =========================================================================
+    function syncLabels() {
+      const mMap = { '1p': '1P VS AI', 'aivsai': 'AI VS AI', '2p': '2P LOCAL', 'training': 'TRAINING' };
+      document.getElementById('btn-mode').textContent = `MODE: ${mMap[State.mode]}`;
+      document.getElementById('btn-cam').textContent = `CAM: ${State.camMode}`;
+      document.getElementById('p1-name').textContent = SKIN_PALETTES[State.p1Skin].name;
+      document.getElementById('p2-name').textContent = `${SKIN_PALETTES[State.p2Skin].name}${State.mode === '2p' ? '' : ' [AI]'}`;
+      document.getElementById('sel-mode').value = State.mode;
+      document.getElementById('sel-p1').value = State.p1Skin;
+      document.getElementById('sel-p2').value = State.p2Skin;
+      document.getElementById('sel-cam').value = State.camMode;
+    }
+
+    document.getElementById('btn-options').addEventListener('click', () => toggleModal(false));
+    document.getElementById('btn-close-modal').addEventListener('click', () => toggleModal(false));
+
+    document.getElementById('btn-mode').addEventListener('click', () => {
+      const order = ['1p', 'aivsai', '2p', 'training'];
+      State.mode = order[(order.indexOf(State.mode) + 1) % order.length];
+      syncLabels();
+      resetRound(true);
+    });
+
+    document.getElementById('btn-cam').addEventListener('click', () => {
+      const order = ['ARC', 'OTS', 'HIGH'];
+      State.camMode = order[(order.indexOf(State.camMode) + 1) % order.length];
+      syncLabels();
+    });
+
+    document.getElementById('btn-bgm').addEventListener('click', e => {
+      dsp.setBGM(!dsp.bgmOn);
+      e.target.textContent = `BGM: ${dsp.bgmOn ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', dsp.bgmOn);
+    });
+
+    document.getElementById('btn-sfx').addEventListener('click', e => {
+      dsp.setSFX(!dsp.sfxOn);
+      e.target.textContent = `SFX: ${dsp.sfxOn ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', dsp.sfxOn);
+    });
+
+    document.getElementById('sel-mode').addEventListener('change', e => { State.mode = e.target.value; syncLabels(); resetRound(true); });
+    document.getElementById('sel-p1').addEventListener('change', e => { applySkin(fighters[0], e.target.value); syncLabels(); });
+    document.getElementById('sel-p2').addEventListener('change', e => { applySkin(fighters[1], e.target.value); syncLabels(); });
+    document.getElementById('sel-cam').addEventListener('change', e => { State.camMode = e.target.value; syncLabels(); });
+
+    document.getElementById('sel-shader').addEventListener('change', e => {
+      const v = e.target.value;
+      document.getElementById('cpile-crt').style.opacity = (v === 'all' || v === 'crt') ? '1' : '0';
+      document.getElementById('cpile-kirlian').style.opacity = (v === 'all' || v === 'kirlian') ? '1' : '0';
+    });
+
+    document.getElementById('sel-track').addEventListener('change', e => { dsp.track = e.target.value; });
+
+    document.getElementById('btn-reset-match').addEventListener('click', () => {
+      fighters[0].wins = 0; fighters[1].wins = 0; State.round = 1;
+      resetRound(true);
+      toggleModal(false);
+    });
+
+    document.getElementById('btn-export-tex').addEventListener('click', () => {
+      const out = document.createElement('canvas');
+      out.width = 512; out.height = 512;
+      out.getContext('2d').drawImage(arenaCanvas, 0, 0, 512, 512);
+      const a = document.createElement('a');
+      a.download = 'street_striker_3d_hires_arena.png';
+      a.href = out.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    syncLabels();
+    announce('ROUND 1 // FIGHT!', 1500);
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
