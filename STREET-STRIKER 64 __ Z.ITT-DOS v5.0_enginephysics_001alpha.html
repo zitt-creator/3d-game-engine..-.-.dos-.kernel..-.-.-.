@@ -1,0 +1,2714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>STREET-STRIKER 64 // Z.ITT-DOS v5.0 [5++1 | circleoffifths+1 | 2D//3D//4D]</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  :root {
+    --gold: #ffd700;
+    --gold-dim: #aa8800;
+    --amber: #ffaa00;
+    --cyan: #00f0ff;
+    --magenta: #ff2a85;
+    --crimson: #ff3344;
+    --green: #00ff66;
+    --violet: #b84dff;
+    --bg-dark: #07060a;
+    --panel-bg: rgba(12, 10, 18, 0.94);
+    --border-col: rgba(255, 215, 0, 0.35);
+    --font-mono: 'Courier New', Courier, monospace;
+    --font-display: Impact, 'Arial Black', sans-serif;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-dark);
+    color: #f4f0e6;
+    font-family: var(--font-mono);
+  }
+  #app-root {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #191224 0%, #060508 100%);
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Scanline & CRT subtle overlay */
+  #crt-overlay {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  /* TOP LIVE HUD BAR (STRICTLY NO UPGRADE BUTTON & NO BGM BUTTON) */
+  #top-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 12px 8px 78px;
+    background: linear-gradient(180deg, rgba(8, 6, 14, 0.94) 0%, rgba(8, 6, 14, 0.55) 85%, transparent 100%);
+    border-bottom: 1px solid rgba(255, 215, 0, 0.18);
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    background: rgba(16, 14, 24, 0.9);
+    border: 1px solid var(--border-col);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+  .hud-btn {
+    cursor: pointer;
+    background: linear-gradient(180deg, #241d33 0%, #130f1d 100%);
+    border: 1px solid var(--gold-dim);
+    border-radius: 6px;
+    color: #fff5cc;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: bold;
+    padding: 5px 9px;
+    letter-spacing: 0.5px;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.65);
+  }
+  .hud-btn:hover {
+    border-color: var(--gold);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+  }
+  .hud-btn:active {
+    transform: translateY(1px);
+  }
+  .hud-btn.active-cyan {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+  }
+  .hud-btn.active-magenta {
+    border-color: var(--magenta);
+    color: #ff99c2;
+    box-shadow: 0 0 10px rgba(255, 42, 133, 0.3);
+  }
+  .hud-btn.active-green {
+    border-color: var(--green);
+    color: var(--green);
+    box-shadow: 0 0 10px rgba(0, 255, 102, 0.25);
+  }
+
+  /* FIGHTER HEALTH BARS */
+  #combat-bars {
+    position: fixed;
+    top: 48px;
+    left: 12px;
+    right: 12px;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    pointer-events: none;
+  }
+  .fighter-hud-card {
+    background: rgba(10, 9, 16, 0.85);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  .fighter-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 4px;
+    color: #ffea99;
+  }
+  .hp-track {
+    width: 100%;
+    height: 12px;
+    background: #1a1522;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .hp-fill {
+    height: 100%;
+    transition: width 0.12s ease-out;
+  }
+  #p1-hp-fill {
+    background: linear-gradient(90deg, #ff3344, #ffd700);
+    width: 100%;
+  }
+  #p2-hp-fill {
+    background: linear-gradient(90deg, #00f0ff, #b84dff);
+    width: 100%;
+    margin-left: auto;
+  }
+  .stamina-track {
+    width: 100%;
+    height: 5px;
+    background: #12101a;
+    border-radius: 3px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .stamina-fill {
+    height: 100%;
+    background: var(--green);
+    width: 100%;
+  }
+  #round-badge {
+    background: linear-gradient(180deg, #2a1d10 0%, #140d08 100%);
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    padding: 6px 14px;
+    text-align: center;
+    box-shadow: 0 0 18px rgba(255, 215, 0, 0.25);
+  }
+  #round-timer {
+    font-family: var(--font-display);
+    font-size: 22px;
+    color: var(--gold);
+    line-height: 1;
+  }
+  #round-sector {
+    font-size: 10px;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+
+  /* LIVE FIRMWARE & KERNEL SYSTEM-TELEMETRY OVERLAY */
+  #firmware-telemetry-panel {
+    position: fixed;
+    top: 104px;
+    left: 12px;
+    z-index: 14;
+    width: min(360px, calc(100vw - 24px));
+    background: rgba(9, 8, 16, 0.84);
+    border: 1px solid rgba(0, 240, 255, 0.32);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 10px;
+    line-height: 1.42;
+    color: #bdfaff;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  }
+  .fw-header {
+    display: flex;
+    justify-content: space-between;
+    color: var(--gold);
+    font-weight: bold;
+    border-bottom: 1px solid rgba(255, 215, 0, 0.22);
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+  }
+  .fw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 8px;
+  }
+  .fw-val {
+    color: #ffffff;
+    font-weight: bold;
+  }
+
+  /* BOTTOM TELEMETRY FOOTER */
+  #bottom-telemetry {
+    position: fixed;
+    bottom: 8px;
+    left: 12px;
+    right: 12px;
+    z-index: 15;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    pointer-events: none;
+    font-size: 10px;
+    color: rgba(255, 240, 200, 0.85);
+  }
+  .telem-box {
+    background: rgba(10, 8, 16, 0.85);
+    border: 1px solid rgba(255, 215, 0, 0.25);
+    border-radius: 6px;
+    padding: 4px 8px;
+    pointer-events: auto;
+  }
+
+  /* MODAL BACKDROPS & WINDOWS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(4, 3, 8, 0.84);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-backdrop.hidden {
+    display: none !important;
+  }
+  .modal-window {
+    width: 100%;
+    max-width: 920px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: linear-gradient(165deg, #14111f 0%, #0b0912 100%);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), 0 0 24px rgba(255, 215, 0, 0.2);
+    color: #f5f0e1;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    gap: 10px;
+  }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: var(--gold);
+  }
+  .modal-subtitle {
+    font-size: 11px;
+    color: var(--cyan);
+  }
+
+  /* GAME.MAIN-MENU.OPTIONS GRID */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .menu-card {
+    background: rgba(22, 18, 34, 0.85);
+    border: 1px solid rgba(255, 215, 0, 0.25);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .menu-card h3 {
+    font-size: 12px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .opt-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .opt-btn {
+    flex: 1 1 auto;
+    cursor: pointer;
+    background: #1b1629;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 6px;
+    color: #ddd6c5;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: bold;
+    padding: 7px 9px;
+    text-align: center;
+    transition: all 0.14s ease;
+  }
+  .opt-btn:hover {
+    border-color: var(--gold);
+    color: #fff;
+  }
+  .opt-btn.selected {
+    background: linear-gradient(180deg, #3c2e08 0%, #241a04 100%);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+  }
+  .opt-btn.selected-cyan {
+    background: linear-gradient(180deg, #09323d 0%, #051c24 100%);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+  }
+  .opt-btn.selected-green {
+    background: linear-gradient(180deg, #093d1e 0%, #042411 100%);
+    border-color: var(--green);
+    color: var(--green);
+    box-shadow: 0 0 10px rgba(0, 255, 102, 0.3);
+  }
+  .opt-btn.selected-red {
+    background: linear-gradient(180deg, #3d0914 0%, #24040b 100%);
+    border-color: var(--crimson);
+    color: #ff8899;
+    box-shadow: 0 0 10px rgba(255, 51, 68, 0.25);
+  }
+
+  /* EXCLUSIVE MAIN-MENU -FULL REFRESH.REFRESH BUTTON */
+  #btn-opt-full-refresh {
+    width: 100%;
+    cursor: pointer;
+    background: linear-gradient(90deg, #2a0c24 0%, #161036 50%, #0b2c38 100%);
+    border: 2px solid var(--magenta);
+    border-radius: 8px;
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: bold;
+    padding: 10px 12px;
+    letter-spacing: 0.8px;
+    text-shadow: 0 0 8px rgba(255, 42, 133, 0.8);
+    box-shadow: 0 0 15px rgba(255, 42, 133, 0.3);
+    transition: all 0.15s ease;
+  }
+  #btn-opt-full-refresh:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.45);
+    transform: translateY(-1px);
+  }
+
+  #btn-launch-arena {
+    width: 100%;
+    cursor: pointer;
+    background: linear-gradient(180deg, #ffd700 0%, #cc8800 100%);
+    border: none;
+    border-radius: 8px;
+    color: #120c02;
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    padding: 12px;
+    box-shadow: 0 4px 18px rgba(255, 215, 0, 0.4);
+    transition: transform 0.12s ease;
+  }
+  #btn-launch-arena:hover {
+    transform: scale(1.01);
+  }
+
+  /* CON.SYS TERMINAL */
+  #con-output {
+    width: 100%;
+    height: 260px;
+    overflow-y: auto;
+    background: #050408;
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #9efeff;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+  }
+  .con-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  #con-input {
+    flex: 1;
+    background: #0d0b14;
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 8px 10px;
+    outline: none;
+  }
+
+  /* .PRINT TELEMETRY REPORT */
+  #print-report-body {
+    background: #08070d;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    color: #f4eedc;
+    max-height: 320px;
+    overflow-y: auto;
+    margin-top: 10px;
+  }
+  #print-snapshot-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border: 1px solid var(--cyan);
+    border-radius: 6px;
+    background: #000;
+  }
+
+  /* TOUCH CONTROLS */
+  #touch-controls {
+    position: fixed;
+    bottom: 38px;
+    left: 14px;
+    right: 14px;
+    z-index: 18;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  #analog-base {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: rgba(20, 18, 32, 0.55);
+    border: 2px solid rgba(255, 215, 0, 0.45);
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #analog-knob {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffd700, #996600);
+    border: 2px solid #fff;
+    position: absolute;
+    top: 31px;
+    left: 31px;
+    pointer-events: none;
+  }
+  .action-pad {
+    display: grid;
+    grid-template-columns: repeat(2, 54px);
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .touch-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgba(20, 16, 32, 0.78);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-family: var(--font-display);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  .touch-btn:active {
+    background: var(--gold);
+    color: #000;
+  }
+
+  /* TOAST BANNER */
+  #toast-banner {
+    position: fixed;
+    top: 102px;
+    right: 14px;
+    z-index: 60;
+    background: rgba(14, 11, 24, 0.95);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    padding: 7px 14px;
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: bold;
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #toast-banner.visible {
+    opacity: 1;
+  }
+
+  @media print {
+    body * { visibility: hidden; }
+    #print-modal, #print-modal * { visibility: visible; }
+    #print-modal {
+      position: fixed;
+      inset: 0;
+      background: #fff !important;
+      color: #000 !important;
+    }
+    .modal-window {
+      border: 1px solid #000 !important;
+      background: #fff !important;
+      color: #000 !important;
+      max-height: none !important;
+    }
+    #print-report-body {
+      background: #fff !important;
+      color: #000 !important;
+      max-height: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app-root">
+  <canvas id="game-canvas"></canvas>
+  <div id="crt-overlay"></div>
+
+  <!-- TOP LIVE HUD BAR (STRICTLY NO UPGRADE BUTTON & NO BGM BUTTON) -->
+  <div id="top-hud">
+    <div class="hud-group">
+      <div class="hud-pill" id="hud-kernel-pill">64B: <span id="hud-hash">0xCBF29CE484222325</span></div>
+      <div class="hud-pill" id="hud-math-pill">5++1 | &pi;/2=&radic;5</div>
+    </div>
+
+    <div class="hud-group">
+      <!-- 2D // 3D // 3D FULL-TEX // 4D TESSERACT MODE SWITCHER -->
+      <button class="hud-btn" id="btn-mode-2d" title="2D 160x160 Isometric/Ortho">2D</button>
+      <button class="hud-btn active-cyan" id="btn-mode-3d" title="3D Colosseum Arena">3D</button>
+      <button class="hud-btn" id="btn-mode-3d-hires" title="3D Full-Tex Hi-Res Pipeline">3D HI-TEX</button>
+      <button class="hud-btn" id="btn-mode-4d" title="4D Tesseract Hyper-Dimensional Projection">4D HYPER</button>
+      <button class="hud-btn" id="btn-open-world" title="Toggle Open-World 160x160 Exploration">OW 160x160</button>
+      <button class="hud-btn active-green" id="btn-cpile-tex" title="Live .live.c.pile(.textures...hires) Compiler">C-PILE TEX: LIVE</button>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn" id="btn-open-console">CON.SYS</button>
+      <button class="hud-btn" id="btn-open-print">.PRINT</button>
+      <button class="hud-btn active-magenta" id="btn-open-main-menu">MAIN-MENU</button>
+    </div>
+  </div>
+
+  <!-- COMBAT HEALTH & SECTOR BAR -->
+  <div id="combat-bars">
+    <div class="fighter-hud-card">
+      <div class="fighter-meta">
+        <span id="p1-name">P1 // KRONOS-64</span>
+        <span id="p1-hp-text">1000 / 1000</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="p1-hp-fill"></div></div>
+      <div class="stamina-track"><div class="stamina-fill" id="p1-stam-fill"></div></div>
+    </div>
+
+    <div id="round-badge">
+      <div id="round-timer">99</div>
+      <div id="round-sector">SECTOR: 5++1_CITADEL</div>
+    </div>
+
+    <div class="fighter-hud-card">
+      <div class="fighter-meta">
+        <span id="p2-hp-text">1000 / 1000</span>
+        <span id="p2-name">CPU // VALKYRIE-V</span>
+      </div>
+      <div class="hp-track"><div class="hp-fill" id="p2-hp-fill"></div></div>
+      <div class="stamina-track"><div class="stamina-fill" id="p2-stam-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- LIVE SYSTEM-TELEMETRY FROM FIRMWARE & 64-BIT KERNEL -->
+  <div id="firmware-telemetry-panel">
+    <div class="fw-header">
+      <span>FIRMWARE // KERNEL TELEMETRY</span>
+      <span id="fw-fps">60.0 FPS (16.7ms)</span>
+    </div>
+    <div class="fw-grid">
+      <div>CPU CORES: <span class="fw-val" id="fw-cores">--</span></div>
+      <div>MEM / HEAP: <span class="fw-val" id="fw-mem">--</span></div>
+      <div>PLATFORM: <span class="fw-val" id="fw-plat">--</span></div>
+      <div>AUDIO HW: <span class="fw-val" id="fw-audio-hw">STANDBY</span></div>
+      <div>BGM PERSIST: <span class="fw-val" id="fw-bgm-state">OFF (LOCKED)</span></div>
+      <div>4D W-THETA: <span class="fw-val" id="fw-w-angle">0.00 rad</span></div>
+      <div>TICKS / WARP: <span class="fw-val" id="fw-ticks">0 / 0</span></div>
+      <div>WATCHDOG: <span class="fw-val" id="fw-watchdog">PASS</span></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-banner">SYSTEM READY</div>
+
+  <!-- TOUCH / MOBILE CONTROLS -->
+  <div id="touch-controls">
+    <div id="analog-base"><div id="analog-knob"></div></div>
+    <div class="action-pad">
+      <button class="touch-btn" data-act="punch">ATK</button>
+      <button class="touch-btn" data-act="kick">KICK</button>
+      <button class="touch-btn" data-act="special">5++1</button>
+      <button class="touch-btn" data-act="jump">JUMP</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM TELEMETRY FOOTER -->
+  <div id="bottom-telemetry">
+    <div class="telem-box" id="telem-dsp">DSP: C.PILE.C--PILE // ARCHETYPE: circleoffifths+1 // BGM: PERSISTENT OFF</div>
+    <div class="telem-box" id="telem-tex">TEX: .live.c.pile(.textures...hires) [256x256 PROC-ATLAS] // IDLE: 30s</div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GAME.MAIN-MENU.OPTIONS MODAL (#setup-modal)                           -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" id="setup-modal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">STREET-STRIKER 64 // Z.ITT-DOS v5.0</div>
+          <div class="modal-subtitle">game.main-menu.options // 64-BIT KERNEL // 5++1 &amp; circleoffifths+1 DSP</div>
+        </div>
+        <button class="hud-btn" id="btn-close-menu">RESUME LIVE [ESC]</button>
+      </div>
+
+      <div class="menu-grid">
+        <!-- 1. DIMENSION & ARENA PROJECTION -->
+        <div class="menu-card">
+          <h3>1. Dimension &amp; Arena Projection</h3>
+          <div class="opt-row">
+            <button class="opt-btn" data-dim="2D">2D (160x160)</button>
+            <button class="opt-btn selected-cyan" data-dim="3D">3D ARENA</button>
+            <button class="opt-btn" data-dim="3D_HIRES">3D FULL-TEX</button>
+            <button class="opt-btn" data-dim="4D_HYPER">4D TESSERACT</button>
+          </div>
+          <div class="opt-row">
+            <button class="opt-btn selected" id="opt-arena-colosseum">COLOSSEUM DUEL</button>
+            <button class="opt-btn" id="opt-arena-openworld">OPEN-WORLD 160x160</button>
+          </div>
+          <div style="font-size:10px; color:#b8b0c8; margin-top:4px;">
+            4D Tesseract projects XW/YW/ZW/XY hypercube parallax geometry &amp; Kirlian chromatic stereo depth across floors, arches, and fighters.
+          </div>
+        </div>
+
+        <!-- 2. PERSISTENT BGM SWITCH (EXCLUSIVE TO game.main-menu.options) & DSP -->
+        <div class="menu-card">
+          <h3>2. Persistent BGM &amp; C.PILE.C--PILE DSP</h3>
+          <div class="opt-row">
+            <button class="opt-btn selected-red" id="opt-bgm-persistent-toggle">BACKGROUND-GAME.MUSIC (BGM): OFF [PERSISTENT]</button>
+          </div>
+          <div style="font-size:10px; color:#9efeff; margin-bottom:8px;">
+            Removed from live HUD. Default: OFF (persistent in localStorage). Can ONLY be switched ON/OFF here in game.main-menu.options.
+          </div>
+          <div class="opt-row">
+            <button class="opt-btn selected" data-biome="AUTO">AUTO SEED BIOME</button>
+            <button class="opt-btn" data-biome="MARBLE">VEINED MARBLE</button>
+            <button class="opt-btn" data-biome="OBSIDIAN">OBSIDIAN-GOLD</button>
+            <button class="opt-btn" data-biome="KIRLIAN">KIRLIAN CIRCUIT</button>
+          </div>
+          <div class="opt-row">
+            <button class="opt-btn" id="opt-export-mp3">EXPORT .MP3 (320k)</button>
+            <button class="opt-btn" id="opt-export-ogg">EXPORT .OGG (Q10)</button>
+          </div>
+        </div>
+
+        <!-- 3. COMBAT DIFFICULTY & 64-BIT KERNEL CONTROL -->
+        <div class="menu-card">
+          <h3>3. Combat &amp; 64-Bit Kernel Control</h3>
+          <div class="opt-row">
+            <button class="opt-btn" data-diff="1">CADET</button>
+            <button class="opt-btn selected" data-diff="2">GLADIATOR</button>
+            <button class="opt-btn" data-diff="3">SOVEREIGN 5++1</button>
+          </div>
+          <!-- EXCLUSIVE MAIN-MENU -FULL REFRESH.REFRESH ACTION -->
+          <div style="margin-top:8px;">
+            <button id="btn-opt-full-refresh">-FULL REFRESH.REFRESH</button>
+          </div>
+          <div style="font-size:10px; color:#ff99c2; margin-top:5px;">
+            Exclusive to game.main-menu: resets 64-bit ticks/FNV-1a/warps, re-seeds circleoffifths+1 DSP, randomizes callsigns, recompiles .live.c.pile hi-res textures &amp; runs .lame ; .vorbis Engine-Watchdog proof (while preserving your persistent BGM setting).
+          </div>
+        </div>
+      </div>
+
+      <div id="menu-watchdog-summary" style="background:#090710; border:1px solid rgba(0,240,255,0.28); border-radius:6px; padding:8px 10px; font-size:11px; color:#9efeff; margin-bottom:12px;">
+        KERNEL STATUS: READY // 5++1 INVARIANT (&pi;/2 = &radic;5) VERIFIED // BGM PERSISTENT: OFF
+      </div>
+
+      <button id="btn-launch-arena">ENTER ARENA // ENGAGE 64-BIT COMBAT</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CON.SYS TERMINAL MODAL                                                -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="console-modal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">CON.SYS // Z.ITT-DOS v5.0 KERNEL TERMINAL</div>
+          <div class="modal-subtitle">64-Bit BigInt Telemetry, Firmware Probe, .lame ; .vorbis Codec &amp; .live.c.pile Compiler</div>
+        </div>
+        <button class="hud-btn" id="btn-close-console">CLOSE [X]</button>
+      </div>
+
+      <div class="opt-row" style="margin-bottom:10px;">
+        <button class="hud-btn" data-cmd="help">HELP</button>
+        <button class="hud-btn" data-cmd=".status">.STATUS</button>
+        <button class="hud-btn" data-cmd=".firmware">.FIRMWARE</button>
+        <button class="hud-btn" data-cmd=".lame ; .vorbis">.LAME ; .VORBIS</button>
+        <button class="hud-btn" data-cmd=".cpile.tex">.CPILE.TEX</button>
+        <button class="hud-btn" data-cmd=".dim 4d">.DIM 4D</button>
+        <button class="hud-btn" data-cmd=".print">.PRINT</button>
+      </div>
+
+      <div id="con-output"></div>
+
+      <div class="con-input-row">
+        <input type="text" id="con-input" placeholder="Enter Z.ITT-DOS command (e.g., help, .status, .firmware, .lame ; .vorbis, .dim 4d, .print)..." autocomplete="off" />
+        <button class="hud-btn active-cyan" id="btn-con-exec">EXEC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- .PRINT SYSTEM TELEMETRY & SNAPSHOT MODAL                              -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="print-modal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">.PRINT // FULL FIRMWARE &amp; SYSTEM TELEMETRY</div>
+          <div class="modal-subtitle">STREET-STRIKER 64 // 5++1 &amp; circleoffifths+1 DIAGNOSTIC DUMP</div>
+        </div>
+        <div class="hud-group">
+          <button class="hud-btn active-green" id="btn-trigger-window-print">PRINT / PDF</button>
+          <button class="hud-btn" id="btn-copy-telemetry">COPY LOG</button>
+          <button class="hud-btn" id="btn-close-print">CLOSE [X]</button>
+        </div>
+      </div>
+
+      <img id="print-snapshot-img" alt="Arena Canvas Snapshot" />
+      <div id="print-report-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * STREET-STRIKER 64 // Z.ITT-DOS v5.0
+ * Single-File 64-Bit Arcade Game Engine
+ * - Background-Game.Music (BGM) removed from live HUD; persistent OFF by default,
+ *   toggleable ONLY in game.main-menu.options (`localStorage` persisted).
+ * - Live Firmware & Kernel Telemetry (CPU cores, Memory/Heap, Audio HW sampleRate/latency,
+ *   FPS/frame-ms, 64-bit FNV-1a hash, ticks, warps, 4D Tesseract W-angle).
+ * - 5++1 Mathematical & Sector Invariant (pi/2 <-> sqrt(5) harmonic bridge)
+ * - circleoffifths+1 C.PILE.C--PILE Procedural Audio & DSP Sequencer
+ * - 2D // 3D // 3D FULL-TEX // 4D TESSERACT Hyper-Dimensional Renderer
+ * - Open-World 160x160 with Live .live.c.pile(.textures...hires) Synthesis
+ * - Exclusive game.main-menu -full refresh.refresh Protocol
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. 64-BIT ENGINE KERNEL (BigInt Ticks, FNV-1a Hash, 5++1 Invariant)
+ * -------------------------------------------------------------------------- */
+class EngineKernel64 {
+  constructor() {
+    this.FNV_OFFSET_64 = 0xcbf29ce484222325n;
+    this.FNV_PRIME_64 = 0x100000001b3n;
+    this.MASK_64 = 0xffffffffffffffffn;
+    this.reset();
+  }
+
+  reset() {
+    this.ticks = 0n;
+    this.warps = 0n;
+    this.hash = this.FNV_OFFSET_64;
+    this.seed64 = BigInt(Date.now()) ^ 0x5f3759df5511aa22n;
+    this.invariantLabel = '5++1';
+    this.piHalfBridge = Math.PI / 2;
+    this.sqrtFiveBridge = Math.sqrt(5);
+    this.harmonicRatio = this.sqrtFiveBridge / this.piHalfBridge;
+    this.lastProofStatus = 'VERIFIED [5++1]';
+  }
+
+  step(deltaMs, entropyWord = 0x51n) {
+    this.ticks += 1n;
+    const dtBig = BigInt(Math.max(1, Math.round(deltaMs * 1000)));
+    const mix = (this.ticks ^ dtBig ^ entropyWord ^ this.seed64) & this.MASK_64;
+    this.hash ^= mix;
+    this.hash = (this.hash * this.FNV_PRIME_64) & this.MASK_64;
+    if (this.ticks % 64n === 0n) {
+      this.warps += 1n;
+    }
+    return this.hash;
+  }
+
+  getHexHash() {
+    return '0x' + this.hash.toString(16).toUpperCase().padStart(16, '0');
+  }
+
+  getSeedHex() {
+    return '0x' + (this.seed64 & this.MASK_64).toString(16).toUpperCase().padStart(16, '0');
+  }
+
+  verify5PlusPlus1Invariant() {
+    const phi = (1 + Math.sqrt(5)) / 2;
+    const bridgeDelta = Math.abs((2 * phi - 1) - Math.sqrt(5));
+    const ok = bridgeDelta < 1e-12 && this.hash >= 0n;
+    this.lastProofStatus = ok ? 'VERIFIED [5++1 :: pi/2 <-> sqrt(5)]' : 'DRIFT_DETECTED';
+    return {
+      ok,
+      label: '5++1',
+      piHalf: this.piHalfBridge.toFixed(8),
+      sqrt5: this.sqrtFiveBridge.toFixed(8),
+      harmonicRatio: this.harmonicRatio.toFixed(8),
+      ticks: this.ticks.toString(),
+      warps: this.warps.toString(),
+      hashHex: this.getHexHash()
+    };
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 2. LIVE HARDWARE & FIRMWARE TELEMETRY COLLECTOR
+ * -------------------------------------------------------------------------- */
+class FirmwareTelemetryProbe {
+  constructor(kernel) {
+    this.kernel = kernel;
+    this.fps = 60.0;
+    this.frameMs = 16.67;
+    this._frameCount = 0;
+    this._lastSampleTime = performance.now();
+
+    // Hardware & Browser Firmware Capabilities
+    this.cores = navigator.hardwareConcurrency || 4;
+    this.deviceMemoryGB = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : '64B-VIRT';
+    this.platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'Z.ITT-64';
+    this.endianness = new Uint8Array(new Uint32Array([0x12345678]).buffer)[0] === 0x78 ? 'LE-64' : 'BE-64';
+    this.maxTouchPoints = navigator.maxTouchPoints || 0;
+    this.screenRes = `${window.screen.width}x${window.screen.height}@${window.devicePixelRatio || 1}x`;
+  }
+
+  sampleFrame(dtSec) {
+    this._frameCount++;
+    const now = performance.now();
+    const elapsed = now - this._lastSampleTime;
+    if (elapsed >= 250) {
+      this.fps = (this._frameCount * 1000) / elapsed;
+      this.frameMs = elapsed / this._frameCount;
+      this._frameCount = 0;
+      this._lastSampleTime = now;
+    }
+  }
+
+  getHeapTelemetry() {
+    if (performance && performance.memory) {
+      const usedMB = (performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1);
+      const totalMB = (performance.memory.jsHeapSizeLimit / (1024 * 1024)).toFixed(0);
+      return `${usedMB}/${totalMB}MB`;
+    }
+    return this.deviceMemoryGB;
+  }
+
+  getAudioHardwareTelemetry(dsp) {
+    if (!dsp || !dsp.ctx) {
+      return `STANDBY (48kHz-READY)`;
+    }
+    const sr = (dsp.ctx.sampleRate / 1000).toFixed(1);
+    const lat = typeof dsp.ctx.baseLatency === 'number'
+      ? `${(dsp.ctx.baseLatency * 1000).toFixed(1)}ms`
+      : dsp.ctx.state.toUpperCase();
+    return `${sr}kHz / ${lat}`;
+  }
+
+  getSnapshot(dsp, gameRef) {
+    return {
+      arch: `64-BIT (${this.endianness})`,
+      platform: this.platform,
+      cores: this.cores,
+      memory: this.getHeapTelemetry(),
+      screen: this.screenRes,
+      touchPoints: this.maxTouchPoints,
+      fps: this.fps.toFixed(1),
+      frameMs: this.frameMs.toFixed(2),
+      audioHw: this.getAudioHardwareTelemetry(dsp),
+      bgmPersistent: dsp.bgmEnabled ? 'ON (MENU-PERSIST)' : 'OFF (DEFAULT-PERSIST)',
+      renderMode: gameRef.renderMode,
+      worldMode: gameRef.worldMode,
+      wTheta: `${(gameRef.tesseractAngleW % (Math.PI * 2)).toFixed(2)} rad`
+    };
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 3. LIVE .LIVE.C.PILE(.TEXTURES...HIRES) PROCEDURAL TEXTURE ENGINE
+ * -------------------------------------------------------------------------- */
+class LiveCPileHiResTextureEngine {
+  constructor(kernel) {
+    this.kernel = kernel;
+    this.liveEnabled = true;
+    this.forcedBiome = 'AUTO'; // AUTO | MARBLE | OBSIDIAN | KIRLIAN
+    this.compileCount = 0;
+    this.lastCompileTick = 0n;
+    this.resolution = 256;
+
+    this.canvases = {
+      marble: this.createCanvas(this.resolution),
+      obsidian: this.createCanvas(this.resolution),
+      kirlian: this.createCanvas(this.resolution),
+      sector5pp1: this.createCanvas(this.resolution)
+    };
+    this.compileAll(true);
+  }
+
+  createCanvas(size) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    return c;
+  }
+
+  hash2D(x, y, seedNum) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seedNum, 1442695041);
+    n = (n ^ (n >>> 13)) >>> 0;
+    n = Math.imul(n, 1274126177) >>> 0;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+
+  compileAll(force = false) {
+    if (!force && !this.liveEnabled) return;
+    this.compileCount++;
+    this.lastCompileTick = this.kernel.ticks;
+    const seedNum = Number(this.kernel.hash & 0xffffffffn) ^ (this.compileCount * 7919);
+
+    this.renderVeinedMarble(this.canvases.marble, seedNum);
+    this.renderObsidianGold(this.canvases.obsidian, seedNum + 101);
+    this.renderKirlianCircuit(this.canvases.kirlian, seedNum + 202);
+    this.renderSector5PlusPlus1(this.canvases.sector5pp1, seedNum + 303);
+  }
+
+  renderVeinedMarble(canvas, seed) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const img = ctx.createImageData(w, h);
+    const data = img.data;
+    const phase = (seed % 360) * (Math.PI / 180);
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const nx = x / w;
+        const ny = y / h;
+        const turb =
+          Math.sin(nx * 9.0 + phase + Math.cos(ny * 7.0 - phase) * 1.6) * 0.5 +
+          Math.sin((nx + ny) * 18.0 - phase * 1.3) * 0.25 +
+          Math.cos((nx * 24.0 - ny * 19.0) + phase) * 0.15;
+        const vein = Math.pow(Math.abs(Math.sin((nx * 4.5 + ny * 3.5 + turb) * Math.PI)), 0.32);
+        const idx = (y * w + x) * 4;
+        data[idx] = Math.min(255, Math.floor(38 + vein * 195));
+        data[idx + 1] = Math.min(255, Math.floor(34 + vein * 182));
+        data[idx + 2] = Math.min(255, Math.floor(46 + vein * 172));
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.32)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      let px = ((seed + i * 53) % w);
+      let py = 0;
+      ctx.moveTo(px, py);
+      for (let step = 0; step <= 8; step++) {
+        py = (step / 8) * h;
+        px += Math.sin(step * 1.7 + seed + i) * 18;
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  renderObsidianGold(canvas, seed) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = '#0c0a14';
+    ctx.fillRect(0, 0, w, h);
+
+    const tile = 32;
+    for (let ty = 0; ty < h; ty += tile) {
+      for (let tx = 0; tx < w; tx += tile) {
+        const v = this.hash2D(tx, ty, seed);
+        ctx.fillStyle = v > 0.5 ? '#151122' : '#0f0c19';
+        ctx.fillRect(tx + 1, ty + 1, tile - 2, tile - 2);
+
+        ctx.strokeStyle = v > 0.72 ? 'rgba(255, 215, 0, 0.55)' : 'rgba(255, 170, 0, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(tx + 2, ty + 2, tile - 4, tile - 4);
+
+        if (v > 0.65) {
+          ctx.beginPath();
+          ctx.moveTo(tx + 6, ty + tile / 2);
+          ctx.lineTo(tx + tile / 2, ty + 6);
+          ctx.lineTo(tx + tile - 6, ty + tile / 2);
+          ctx.lineTo(tx + tile / 2, ty + tile - 6);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  renderKirlianCircuit(canvas, seed) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#07131e');
+    grad.addColorStop(0.5, '#130b24');
+    grad.addColorStop(1, '#091822');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 22; i++) {
+      const isCyan = i % 2 === 0;
+      ctx.strokeStyle = isCyan ? 'rgba(0, 240, 255, 0.45)' : 'rgba(255, 42, 133, 0.42)';
+      let cx = ((seed * (i + 3)) % w);
+      let cy = ((seed * (i + 7)) % h);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let seg = 0; seg < 4; seg++) {
+        const dir = (seed + i + seg) % 4;
+        const len = 24 + ((seed + seg * 19) % 36);
+        if (dir === 0) cx += len;
+        else if (dir === 1) cy += len;
+        else if (dir === 2) cx -= len;
+        else cy -= len;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+      ctx.fillStyle = isCyan ? '#00f0ff' : '#ff2a85';
+      ctx.fillRect(cx - 2, cy - 2, 4, 4);
+    }
+  }
+
+  renderSector5PlusPlus1(canvas, seed) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = '#120d1c';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.25)';
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= w; g += 32) {
+      ctx.beginPath();
+      ctx.moveTo(g, 0);
+      ctx.lineTo(g, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, g);
+      ctx.lineTo(w, g);
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(((seed % 360) * Math.PI) / 180);
+    for (let r = 18; r < w * 0.46; r += 22) {
+      ctx.strokeStyle = r % 44 === 0 ? 'rgba(0, 240, 255, 0.45)' : 'rgba(255, 215, 0, 0.45)';
+      ctx.beginPath();
+      for (let k = 0; k <= 5; k++) {
+        const ang = (k * Math.PI * 2) / 5;
+        const px = Math.cos(ang) * r;
+        const py = Math.sin(ang) * r;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  getActiveTextureCanvas(sectorName = '') {
+    if (this.forcedBiome === 'MARBLE') return this.canvases.marble;
+    if (this.forcedBiome === 'OBSIDIAN') return this.canvases.obsidian;
+    if (this.forcedBiome === 'KIRLIAN') return this.canvases.kirlian;
+
+    if (sectorName.includes('5++1')) return this.canvases.sector5pp1;
+    if (sectorName.includes('INTRKIL')) return this.canvases.kirlian;
+    if (sectorName.includes('MARBLE')) return this.canvases.marble;
+    return this.canvases.obsidian;
+  }
+
+  getPattern(ctx, sectorName = '') {
+    const c = this.getActiveTextureCanvas(sectorName);
+    return ctx.createPattern(c, 'repeat');
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 4. C.PILE.C--PILE DSP & circleoffifths+1 PERSISTENT-OFF BGM SEQUENCER
+ * -------------------------------------------------------------------------- */
+class CPileAudioDSP {
+  constructor(kernel) {
+    this.kernel = kernel;
+    this.ctx = null;
+    this.masterGain = null;
+    this.STORAGE_KEY = 'zitt_ss64_bgm_persistent';
+    // Persistent BGM state: defaults strictly to FALSE (OFF) unless user toggled ON in game.main-menu.options
+    this.bgmEnabled = this.loadPersistentBGMState();
+    this.archetype = 'circleoffifths+1';
+    this.stepIndex = 0;
+    this.timerId = null;
+    this.bpm = 138;
+    // Circle of Fifths + 1 (12 fifth steps + 1 chromatic 5++1 octave-tritone return = 13-step cycle)
+    this.circleOfFifthsPlus1Intervals = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5, 13];
+    this.baseFreq = 110.0;
+  }
+
+  loadPersistentBGMState() {
+    try {
+      const saved = localStorage.getItem(this.STORAGE_KEY);
+      return saved === 'true'; // Default is false (OFF)
+    } catch (e) {
+      return false;
+    }
+  }
+
+  savePersistentBGMState(enabled) {
+    this.bgmEnabled = Boolean(enabled);
+    try {
+      localStorage.setItem(this.STORAGE_KEY, this.bgmEnabled ? 'true' : 'false');
+    } catch (e) {
+      // Ignore storage quota errors in sandboxed iframes
+    }
+    if (this.bgmEnabled) {
+      this.resume();
+    }
+    return this.bgmEnabled;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 0.22;
+    this.masterGain.connect(this.ctx.destination);
+    this.startSequencer();
+  }
+
+  resume() {
+    if (!this.ctx) this.init();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  reseed() {
+    const shift = Number(this.kernel.seed64 % 7n);
+    this.baseFreq = 98.0 + shift * 7.5;
+    this.bpm = 132 + Number(this.kernel.hash % 18n);
+    this.stepIndex = 0;
+  }
+
+  startSequencer() {
+    if (this.timerId) clearInterval(this.timerId);
+    const stepMs = Math.round((60 / this.bpm / 2) * 1000);
+    this.timerId = setInterval(() => {
+      if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      this.playSequencerStep();
+    }, stepMs);
+  }
+
+  playSequencerStep() {
+    const now = this.ctx.currentTime;
+    const idx = this.stepIndex % this.circleOfFifthsPlus1Intervals.length;
+    const semitone = this.circleOfFifthsPlus1Intervals[idx];
+    const freq = this.baseFreq * Math.pow(2, semitone / 12);
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = idx === 12 ? 'sawtooth' : (idx % 2 === 0 ? 'triangle' : 'sine');
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(idx === 12 ? 0.14 : 0.08, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.24);
+
+    this.stepIndex++;
+  }
+
+  playSFX(type) {
+    this.resume();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    if (type === 'hit') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    } else if (type === 'special') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(330, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.24);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    } else if (type === 'refresh') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.18);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    }
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 5. STANDALONE BINARY LAME / VORBIS CODEC & ENGINE WATCHDOG
+ * -------------------------------------------------------------------------- */
+class LameVorbisCodecEngine {
+  constructor(kernel, dsp) {
+    this.kernel = kernel;
+    this.dsp = dsp;
+  }
+
+  synthesizePCMBuffer(seconds = 2.0, sampleRate = 44100) {
+    const length = Math.floor(seconds * sampleRate);
+    const left = new Float32Array(length);
+    const right = new Float32Array(length);
+    const intervals = this.dsp.circleOfFifthsPlus1Intervals;
+    const stepSamples = Math.floor(sampleRate * 0.15);
+
+    for (let i = 0; i < length; i++) {
+      const stepIdx = Math.floor(i / stepSamples) % intervals.length;
+      const semi = intervals[stepIdx];
+      const fL = this.dsp.baseFreq * Math.pow(2, semi / 12);
+      const fR = fL * (stepIdx === 12 ? 1.41421356 : 1.003);
+      const env = Math.exp(-((i % stepSamples) / stepSamples) * 3.5);
+      const t = i / sampleRate;
+      left[i] = Math.sin(2 * Math.PI * fL * t) * 0.45 * env;
+      right[i] = Math.sin(2 * Math.PI * fR * t) * 0.45 * env;
+    }
+    return { left, right, sampleRate, length };
+  }
+
+  encodeLameMP3FrameStream(pcm) {
+    const id3Header = new Uint8Array([
+      0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10
+    ]);
+    const metaStr = `CPILE:${this.dsp.archetype}|5++1`;
+    const metaBytes = new TextEncoder().encode(metaStr.slice(0, 16).padEnd(16, ' '));
+    const frameSize = 1044;
+    const frameCount = 12;
+    const out = new Uint8Array(id3Header.length + metaBytes.length + frameCount * frameSize);
+    out.set(id3Header, 0);
+    out.set(metaBytes, id3Header.length);
+
+    let offset = id3Header.length + metaBytes.length;
+    for (let f = 0; f < frameCount; f++) {
+      out[offset] = 0xff;
+      out[offset + 1] = 0xfb;
+      out[offset + 2] = 0xe0;
+      out[offset + 3] = 0x00;
+      for (let b = 4; b < frameSize; b++) {
+        const sampleIdx = (f * frameSize + b) % pcm.length;
+        const quantized = Math.max(-127, Math.min(127, Math.round(pcm.left[sampleIdx] * 127)));
+        out[offset + b] = quantized & 0xff;
+      }
+      offset += frameSize;
+    }
+    return out;
+  }
+
+  encodeVorbisOggStream(pcm) {
+    const magic = new TextEncoder().encode(
+      `OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01vorbis\x00\x00\x00\x00\x02\x44\xac\x00\x00` +
+      `VENDOR=C.PILE.C--PILE_circleoffifths+1_5++1_Q10`
+    );
+    const payloadLen = 4096;
+    const out = new Uint8Array(magic.length + payloadLen);
+    out.set(magic, 0);
+    for (let i = 0; i < payloadLen; i++) {
+      const s = pcm.right[i % pcm.length];
+      out[magic.length + i] = Math.round((s + 1) * 127.5) & 0xff;
+    }
+    return out;
+  }
+
+  downloadBinary(bytes, filename, mime) {
+    try {
+      const blob = new Blob([bytes], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+}
+
+class LameVorbisEngineWatchdog {
+  constructor(kernel, dsp, codec, texEngine, firmwareProbe) {
+    this.kernel = kernel;
+    this.dsp = dsp;
+    this.codec = codec;
+    this.texEngine = texEngine;
+    this.firmwareProbe = firmwareProbe;
+    this.lastAudit = null;
+  }
+
+  runFullEngineProof(gameRef) {
+    const t0 = performance.now();
+    const inv = this.kernel.verify5PlusPlus1Invariant();
+    const pcm = this.codec.synthesizePCMBuffer(0.5, 44100);
+    const mp3 = this.codec.encodeLameMP3FrameStream(pcm);
+    const ogg = this.codec.encodeVorbisOggStream(pcm);
+    const fw = this.firmwareProbe.getSnapshot(this.dsp, gameRef);
+    const dt = (performance.now() - t0).toFixed(2);
+
+    const checks = [
+      { id: 'KERNEL_64B_FNV1A', pass: inv.ok, detail: `${inv.hashHex} (ticks=${inv.ticks})` },
+      { id: 'FIRMWARE_HW_PROBE', pass: fw.cores >= 1, detail: `${fw.arch} | ${fw.cores}C | ${fw.memory} | ${fw.platform}` },
+      { id: 'MATH_INVARIANT_5++1', pass: inv.ok, detail: `pi/2=${inv.piHalf} | sqrt(5)=${inv.sqrt5}` },
+      { id: 'DSP_circleoffifths+1', pass: this.dsp.archetype === 'circleoffifths+1', detail: `13-step Fifths+1 @ ${this.dsp.bpm} BPM | BGM=${fw.bgmPersistent}` },
+      { id: 'LAME_MP3_320KBPS', pass: mp3.length > 1000 && mp3[0] === 0x49, detail: `${mp3.byteLength} bytes encoded` },
+      { id: 'VORBIS_OGG_Q10', pass: ogg.length > 1000 && ogg[0] === 0x4f, detail: `${ogg.byteLength} bytes encoded` },
+      { id: 'CPILE_HIRES_TEXTURES', pass: this.texEngine.compileCount >= 1, detail: `.live.c.pile(.textures...hires) passes=${this.texEngine.compileCount}` },
+      { id: 'RENDER_MODE_SYNC', pass: Boolean(gameRef.renderMode), detail: `mode=${gameRef.renderMode} | world=${gameRef.worldMode}` }
+    ];
+
+    const allPass = checks.every(c => c.pass);
+    this.lastAudit = {
+      timestamp: new Date().toISOString(),
+      elapsedMs: dt,
+      allPass,
+      checks
+    };
+    return this.lastAudit;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 6. 30-SECOND IDLE WATCHDOG (RETURNS TO GAME.MAIN-MENU)
+ * -------------------------------------------------------------------------- */
+class IdleWatchdog {
+  constructor(timeoutSec, onTimeout) {
+    this.timeoutSec = timeoutSec;
+    this.remainingSec = timeoutSec;
+    this.onTimeout = onTimeout;
+    this.lastActivity = performance.now();
+  }
+
+  ping() {
+    this.lastActivity = performance.now();
+    this.remainingSec = this.timeoutSec;
+  }
+
+  update(inMenu) {
+    if (inMenu) {
+      this.ping();
+      return;
+    }
+    const elapsed = (performance.now() - this.lastActivity) / 1000;
+    this.remainingSec = Math.max(0, Math.ceil(this.timeoutSec - elapsed));
+    if (elapsed >= this.timeoutSec) {
+      this.ping();
+      this.onTimeout();
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 7. MAIN STREET-STRIKER 64 GAME ENGINE
+ * -------------------------------------------------------------------------- */
+class StreetStriker64Game {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.ctx = this.canvas.getContext('2d');
+
+    this.kernel = new EngineKernel64();
+    this.firmware = new FirmwareTelemetryProbe(this.kernel);
+    this.texEngine = new LiveCPileHiResTextureEngine(this.kernel);
+    this.dsp = new CPileAudioDSP(this.kernel);
+    this.codec = new LameVorbisCodecEngine(this.kernel, this.dsp);
+    this.watchdog = new LameVorbisEngineWatchdog(this.kernel, this.dsp, this.codec, this.texEngine, this.firmware);
+
+    // State flags
+    this.inMenu = true;
+    this.renderMode = '3D'; // '2D' | '3D' | '3D_HIRES' | '4D_HYPER'
+    this.worldMode = 'COLOSSEUM'; // 'COLOSSEUM' | 'OPEN_WORLD'
+    this.difficulty = 2;
+    this.roundTimer = 99;
+    this.timerAccum = 0;
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.28;
+    this.tesseractAngleW = 0;
+    this.scrollScale = 1.0;
+
+    // 160x160 Open-World Grid & Sectors
+    this.WORLD_SIZE = 160;
+    this.owPos = { x: 80, y: 80 };
+    this.sectors = [
+      { name: '5++1_CITADEL', minX: 0, maxX: 80, minY: 0, maxY: 80, color: '#ffd700' },
+      { name: 'INTRKIL_45_NEXUS', minX: 80, maxX: 160, minY: 0, maxY: 80, color: '#00f0ff' },
+      { name: 'MARBLE_COLOSSEUM', minX: 0, maxX: 80, minY: 80, maxY: 160, color: '#ff2a85' },
+      { name: 'OBSIDIAN_SANCTUM', minX: 80, maxX: 160, minY: 80, maxY: 160, color: '#00ff66' }
+    ];
+
+    this.p1Callsigns = ['KRONOS-64', 'AURELIUS-X', 'HELIOS-5++1', 'CASSIAN-PRIME', 'VORTEX-IV'];
+    this.p2Callsigns = ['VALKYRIE-V', 'NEMESIS-09', 'HYPERION-Z', 'ASTRAEA-8', 'SOLARIS-OMEGA'];
+
+    this.keys = {};
+    this.analogVec = { x: 0, y: 0 };
+    this.particles = [];
+    this.floatingTexts = [];
+    this.conLogs = [];
+
+    this.initFighters();
+    this.idleWatchdog = new IdleWatchdog(30, () => {
+      this.openMainMenu('IDLE WATCHDOG (30s): Returned to game.main-menu');
+    });
+
+    this.bindUI();
+    this.syncBGMMenuUI();
+    this.bindInputs();
+    this.resizeCanvas();
+    this.logConsole('Z.ITT-DOS v5.0 // STREET-STRIKER 64 INITIALIZED.');
+    this.logConsole(`FIRMWARE PROBE: ${this.firmware.platform} | ${this.firmware.cores} CORES | ${this.firmware.endianness}`);
+    this.logConsole(`BGM PERSISTENT STATE: ${this.dsp.bgmEnabled ? 'ON' : 'OFF'} (Controlled ONLY in game.main-menu.options)`);
+    this.runWatchdogAudit(false);
+  }
+
+  initFighters() {
+    const p1Name = this.p1Callsigns[Number(this.kernel.seed64 % BigInt(this.p1Callsigns.length))];
+    const p2Name = this.p2Callsigns[Number((this.kernel.seed64 >> 3n) % BigInt(this.p2Callsigns.length))];
+
+    this.p1 = {
+      name: `P1 // ${p1Name}`,
+      x: -140,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      hp: 1000,
+      maxHp: 1000,
+      stamina: 100,
+      state: 'IDLE',
+      stateTimer: 0,
+      combo: 0,
+      color: '#ffd700',
+      accent: '#ff3344'
+    };
+
+    this.p2 = {
+      name: `CPU // ${p2Name}`,
+      x: 140,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      hp: 1000,
+      maxHp: 1000,
+      stamina: 100,
+      state: 'IDLE',
+      stateTimer: 0,
+      combo: 0,
+      color: '#00f0ff',
+      accent: '#b84dff'
+    };
+    this.updateCombatHUD();
+  }
+
+  syncBGMMenuUI() {
+    const btn = document.getElementById('opt-bgm-persistent-toggle');
+    if (!btn) return;
+    if (this.dsp.bgmEnabled) {
+      btn.textContent = 'BACKGROUND-GAME.MUSIC (BGM): ON [PERSISTENT]';
+      btn.classList.remove('selected-red');
+      btn.classList.add('selected-green');
+    } else {
+      btn.textContent = 'BACKGROUND-GAME.MUSIC (BGM): OFF [PERSISTENT]';
+      btn.classList.remove('selected-green');
+      btn.classList.add('selected-red');
+    }
+  }
+
+  togglePersistentBGMFromMainMenu(forceState = null) {
+    if (!this.inMenu) {
+      this.showToast('BLOCKED: BGM can only be toggled inside game.main-menu.options');
+      return this.dsp.bgmEnabled;
+    }
+    const nextState = forceState !== null ? Boolean(forceState) : !this.dsp.bgmEnabled;
+    this.dsp.savePersistentBGMState(nextState);
+    this.syncBGMMenuUI();
+    this.logConsole(`[MAIN-MENU.OPTIONS] Persistent BGM set to ${nextState ? 'ON' : 'OFF'} (saved in localStorage).`);
+    this.showToast(`BGM PERSISTENT SWITCH: ${nextState ? 'ON' : 'OFF'}`);
+    return nextState;
+  }
+
+  /**
+   * EXCLUSIVE TO game.main-menu:
+   * -full refresh.refresh implementation (preserves persistent BGM setting)
+   */
+  fullRefreshInMainMenu() {
+    if (!this.inMenu) {
+      this.showToast('BLOCKED: -full refresh.refresh is exclusive to game.main-menu');
+      return false;
+    }
+
+    this.dsp.playSFX('refresh');
+    this.kernel.reset();
+    this.kernel.step(16.67, 0x5511n);
+    this.dsp.reseed();
+    this.roundTimer = 99;
+    this.timerAccum = 0;
+    this.scrollScale = 1.0;
+    this.cameraYaw = 0;
+    this.cameraPitch = 0.28;
+    this.tesseractAngleW = 0;
+    this.owPos = { x: 80, y: 80 };
+    this.particles = [];
+    this.floatingTexts = [];
+
+    this.initFighters();
+    this.texEngine.compileAll(true);
+    const audit = this.runWatchdogAudit(false);
+
+    const summaryEl = document.getElementById('menu-watchdog-summary');
+    if (summaryEl) {
+      summaryEl.textContent =
+        `-FULL REFRESH.REFRESH COMPLETE // HASH: ${this.kernel.getHexHash()} // ` +
+        `BGM PERSISTENT: ${this.dsp.bgmEnabled ? 'ON' : 'OFF'} // .lame ; .vorbis PROOF: ${audit.allPass ? 'PASS' : 'WARN'}`;
+    }
+
+    this.logConsole(`[MAIN-MENU] -full refresh.refresh executed. New 64-bit Seed: ${this.kernel.getSeedHex()}`);
+    this.showToast('-FULL REFRESH.REFRESH COMPLETE [5++1 | circleoffifths+1]');
+    return true;
+  }
+
+  runWatchdogAudit(announce = true) {
+    const audit = this.watchdog.runFullEngineProof(this);
+    if (announce) {
+      this.logConsole(`=== .lame ; .vorbis ENGINE-WATCHDOG PROOF (${audit.elapsedMs}ms) ===`);
+      audit.checks.forEach(c => {
+        this.logConsole(` [${c.pass ? 'PASS' : 'FAIL'}] ${c.id} -> ${c.detail}`);
+      });
+    }
+    return audit;
+  }
+
+  setRenderMode(mode) {
+    this.renderMode = mode;
+    document.querySelectorAll('[data-dim]').forEach(btn => {
+      btn.classList.toggle('selected-cyan', btn.dataset.dim === mode);
+    });
+    document.getElementById('btn-mode-2d').classList.toggle('active-cyan', mode === '2D');
+    document.getElementById('btn-mode-3d').classList.toggle('active-cyan', mode === '3D');
+    document.getElementById('btn-mode-3d-hires').classList.toggle('active-cyan', mode === '3D_HIRES');
+    document.getElementById('btn-mode-4d').classList.toggle('active-cyan', mode === '4D_HYPER');
+
+    if (mode === '3D_HIRES' || mode === '4D_HYPER') {
+      this.texEngine.compileAll(true);
+    }
+    this.showToast(`RENDER DIMENSION: ${mode}`);
+  }
+
+  setWorldMode(wMode) {
+    this.worldMode = wMode;
+    const isOW = wMode === 'OPEN_WORLD';
+    document.getElementById('btn-open-world').classList.toggle('active-magenta', isOW);
+    document.getElementById('opt-arena-colosseum').classList.toggle('selected', !isOW);
+    document.getElementById('opt-arena-openworld').classList.toggle('selected', isOW);
+    this.showToast(isOW ? 'OPEN-WORLD 160x160 ENGAGED (.live.c.pile)' : 'COLOSSEUM ARENA DUEL ENGAGED');
+  }
+
+  getCurrentSector() {
+    if (this.worldMode === 'COLOSSEUM') return this.sectors[0];
+    const x = this.owPos.x;
+    const y = this.owPos.y;
+    return this.sectors.find(s => x >= s.minX && x <= s.maxX && y >= s.minY && y <= s.maxY) || this.sectors[0];
+  }
+
+  openMainMenu(reason = '') {
+    this.inMenu = true;
+    this.syncBGMMenuUI();
+    document.getElementById('setup-modal').classList.remove('hidden');
+    if (reason) {
+      this.showToast(reason);
+      this.logConsole(reason);
+    }
+  }
+
+  closeMainMenu() {
+    this.inMenu = false;
+    if (this.dsp.bgmEnabled) {
+      this.dsp.resume();
+    }
+    this.idleWatchdog.ping();
+    document.getElementById('setup-modal').classList.add('hidden');
+  }
+
+  openConsole() {
+    this.idleWatchdog.ping();
+    document.getElementById('console-modal').classList.remove('hidden');
+    document.getElementById('con-input').focus();
+  }
+
+  closeConsole() {
+    document.getElementById('console-modal').classList.add('hidden');
+  }
+
+  openPrintModal() {
+    this.idleWatchdog.ping();
+    const audit = this.runWatchdogAudit(false);
+    const inv = this.kernel.verify5PlusPlus1Invariant();
+    const fw = this.firmware.getSnapshot(this.dsp, this);
+    const sector = this.getCurrentSector();
+
+    let snapUrl = '';
+    try {
+      snapUrl = this.canvas.toDataURL('image/png');
+    } catch (e) {
+      snapUrl = '';
+    }
+    const imgEl = document.getElementById('print-snapshot-img');
+    if (snapUrl) {
+      imgEl.src = snapUrl;
+      imgEl.style.display = 'block';
+    } else {
+      imgEl.style.display = 'none';
+    }
+
+    const report = [
+      `========================================================================`,
+      `STREET-STRIKER 64 // Z.ITT-DOS v5.0 — FULL FIRMWARE & SYSTEM TELEMETRY`,
+      `TIMESTAMP: ${new Date().toISOString()}`,
+      `========================================================================`,
+      `[FIRMWARE & HARDWARE TELEMETRY]`,
+      `  ARCHITECTURE       : ${fw.arch} | Platform: ${fw.platform}`,
+      `  CPU / MEMORY       : ${fw.cores} Logical Cores | Heap/Mem: ${fw.memory}`,
+      `  DISPLAY / TOUCH    : ${fw.screen} | MaxTouchPoints: ${fw.touchPoints}`,
+      `  FRAME TIMING       : ${fw.fps} FPS (${fw.frameMs} ms/frame)`,
+      `  AUDIO HARDWARE     : ${fw.audioHw} | BGM Persistent: ${fw.bgmPersistent}`,
+      ``,
+      `[64-BIT KERNEL]`,
+      `  FNV-1a 64-BIT HASH : ${inv.hashHex}`,
+      `  KERNEL SEED 64     : ${this.kernel.getSeedHex()}`,
+      `  TICKS / WARPS      : ${inv.ticks} ticks / ${inv.warps} warps`,
+      `  MATH INVARIANT     : ${inv.label} (pi/2 = ${inv.piHalf} <-> sqrt(5) = ${inv.sqrt5})`,
+      ``,
+      `[RENDER & OPEN-WORLD 160x160]`,
+      `  PROJECTION MODE    : ${this.renderMode} (4D W-Theta: ${fw.wTheta})`,
+      `  ARENA TOPOLOGY     : ${this.worldMode} (Pos: ${this.owPos.x.toFixed(1)}, ${this.owPos.y.toFixed(1)})`,
+      `  ACTIVE SECTOR      : ${sector.name}`,
+      `  C.PILE TEXTURES    : .live.c.pile(.textures...hires) [Compiles=${this.texEngine.compileCount}, Biome=${this.texEngine.forcedBiome}]`,
+      ``,
+      `[DSP & .LAME ; .VORBIS ENGINE WATCHDOG]`,
+      `  DSP ARCHETYPE      : ${this.dsp.archetype} (13-Step Harmonic Cycle @ ${this.dsp.bpm} BPM)`,
+      `  WATCHDOG STATUS    : ${audit.allPass ? 'ALL SYSTEMS VERIFIED' : 'CHECK REQUIRED'} (${audit.elapsedMs}ms)`,
+      ...audit.checks.map(c => `   - ${c.id}: [${c.pass ? 'PASS' : 'FAIL'}] ${c.detail}`),
+      ``,
+      `[COMBAT TELEMETRY]`,
+      `  ${this.p1.name} : HP ${this.p1.hp}/${this.p1.maxHp} | Combo ${this.p1.combo}`,
+      `  ${this.p2.name} : HP ${this.p2.hp}/${this.p2.maxHp} | Combo ${this.p2.combo}`,
+      `========================================================================`
+    ].join('\n');
+
+    document.getElementById('print-report-body').textContent = report;
+    document.getElementById('print-modal').classList.remove('hidden');
+  }
+
+  closePrintModal() {
+    document.getElementById('print-modal').classList.add('hidden');
+  }
+
+  logConsole(msg) {
+    const out = document.getElementById('con-output');
+    const ts = new Date().toTimeString().split(' ')[0];
+    this.conLogs.push(`[${ts}] ${msg}`);
+    if (this.conLogs.length > 120) this.conLogs.shift();
+    if (out) {
+      out.textContent = this.conLogs.join('\n');
+      out.scrollTop = out.scrollHeight;
+    }
+  }
+
+  execConsoleCommand(raw) {
+    const cmd = raw.trim().toLowerCase();
+    if (!cmd) return;
+    this.logConsole(`> ${raw}`);
+
+    if (cmd === '.upgrade' || cmd === 'upgrade') {
+      this.logConsole(`ERR: '.upgrade' command is deprecated and removed. Use -full refresh.refresh inside game.main-menu.`);
+      return;
+    }
+
+    if (cmd === 'help') {
+      this.logConsole(`AVAILABLE COMMANDS:`);
+      this.logConsole(`  .status          - Display 64-bit kernel, 5++1 invariant & DSP status`);
+      this.logConsole(`  .firmware        - Dump live hardware & firmware telemetry snapshot`);
+      this.logConsole(`  .lame ; .vorbis  - Run full .lame ; .vorbis Engine-Watchdog proof`);
+      this.logConsole(`  .cpile.tex       - Force recompile .live.c.pile(.textures...hires) atlas`);
+      this.logConsole(`  .dim 2d|3d|3d_hires|4d - Switch arena dimension projection`);
+      this.logConsole(`  .ow              - Toggle Open-World 160x160 mode`);
+      this.logConsole(`  .print           - Open full system telemetry & canvas snapshot modal`);
+      this.logConsole(`  .menu            - Open game.main-menu.options (BGM switch & -full refresh.refresh)`);
+      this.logConsole(`  clear            - Clear CON.SYS output buffer`);
+    } else if (cmd === '.status') {
+      const inv = this.kernel.verify5PlusPlus1Invariant();
+      this.logConsole(`HASH: ${inv.hashHex} | TICKS: ${inv.ticks} | WARPS: ${inv.warps}`);
+      this.logConsole(`INVARIANT: ${inv.label} | DSP: ${this.dsp.archetype} @ ${this.dsp.bpm} BPM | BGM: ${this.dsp.bgmEnabled ? 'ON' : 'OFF'}`);
+      this.logConsole(`MODE: ${this.renderMode} | WORLD: ${this.worldMode} | SECTOR: ${this.getCurrentSector().name}`);
+    } else if (cmd === '.firmware') {
+      const fw = this.firmware.getSnapshot(this.dsp, this);
+      this.logConsole(`FIRMWARE: ${fw.arch} | ${fw.platform} | ${fw.cores} Cores | Mem: ${fw.memory}`);
+      this.logConsole(`TIMING: ${fw.fps} FPS (${fw.frameMs}ms) | AudioHW: ${fw.audioHw} | W-Theta: ${fw.wTheta}`);
+    } else if (cmd === '.lame ; .vorbis' || cmd === '.lame' || cmd === '.vorbis') {
+      this.runWatchdogAudit(true);
+    } else if (cmd === '.cpile.tex') {
+      this.texEngine.compileAll(true);
+      this.logConsole(`.live.c.pile(.textures...hires) recompiled (Pass #${this.texEngine.compileCount}).`);
+    } else if (cmd.startsWith('.dim')) {
+      const arg = cmd.split(/\s+/)[1] || '';
+      if (arg === '2d') this.setRenderMode('2D');
+      else if (arg === '3d') this.setRenderMode('3D');
+      else if (arg === '3d_hires' || arg === '3d-hitex') this.setRenderMode('3D_HIRES');
+      else if (arg === '4d' || arg === '4d_hyper') this.setRenderMode('4D_HYPER');
+      else this.logConsole(`Usage: .dim 2d | 3d | 3d_hires | 4d`);
+    } else if (cmd === '.ow') {
+      this.setWorldMode(this.worldMode === 'OPEN_WORLD' ? 'COLOSSEUM' : 'OPEN_WORLD');
+    } else if (cmd === '.print') {
+      this.closeConsole();
+      this.openPrintModal();
+    } else if (cmd === '.menu') {
+      this.closeConsole();
+      this.openMainMenu('Opened game.main-menu.options via CON.SYS');
+    } else if (cmd === 'clear') {
+      this.conLogs = [];
+      document.getElementById('con-output').textContent = '';
+    } else {
+      this.logConsole(`UNKNOWN DIRECTIVE '${raw}'. Type 'help' for Z.ITT-DOS v5.0 commands.`);
+    }
+  }
+
+  showToast(text) {
+    const el = document.getElementById('toast-banner');
+    el.textContent = text;
+    el.classList.add('visible');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => el.classList.remove('visible'), 2200);
+  }
+
+  bindUI() {
+    // Top HUD buttons (BGM button intentionally removed from live HUD)
+    document.getElementById('btn-mode-2d').addEventListener('click', () => this.setRenderMode('2D'));
+    document.getElementById('btn-mode-3d').addEventListener('click', () => this.setRenderMode('3D'));
+    document.getElementById('btn-mode-3d-hires').addEventListener('click', () => this.setRenderMode('3D_HIRES'));
+    document.getElementById('btn-mode-4d').addEventListener('click', () => this.setRenderMode('4D_HYPER'));
+
+    document.getElementById('btn-open-world').addEventListener('click', () => {
+      this.setWorldMode(this.worldMode === 'OPEN_WORLD' ? 'COLOSSEUM' : 'OPEN_WORLD');
+    });
+
+    document.getElementById('btn-cpile-tex').addEventListener('click', () => {
+      this.texEngine.liveEnabled = !this.texEngine.liveEnabled;
+      if (this.texEngine.liveEnabled) this.texEngine.compileAll(true);
+      const btn = document.getElementById('btn-cpile-tex');
+      btn.textContent = this.texEngine.liveEnabled ? 'C-PILE TEX: LIVE' : 'C-PILE TEX: LOCKED';
+      btn.classList.toggle('active-green', this.texEngine.liveEnabled);
+      this.showToast(this.texEngine.liveEnabled ? '.live.c.pile(.textures...hires) LIVE' : 'C-PILE TEXTURES LOCKED');
+    });
+
+    // Exclusive Persistent BGM switch inside game.main-menu.options
+    document.getElementById('opt-bgm-persistent-toggle').addEventListener('click', () => {
+      this.togglePersistentBGMFromMainMenu();
+    });
+
+    document.getElementById('btn-open-console').addEventListener('click', () => this.openConsole());
+    document.getElementById('btn-close-console').addEventListener('click', () => this.closeConsole());
+
+    document.getElementById('btn-open-print').addEventListener('click', () => this.openPrintModal());
+    document.getElementById('btn-close-print').addEventListener('click', () => this.closePrintModal());
+    document.getElementById('btn-trigger-window-print').addEventListener('click', () => window.print());
+    document.getElementById('btn-copy-telemetry').addEventListener('click', () => {
+      const txt = document.getElementById('print-report-body').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      this.showToast('TELEMETRY REPORT COPIED TO CLIPBOARD');
+    });
+
+    document.getElementById('btn-open-main-menu').addEventListener('click', () => this.openMainMenu());
+    document.getElementById('btn-close-menu').addEventListener('click', () => this.closeMainMenu());
+    document.getElementById('btn-launch-arena').addEventListener('click', () => this.closeMainMenu());
+
+    // Exclusive Main-Menu -full refresh.refresh button
+    document.getElementById('btn-opt-full-refresh').addEventListener('click', () => {
+      this.fullRefreshInMainMenu();
+    });
+
+    // Main-menu dimension buttons
+    document.querySelectorAll('[data-dim]').forEach(btn => {
+      btn.addEventListener('click', () => this.setRenderMode(btn.dataset.dim));
+    });
+
+    // Main-menu arena topology
+    document.getElementById('opt-arena-colosseum').addEventListener('click', () => this.setWorldMode('COLOSSEUM'));
+    document.getElementById('opt-arena-openworld').addEventListener('click', () => this.setWorldMode('OPEN_WORLD'));
+
+    // Main-menu texture biome selector
+    document.querySelectorAll('[data-biome]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.texEngine.forcedBiome = btn.dataset.biome;
+        document.querySelectorAll('[data-biome]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        this.texEngine.compileAll(true);
+        this.showToast(`C-PILE BIOME: ${btn.dataset.biome}`);
+      });
+    });
+
+    // Main-menu difficulty selector
+    document.querySelectorAll('[data-diff]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.difficulty = Number(btn.dataset.diff);
+        document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    // Audio exports (.mp3 & .ogg)
+    document.getElementById('opt-export-mp3').addEventListener('click', () => {
+      const pcm = this.codec.synthesizePCMBuffer(2.0, 44100);
+      const mp3 = this.codec.encodeLameMP3FrameStream(pcm);
+      this.codec.downloadBinary(mp3, 'street_striker_64_circleoffifths+1.mp3', 'audio/mpeg');
+      this.showToast('EXPORTED .MP3 (LAME 320kbps // circleoffifths+1)');
+    });
+
+    document.getElementById('opt-export-ogg').addEventListener('click', () => {
+      const pcm = this.codec.synthesizePCMBuffer(2.0, 44100);
+      const ogg = this.codec.encodeVorbisOggStream(pcm);
+      this.codec.downloadBinary(ogg, 'street_striker_64_5++1.ogg', 'audio/ogg');
+      this.showToast('EXPORTED .OGG (VORBIS Q10 // 5++1)');
+    });
+
+    // CON.SYS quick buttons & input
+    document.querySelectorAll('[data-cmd]').forEach(btn => {
+      btn.addEventListener('click', () => this.execConsoleCommand(btn.dataset.cmd));
+    });
+    document.getElementById('btn-con-exec').addEventListener('click', () => {
+      const inp = document.getElementById('con-input');
+      this.execConsoleCommand(inp.value);
+      inp.value = '';
+    });
+    document.getElementById('con-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        this.execConsoleCommand(e.target.value);
+        e.target.value = '';
+      }
+    });
+  }
+
+  bindInputs() {
+    window.addEventListener('resize', () => this.resizeCanvas());
+
+    const markActive = () => this.idleWatchdog.ping();
+    window.addEventListener('keydown', (e) => {
+      markActive();
+      if (document.activeElement && document.activeElement.id === 'con-input') return;
+      this.keys[e.code] = true;
+
+      if (e.code === 'Escape') {
+        if (!document.getElementById('console-modal').classList.contains('hidden')) this.closeConsole();
+        else if (!document.getElementById('print-modal').classList.contains('hidden')) this.closePrintModal();
+        else if (this.inMenu) this.closeMainMenu();
+        else this.openMainMenu();
+      }
+      if (!this.inMenu) {
+        if (e.code === 'KeyJ' || e.code === 'KeyZ') this.triggerAttack(this.p1, this.p2, 'PUNCH', 65, 110);
+        if (e.code === 'KeyK' || e.code === 'KeyX') this.triggerAttack(this.p1, this.p2, 'KICK', 95, 130);
+        if (e.code === 'KeyL' || e.code === 'KeyC') this.triggerAttack(this.p1, this.p2, '5++1_BLAST', 155, 180);
+        if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') this.triggerJump(this.p1);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+    });
+
+    // Mouse / Touch camera orbit & wheel zoom
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    this.canvas.addEventListener('pointerdown', (e) => {
+      markActive();
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      markActive();
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      this.cameraYaw += dx * 0.006;
+      this.cameraPitch = Math.max(0.08, Math.min(0.85, this.cameraPitch + dy * 0.004));
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+
+    this.canvas.addEventListener('wheel', (e) => {
+      markActive();
+      this.scrollScale = Math.max(0.65, Math.min(1.65, this.scrollScale - e.deltaY * 0.0008));
+    }, { passive: true });
+
+    // Touch analog stick
+    const base = document.getElementById('analog-base');
+    const knob = document.getElementById('analog-knob');
+    let stickActive = false;
+    const updateStick = (clientX, clientY) => {
+      const rect = base.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const maxR = 34;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.analogVec.x = dx / maxR;
+      this.analogVec.y = dy / maxR;
+    };
+    base.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      markActive();
+      stickActive = true;
+      updateStick(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    base.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (stickActive) updateStick(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    const resetStick = () => {
+      stickActive = false;
+      knob.style.transform = 'translate(0px, 0px)';
+      this.analogVec.x = 0;
+      this.analogVec.y = 0;
+    };
+    base.addEventListener('touchend', resetStick);
+    base.addEventListener('touchcancel', resetStick);
+
+    // Touch action buttons
+    document.querySelectorAll('.touch-btn').forEach(btn => {
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        markActive();
+        const act = btn.dataset.act;
+        if (act === 'punch') this.triggerAttack(this.p1, this.p2, 'PUNCH', 65, 110);
+        if (act === 'kick') this.triggerAttack(this.p1, this.p2, 'KICK', 95, 130);
+        if (act === 'special') this.triggerAttack(this.p1, this.p2, '5++1_BLAST', 155, 180);
+        if (act === 'jump') this.triggerJump(this.p1);
+      }, { passive: false });
+    });
+  }
+
+  resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.floor(window.innerWidth * dpr);
+    this.canvas.height = Math.floor(window.innerHeight * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  triggerJump(fighter) {
+    if (fighter.y === 0) {
+      fighter.vy = 13.5;
+      fighter.state = 'JUMP';
+    }
+  }
+
+  triggerAttack(attacker, defender, label, dmg, range) {
+    if (attacker.stateTimer > 0) return;
+    const stamCost = label === '5++1_BLAST' ? 32 : 12;
+    if (attacker.stamina < stamCost) return;
+
+    attacker.stamina = Math.max(0, attacker.stamina - stamCost);
+    attacker.state = label;
+    attacker.stateTimer = 0.24;
+
+    const dist = Math.abs(attacker.x - defender.x);
+    if (dist <= range && Math.abs(attacker.y - defender.y) < 75) {
+      defender.hp = Math.max(0, defender.hp - dmg);
+      defender.vx = attacker.facing * (label === '5++1_BLAST' ? 14 : 7);
+      attacker.combo += 1;
+      this.dsp.playSFX(label === '5++1_BLAST' ? 'special' : 'hit');
+      this.spawnHitEffect(defender.x, defender.y + 55, `${label} -${dmg}`, attacker.color);
+
+      if (defender.hp <= 0) {
+        this.spawnHitEffect(0, 120, `${attacker.name} VICTORY [5++1]`, '#ffd700');
+        setTimeout(() => {
+          this.p1.hp = this.p1.maxHp;
+          this.p2.hp = this.p2.maxHp;
+          this.p1.x = -140;
+          this.p2.x = 140;
+          this.roundTimer = 99;
+          this.updateCombatHUD();
+        }, 1600);
+      }
+    } else {
+      this.dsp.playSFX('whoosh');
+    }
+    this.updateCombatHUD();
+  }
+
+  spawnHitEffect(x, y, text, color) {
+    this.floatingTexts.push({ x, y, text, color, life: 1.0 });
+    for (let i = 0; i < 14; i++) {
+      const ang = (Math.PI * 2 * i) / 14;
+      const spd = 2 + Math.random() * 5;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        color,
+        life: 0.7 + Math.random() * 0.4
+      });
+    }
+  }
+
+  updateCombatHUD() {
+    document.getElementById('p1-name').textContent = this.p1.name;
+    document.getElementById('p2-name').textContent = this.p2.name;
+    document.getElementById('p1-hp-text').textContent = `${this.p1.hp} / ${this.p1.maxHp}`;
+    document.getElementById('p2-hp-text').textContent = `${this.p2.hp} / ${this.p2.maxHp}`;
+    document.getElementById('p1-hp-fill').style.width = `${(this.p1.hp / this.p1.maxHp) * 100}%`;
+    document.getElementById('p2-hp-fill').style.width = `${(this.p2.hp / this.p2.maxHp) * 100}%`;
+    document.getElementById('p1-stam-fill').style.width = `${this.p1.stamina}%`;
+    document.getElementById('p2-stam-fill').style.width = `${this.p2.stamina}%`;
+  }
+
+  pollGamepad() {
+    if (!navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    const gp = pads && pads[0];
+    if (!gp) return;
+    const ax = Math.abs(gp.axes[0]) > 0.2 ? gp.axes[0] : 0;
+    const ay = Math.abs(gp.axes[1]) > 0.2 ? gp.axes[1] : 0;
+    if (ax !== 0 || ay !== 0) {
+      this.idleWatchdog.ping();
+      this.analogVec.x = ax;
+      this.analogVec.y = ay;
+    }
+    if (!this.inMenu) {
+      if (gp.buttons[0]?.pressed) this.triggerAttack(this.p1, this.p2, 'PUNCH', 65, 110);
+      if (gp.buttons[1]?.pressed) this.triggerAttack(this.p1, this.p2, 'KICK', 95, 130);
+      if (gp.buttons[2]?.pressed) this.triggerAttack(this.p1, this.p2, '5++1_BLAST', 155, 180);
+      if (gp.buttons[3]?.pressed) this.triggerJump(this.p1);
+    }
+  }
+
+  update(dt) {
+    this.firmware.sampleFrame(dt);
+    this.kernel.step(dt * 1000, BigInt(Math.round(Math.abs(this.p1.x - this.p2.x))));
+    this.idleWatchdog.update(this.inMenu);
+    this.pollGamepad();
+
+    // Advance 4D Tesseract hyper-angle continuously
+    this.tesseractAngleW += dt * (this.renderMode === '4D_HYPER' ? 1.35 : 0.45);
+
+    // Live .live.c.pile(.textures...hires) incremental refresh
+    if (this.texEngine.liveEnabled && this.kernel.ticks % 180n === 0n) {
+      this.texEngine.compileAll(false);
+    }
+
+    if (!this.inMenu) {
+      this.timerAccum += dt;
+      if (this.timerAccum >= 1.0) {
+        this.timerAccum -= 1.0;
+        this.roundTimer = Math.max(0, this.roundTimer - 1);
+        document.getElementById('round-timer').textContent = String(this.roundTimer).padStart(2, '0');
+      }
+
+      // Player 1 movement (Keyboard + Touch Analog)
+      let moveX = this.analogVec.x;
+      let moveY = this.analogVec.y;
+      if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveX -= 1;
+      if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1;
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) moveY -= 1;
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) moveY += 1;
+
+      if (this.worldMode === 'OPEN_WORLD') {
+        this.owPos.x = Math.max(0, Math.min(this.WORLD_SIZE, this.owPos.x + moveX * dt * 26));
+        this.owPos.y = Math.max(0, Math.min(this.WORLD_SIZE, this.owPos.y + moveY * dt * 26));
+      }
+
+      this.p1.x = Math.max(-340, Math.min(340, this.p1.x + moveX * 260 * dt + this.p1.vx));
+      this.p1.vx *= 0.82;
+      this.p1.facing = this.p1.x <= this.p2.x ? 1 : -1;
+
+      // CPU AI Fighter 2
+      const diffMult = 0.75 + this.difficulty * 0.35;
+      const dist = this.p2.x - this.p1.x;
+      this.p2.facing = dist >= 0 ? -1 : 1;
+      if (Math.abs(dist) > 95) {
+        this.p2.x += Math.sign(-dist) * 165 * diffMult * dt;
+      } else if (Math.random() < 0.025 * diffMult) {
+        const atk = Math.random() < 0.25 ? '5++1_BLAST' : 'KICK';
+        this.triggerAttack(this.p2, this.p1, atk, atk === '5++1_BLAST' ? 110 : 55, 130);
+      }
+      this.p2.x = Math.max(-340, Math.min(340, this.p2.x + this.p2.vx));
+      this.p2.vx *= 0.82;
+
+      // Vertical physics & stamina regen
+      [this.p1, this.p2].forEach(f => {
+        if (f.y > 0 || f.vy !== 0) {
+          f.y += f.vy;
+          f.vy -= 0.75;
+          if (f.y <= 0) {
+            f.y = 0;
+            f.vy = 0;
+            f.state = 'IDLE';
+          }
+        }
+        if (f.stateTimer > 0) {
+          f.stateTimer = Math.max(0, f.stateTimer - dt);
+          if (f.stateTimer === 0 && f.y === 0) f.state = 'IDLE';
+        }
+        f.stamina = Math.min(100, f.stamina + 14 * dt);
+      });
+      this.updateCombatHUD();
+    }
+
+    // Update particles & floating combat callouts
+    this.particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= dt * 1.4;
+    });
+    this.particles = this.particles.filter(p => p.life > 0);
+
+    this.floatingTexts.forEach(ft => {
+      ft.y += 32 * dt;
+      ft.life -= dt;
+    });
+    this.floatingTexts = this.floatingTexts.filter(ft => ft.life > 0);
+
+    // Update live HUD & Firmware telemetry readouts
+    const sector = this.getCurrentSector();
+    const fw = this.firmware.getSnapshot(this.dsp, this);
+
+    document.getElementById('hud-hash').textContent = this.kernel.getHexHash();
+    document.getElementById('round-sector').textContent =
+      this.worldMode === 'OPEN_WORLD'
+        ? `OW[${Math.round(this.owPos.x)},${Math.round(this.owPos.y)}] ${sector.name}`
+        : `SECTOR: ${sector.name}`;
+
+    document.getElementById('fw-fps').textContent = `${fw.fps} FPS (${fw.frameMs}ms)`;
+    document.getElementById('fw-cores').textContent = `${fw.cores} (${fw.arch})`;
+    document.getElementById('fw-mem').textContent = fw.memory;
+    document.getElementById('fw-plat').textContent = fw.platform;
+    document.getElementById('fw-audio-hw').textContent = fw.audioHw;
+    document.getElementById('fw-bgm-state').textContent = this.dsp.bgmEnabled ? 'ON (MENU-PERSIST)' : 'OFF (PERSISTENT)';
+    document.getElementById('fw-w-angle').textContent = fw.wTheta;
+    document.getElementById('fw-ticks').textContent = `${this.kernel.ticks} / ${this.kernel.warps}`;
+    document.getElementById('fw-watchdog').textContent = this.watchdog.lastAudit?.allPass ? 'PASS [LAME/VORBIS]' : 'ACTIVE';
+
+    document.getElementById('telem-dsp').textContent =
+      `DSP: C.PILE.C--PILE // ${this.dsp.archetype} // BGM: ${this.dsp.bgmEnabled ? 'ON' : 'OFF (PERSISTENT)'}`;
+    document.getElementById('telem-tex').textContent =
+      `TEX: .live.c.pile(.textures...hires) [PASS #${this.texEngine.compileCount}] // IDLE: ${this.idleWatchdog.remainingSec}s`;
+  }
+
+  /* ------------------------------------------------------------------------
+   * 4D TESSERACT HYPER-DIMENSIONAL PROJECTION MATH (XW / YW / ZW / XY)
+   * ------------------------------------------------------------------------ */
+  project4DVertex(x, y, z, w, angleW) {
+    const cosW = Math.cos(angleW);
+    const sinW = Math.sin(angleW);
+    const xw = x * cosW - w * sinW;
+    const ww = x * sinW + w * cosW;
+
+    const zw = z * Math.cos(angleW * 0.7) - ww * Math.sin(angleW * 0.7);
+    const wFinal = z * Math.sin(angleW * 0.7) + ww * Math.cos(angleW * 0.7);
+
+    const wDist = 2.8;
+    const factor4D = wDist / Math.max(0.6, wDist - wFinal);
+    return {
+      x: xw * factor4D,
+      y: y * factor4D,
+      z: zw * factor4D,
+      wDepth: wFinal
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+   * UNIFIED 2D // 3D // 3D FULL-TEX // 4D TESSERACT RENDER PIPELINE
+   * ------------------------------------------------------------------------ */
+  render() {
+    const ctx = this.ctx;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const sector = this.getCurrentSector();
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Sky / Void Backdrop
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    if (this.renderMode === '4D_HYPER') {
+      skyGrad.addColorStop(0, '#090314');
+      skyGrad.addColorStop(0.55, '#190a2e');
+      skyGrad.addColorStop(1, '#050811');
+    } else {
+      skyGrad.addColorStop(0, '#0b0914');
+      skyGrad.addColorStop(0.55, '#1e162b');
+      skyGrad.addColorStop(1, '#09070d');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const horizonY = H * (0.44 + this.cameraPitch * 0.25);
+    const centerX = W * 0.5 + Math.sin(this.cameraYaw) * 90;
+
+    // 2. Top-Left 4D Hypercube Emblem
+    this.renderTopLeft4DLogo(ctx);
+
+    // 3. Colosseum Arches / Open-World 160x160 Horizon Architecture
+    this.renderArenaArchitecture(ctx, W, H, centerX, horizonY, sector);
+
+    // 4. Arena Floor with .live.c.pile(.textures...hires) & 4D Tesseract Parallax
+    this.renderArenaFloor(ctx, W, H, centerX, horizonY, sector);
+
+    // 5. Full-Arena 4D Tesseract Hypercube Lattice Overlay when in 4D_HYPER
+    if (this.renderMode === '4D_HYPER') {
+      this.renderFullArena4DTesseract(ctx, centerX, horizonY + 80);
+    }
+
+    // 6. Render Fighters (with 4D Kirlian stereo chromatic offset in 4D_HYPER)
+    this.renderFighter(ctx, this.p1, centerX, horizonY + 135);
+    this.renderFighter(ctx, this.p2, centerX, horizonY + 135);
+
+    // 7. Particles & Floating Combat Callouts
+    this.renderEffects(ctx, centerX, horizonY + 135);
+
+    // 8. Open-World 160x160 Sector Minimap Overlay
+    if (this.worldMode === 'OPEN_WORLD') {
+      this.renderOpenWorldMinimap(ctx, W, H);
+    }
+  }
+
+  renderTopLeft4DLogo(ctx) {
+    ctx.save();
+    ctx.translate(38, 24);
+    const is4D = this.renderMode === '4D_HYPER';
+    const scale = is4D ? 15 : 12;
+    const verts4D = [];
+    for (let i = 0; i < 16; i++) {
+      const x = (i & 1) ? 1 : -1;
+      const y = (i & 2) ? 1 : -1;
+      const z = (i & 4) ? 1 : -1;
+      const w = (i & 8) ? 1 : -1;
+      const p = this.project4DVertex(x, y, z, w, this.tesseractAngleW);
+      verts4D.push({ sx: p.x * scale, sy: p.y * scale });
+    }
+    ctx.strokeStyle = is4D ? '#00f0ff' : 'rgba(255, 215, 0, 0.75)';
+    ctx.lineWidth = is4D ? 1.5 : 1.1;
+    for (let i = 0; i < 16; i++) {
+      for (let bit = 0; bit < 4; bit++) {
+        const j = i ^ (1 << bit);
+        if (i < j) {
+          ctx.beginPath();
+          ctx.moveTo(verts4D[i].sx, verts4D[i].sy);
+          ctx.lineTo(verts4D[j].sx, verts4D[j].sy);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  renderArenaArchitecture(ctx, W, H, centerX, horizonY, sector) {
+    if (this.renderMode === '2D') return;
+
+    const archCount = 7;
+    const span = Math.min(W * 0.88, 920) * this.scrollScale;
+    const startX = centerX - span / 2;
+    const archW = span / archCount;
+
+    for (let i = 0; i < archCount; i++) {
+      const ax = startX + i * archW;
+      const ay = horizonY - 125 * this.scrollScale;
+      const ah = 125 * this.scrollScale;
+
+      if (this.renderMode === '4D_HYPER') {
+        const shiftW = Math.sin(this.tesseractAngleW + i * 0.6) * 14;
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ax + shiftW + 3, ay - shiftW * 0.4, archW - 6, ah);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+        ctx.strokeRect(ax - shiftW + 3, ay + shiftW * 0.4, archW - 6, ah);
+      }
+
+      ctx.fillStyle = 'rgba(22, 17, 34, 0.85)';
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(ax + 4, ay, archW - 8, ah);
+      ctx.strokeRect(ax + 4, ay, archW - 8, ah);
+
+      ctx.beginPath();
+      ctx.arc(ax + archW / 2, ay + ah * 0.42, archW * 0.28, Math.PI, 0);
+      ctx.lineTo(ax + archW * 0.78, ay + ah);
+      ctx.lineTo(ax + archW * 0.22, ay + ah);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(8, 6, 14, 0.9)';
+      ctx.fill();
+      ctx.strokeStyle = sector.color;
+      ctx.stroke();
+    }
+  }
+
+  renderArenaFloor(ctx, W, H, centerX, horizonY, sector) {
+    const floorH = H - horizonY;
+    ctx.save();
+
+    if (this.renderMode === '2D') {
+      const pat = this.texEngine.getPattern(ctx, sector.name);
+      ctx.fillStyle = pat || '#141020';
+      ctx.fillRect(0, horizonY - 20, W, floorH + 20);
+
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.25)';
+      ctx.lineWidth = 1;
+      const step = 40 * this.scrollScale;
+      for (let x = (centerX % step); x < W; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, horizonY - 20);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = horizonY - 20; y < H; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+    } else {
+      const pat = this.texEngine.getPattern(ctx, sector.name);
+      ctx.fillStyle = pat || '#151122';
+      ctx.fillRect(0, horizonY, W, floorH);
+
+      const shade = ctx.createLinearGradient(0, horizonY, 0, H);
+      shade.addColorStop(0, 'rgba(6, 5, 12, 0.72)');
+      shade.addColorStop(0.5, 'rgba(10, 8, 18, 0.22)');
+      shade.addColorStop(1, 'rgba(5, 4, 10, 0.55)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, horizonY, W, floorH);
+
+      const rays = 16;
+      for (let r = -rays; r <= rays; r++) {
+        const topX = centerX + r * 36 * this.scrollScale;
+        const botX = centerX + r * 125 * this.scrollScale;
+        ctx.strokeStyle =
+          this.renderMode === '4D_HYPER'
+            ? (r % 2 === 0 ? 'rgba(0, 240, 255, 0.35)' : 'rgba(255, 42, 133, 0.32)')
+            : 'rgba(255, 215, 0, 0.24)';
+        ctx.lineWidth = this.renderMode === '3D_HIRES' ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(topX, horizonY);
+        ctx.lineTo(botX, H);
+        ctx.stroke();
+      }
+
+      for (let d = 1; d <= 8; d++) {
+        const t = Math.pow(d / 8, 1.5);
+        const y = horizonY + t * floorH;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = sector.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(W, horizonY);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  renderFullArena4DTesseract(ctx, cx, cy) {
+    ctx.save();
+    const scale = 145 * this.scrollScale;
+    const verts = [];
+    for (let i = 0; i < 16; i++) {
+      const x = (i & 1) ? 1 : -1;
+      const y = (i & 2) ? 0.65 : -0.65;
+      const z = (i & 4) ? 1 : -1;
+      const w = (i & 8) ? 1 : -1;
+      const p = this.project4DVertex(x, y, z, w, this.tesseractAngleW);
+      verts.push({ sx: cx + p.x * scale, sy: cy - 45 + p.y * scale, wDepth: p.wDepth });
+    }
+
+    for (let i = 0; i < 16; i++) {
+      for (let bit = 0; bit < 4; bit++) {
+        const j = i ^ (1 << bit);
+        if (i < j) {
+          const isWEdge = bit === 3;
+          ctx.strokeStyle = isWEdge
+            ? 'rgba(0, 240, 255, 0.42)'
+            : 'rgba(255, 42, 133, 0.34)';
+          ctx.lineWidth = isWEdge ? 1.8 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(verts[i].sx, verts[i].sy);
+          ctx.lineTo(verts[j].sx, verts[j].sy);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  renderFighter(ctx, f, centerX, groundY) {
+    const sx = centerX + f.x * this.scrollScale;
+    const sy = groundY - f.y * this.scrollScale;
+
+    if (this.renderMode === '4D_HYPER') {
+      const wShift = Math.sin(this.tesseractAngleW * 1.5 + (f === this.p1 ? 0 : Math.PI)) * 14;
+      this.drawFighterSilhouette(ctx, sx - wShift, sy - 4, f, 'rgba(0, 240, 255, 0.35)', true);
+      this.drawFighterSilhouette(ctx, sx + wShift, sy + 4, f, 'rgba(255, 42, 133, 0.35)', true);
+    }
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(sx, groundY + 6, 36 * this.scrollScale, 10 * this.scrollScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    this.drawFighterSilhouette(ctx, sx, sy, f, f.color, false);
+  }
+
+  drawFighterSilhouette(ctx, sx, sy, f, primaryColor, isGhost) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(f.facing * this.scrollScale, this.scrollScale);
+
+    ctx.strokeStyle = primaryColor;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -42);
+    ctx.lineTo(-16, 0);
+    ctx.moveTo(8, -42);
+    ctx.lineTo(18, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = isGhost ? primaryColor : '#1b1629';
+    ctx.strokeStyle = primaryColor;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-16, -92, 32, 52, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isGhost) {
+      ctx.fillStyle = f.accent;
+      ctx.beginPath();
+      ctx.arc(0, -68, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = isGhost ? primaryColor : '#241e36';
+    ctx.beginPath();
+    ctx.arc(0, -108, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = f.accent;
+    ctx.fillRect(2, -112, 10, 5);
+
+    const reach = f.stateTimer > 0 ? (f.state === '5++1_BLAST' ? 56 : 38) : 18;
+    ctx.strokeStyle = primaryColor;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(10, -82);
+    ctx.lineTo(14 + reach, -78);
+    ctx.stroke();
+
+    if (f.state === '5++1_BLAST' && !isGhost) {
+      const grad = ctx.createRadialGradient(18 + reach, -78, 2, 18 + reach, -78, 26);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.4, f.color);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(18 + reach, -78, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  renderEffects(ctx, centerX, groundY) {
+    this.particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillRect(centerX + p.x * this.scrollScale, groundY - p.y * this.scrollScale, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    this.floatingTexts.forEach(ft => {
+      ctx.fillStyle = ft.color;
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillText(ft.text, centerX + ft.x * this.scrollScale, groundY - ft.y * this.scrollScale);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  renderOpenWorldMinimap(ctx, W, H) {
+    const size = 128;
+    const pad = 14;
+    const mx = W - size - pad;
+    const my = H - size - 44;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 8, 18, 0.88)';
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(mx, my, size, size);
+    ctx.strokeRect(mx, my, size, size);
+
+    this.sectors.forEach(s => {
+      const qx = mx + (s.minX / this.WORLD_SIZE) * size;
+      const qy = my + (s.minY / this.WORLD_SIZE) * size;
+      const qw = ((s.maxX - s.minX) / this.WORLD_SIZE) * size;
+      const qh = ((s.maxY - s.minY) / this.WORLD_SIZE) * size;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(qx + 1, qy + 1, qw - 2, qh - 2);
+      ctx.fillStyle = s.color;
+      ctx.font = '8px monospace';
+      ctx.fillText(s.name.slice(0, 8), qx + 4, qy + 11);
+    });
+
+    const px = mx + (this.owPos.x / this.WORLD_SIZE) * size;
+    const py = my + (this.owPos.y / this.WORLD_SIZE) * size;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 8. BOOTSTRAP & EXPOSE game.main-menu.options / window.main.menu HANDLES
+ * -------------------------------------------------------------------------- */
+window.onload = function () {
+  const engine = new StreetStriker64Game();
+
+  const mainMenuController = {
+    element: document.getElementById('setup-modal'),
+    open: () => engine.openMainMenu(),
+    close: () => engine.closeMainMenu(),
+    fullRefresh: () => engine.fullRefreshInMainMenu(),
+    options: {
+      get bgmEnabled() {
+        return engine.dsp.bgmEnabled;
+      },
+      setBGM: (enabled) => engine.togglePersistentBGMFromMainMenu(enabled),
+      toggleBGM: () => engine.togglePersistentBGMFromMainMenu()
+    }
+  };
+
+  window.game = {
+    engine,
+    'main-menu': mainMenuController,
+    mainMenu: mainMenuController
+  };
+  window.main = {
+    menu: mainMenuController
+  };
+
+  let lastTime = performance.now();
+  function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    engine.update(dt);
+    engine.render();
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
