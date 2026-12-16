@@ -10,7 +10,8 @@ s u s e  start..  . ./.
 ##
 ##
 #####
-#
+# 5++1  {++}.  (π÷2×√5)).
+# c o r e  ----  gladiators
 <img width="2688" height="1512" alt="1000625188" src="https://github.com/user-attachments/assets/827edcf8-8e5e-4f3d-b991-20e55797f52c" />
 
 #
