@@ -1,0 +1,2630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Black--Hole Simulation // Swarm &amp; Particle-Reflection Physics (circleoffifths++1 / 5++1)</title>
+<style>
+  :root {
+    --bg-void: #030712;
+    --bg-hud: rgba(10, 15, 28, 0.90);
+    --bg-card: rgba(15, 23, 42, 0.85);
+    --bg-sub: rgba(5, 10, 22, 0.82);
+    --cyan: #06b6d4;
+    --cyan-bright: #22d3ee;
+    --gold: #f59e0b;
+    --violet: #a855f7;
+    --emerald: #10b981;
+    --crimson: #f43f5e;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border-cyan: rgba(34, 211, 238, 0.35);
+    --border-gold: rgba(245, 158, 11, 0.45);
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --hud-height: 58px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --ui-scale: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: clamp(13px, 0.85vw + 10px, 16px);
+  }
+
+  #app-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  /* ================= TOP BAR HUD (WITH PURE 4D TESSERACT LOGO) ================= */
+  #top-bar-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(6px, 1vw, 12px);
+    padding: 6px clamp(8px, 1.4vw, 16px);
+    background: linear-gradient(90deg, rgba(5, 9, 20, 0.96) 0%, rgba(13, 22, 41, 0.96) 50%, rgba(5, 9, 20, 0.96) 100%);
+    border-bottom: 1px solid var(--border-cyan);
+    min-height: 54px;
+    z-index: 30;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    backdrop-filter: blur(10px);
+  }
+
+  .hud-brand-group {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1vw, 12px);
+    min-width: 0;
+  }
+
+  /* Pure 4D Tesseract Logo Visualizer Container */
+  #tesseract-hud-box {
+    position: relative;
+    width: clamp(38px, 3.2vw, 46px);
+    height: clamp(38px, 3.2vw, 46px);
+    border-radius: 10px;
+    background: radial-gradient(circle, rgba(34, 211, 238, 0.16) 0%, rgba(3, 7, 18, 0.96) 78%);
+    border: 1px solid var(--border-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  #tesseract-hud-box:hover {
+    border-color: var(--cyan-bright);
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+  }
+
+  #tesseract-logo-canvas {
+    width: 90%;
+    height: 90%;
+    display: block;
+  }
+
+  .hud-title-block {
+    min-width: 0;
+  }
+
+  .hud-title-block h1 {
+    font-family: var(--font-mono);
+    font-size: clamp(0.74rem, 0.95vw, 0.94rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--cyan-bright);
+    text-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-title-block .cpile-ticker {
+    font-family: var(--font-mono);
+    font-size: clamp(0.58rem, 0.72vw, 0.68rem);
+    color: var(--gold);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-telemetry-cluster {
+    display: flex;
+    align-items: center;
+    gap: clamp(5px, 0.7vw, 8px);
+    flex-wrap: wrap;
+  }
+
+  .hud-pill {
+    background: rgba(5, 10, 20, 0.9);
+    border: 1px solid var(--border-cyan);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-family: var(--font-mono);
+    font-size: clamp(0.62rem, 0.75vw, 0.72rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .hud-pill strong {
+    color: var(--cyan-bright);
+  }
+
+  .hud-pill strong.gold {
+    color: var(--gold);
+  }
+
+  .hud-pill strong.violet {
+    color: var(--violet);
+  }
+
+  .hud-action-btn {
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid var(--cyan);
+    color: var(--cyan-bright);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: var(--font-mono);
+    font-size: clamp(0.63rem, 0.75vw, 0.72rem);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    min-height: 30px;
+  }
+
+  .hud-action-btn:hover {
+    background: rgba(34, 211, 238, 0.28);
+  }
+
+  .hud-action-btn.active {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+  }
+
+  /* Dual Watchdog Status Badge */
+  .watchdog-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    color: var(--emerald);
+    font-family: var(--font-mono);
+    font-size: clamp(0.63rem, 0.75vw, 0.72rem);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 30px;
+  }
+
+  .watchdog-pill.healing {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: var(--crimson);
+    color: #fda4af;
+  }
+
+  .wd-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+    animation: pulseDot 1.3s infinite;
+    flex-shrink: 0;
+  }
+
+  .watchdog-pill.healing .wd-dot {
+    background: var(--crimson);
+    box-shadow: 0 0 8px var(--crimson);
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.6; }
+  }
+
+  /* ================= FULL-SCREEN 3D SIMULATION STAGE ================= */
+  #viewport-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #030712;
+  }
+
+  #galactic-3d-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    z-index: 1;
+  }
+
+  /* Top-Left Floating 64-Bit Physics & Firmware Telemetry Strip */
+  #physics-telemetry-overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    max-width: calc(100vw - 24px);
+    background: rgba(5, 10, 20, 0.82);
+    border: 1px solid var(--border-cyan);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-family: var(--font-mono);
+    font-size: clamp(0.60rem, 0.72vw, 0.70rem);
+    line-height: 1.48;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+    z-index: 12;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  #physics-telemetry-overlay.hidden-overlay {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  /* ================= FIXED & RESPONSIVE CORE.ENGINE --OPTIONS MAIN MENU ================= */
+  #core-options-drawer {
+    position: fixed;
+    top: calc(var(--hud-height) + var(--safe-top) + 10px);
+    right: calc(12px + var(--safe-right));
+    width: clamp(290px, 26vw, 390px);
+    max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+    max-height: calc(100dvh - var(--hud-height) - var(--safe-top) - var(--safe-bottom) - 22px);
+    background: var(--bg-hud);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border-cyan);
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.82);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+
+  #core-options-drawer.drawer-folded {
+    transform: translateX(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .drawer-master-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.96), rgba(8, 14, 28, 0.96));
+    border-bottom: 1px solid var(--border-gold);
+    flex-shrink: 0;
+  }
+
+  .drawer-master-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .drawer-master-title span:first-child {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+  }
+
+  .drawer-master-title span:last-child {
+    font-family: var(--font-mono);
+    font-size: 0.61rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .drawer-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .tiny-tool-btn {
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid var(--border-cyan);
+    color: var(--cyan-bright);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 28px;
+  }
+
+  .tiny-tool-btn:hover {
+    background: rgba(34, 211, 238, 0.28);
+  }
+
+  .tiny-tool-btn.close-drawer {
+    border-color: rgba(244, 63, 94, 0.5);
+    color: #fda4af;
+    background: rgba(244, 63, 94, 0.14);
+  }
+
+  .drawer-scroll-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .drawer-scroll-body::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .drawer-scroll-body::-webkit-scrollbar-thumb {
+    background: rgba(34, 211, 238, 0.35);
+    border-radius: 99px;
+  }
+
+  /* Fold-In / Fold-Out Accordion Section Card */
+  .opt-section {
+    background: var(--bg-card);
+    border: 1px solid rgba(34, 211, 238, 0.26);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .opt-section.open {
+    border-color: var(--border-cyan);
+  }
+
+  .opt-section.gold-accent.open {
+    border-color: var(--border-gold);
+  }
+
+  .opt-section-header {
+    width: 100%;
+    background: rgba(15, 23, 42, 0.94);
+    border: none;
+    padding: 10px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    transition: background 0.15s ease;
+    min-height: 38px;
+  }
+
+  .opt-section-header:hover {
+    background: rgba(30, 41, 59, 0.95);
+  }
+
+  .opt-sec-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .opt-sec-idx {
+    color: var(--cyan-bright);
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.64rem;
+  }
+
+  .opt-section.gold-accent .opt-sec-idx {
+    color: var(--gold);
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.38);
+  }
+
+  .opt-fold-indicator {
+    font-size: 0.82rem;
+    color: var(--cyan-bright);
+  }
+
+  .opt-section.gold-accent .opt-fold-indicator {
+    color: var(--gold);
+  }
+
+  .opt-section-body {
+    display: none;
+    padding: 10px 11px;
+    background: var(--bg-sub);
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .opt-section.open .opt-section-body {
+    display: flex;
+  }
+
+  /* Controls inside each Fold-Out Option Group */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.71rem;
+  }
+
+  .slider-label-line {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .slider-label-line span:last-child {
+    color: var(--cyan-bright);
+    font-weight: 700;
+  }
+
+  .opt-section.gold-accent .slider-label-line span:last-child {
+    color: var(--gold);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .opt-section.gold-accent input[type="range"] {
+    accent-color: var(--gold);
+  }
+
+  .btn-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .mini-btn {
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--border-cyan);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 7px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    min-height: 32px;
+  }
+
+  .mini-btn:hover {
+    border-color: var(--cyan-bright);
+    background: rgba(34, 211, 238, 0.18);
+  }
+
+  .mini-btn.active-state {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  .mini-btn.gold-btn {
+    border-color: var(--border-gold);
+    color: var(--gold);
+  }
+
+  .mini-btn.gold-btn:hover, .mini-btn.gold-btn.active-state {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: var(--gold);
+  }
+
+  .mini-btn.danger-btn {
+    border-color: rgba(244, 63, 94, 0.55);
+    color: #fda4af;
+  }
+
+  .mini-btn.danger-btn:hover {
+    background: rgba(244, 63, 94, 0.22);
+  }
+
+  /* LAME / Vorbis Spectrum Visualizer inside Section 03 */
+  #dsp-spectrum-canvas {
+    width: 100%;
+    height: 48px;
+    background: #040812;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 8px;
+    display: block;
+  }
+
+  .codec-status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+  }
+
+  .codec-box {
+    background: rgba(4, 8, 18, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+
+  .codec-box .c-title {
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .codec-box .c-val {
+    color: var(--emerald);
+    font-weight: 700;
+  }
+
+  /* Floating Quick-Restore Pill when Main Menu is folded away */
+  #floating-restore-options-btn {
+    position: fixed;
+    bottom: calc(14px + var(--safe-bottom));
+    right: calc(14px + var(--safe-right));
+    background: rgba(10, 15, 28, 0.92);
+    border: 1px solid var(--border-gold);
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 9px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    z-index: 22;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(8px);
+    display: none;
+  }
+
+  #floating-restore-options-btn.visible {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Toast Banner */
+  #toast-banner {
+    position: fixed;
+    bottom: calc(14px + var(--safe-bottom));
+    left: calc(14px + var(--safe-left));
+    max-width: calc(100vw - 28px);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.25s ease;
+    pointer-events: none;
+    z-index: 45;
+  }
+
+  #toast-banner.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ================= MODAL: DUAL C-PILE & EXTRA CORE WATCHDOG INSPECTOR ================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 15, 0.86);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    z-index: 60;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-window {
+    background: #090f1e;
+    border: 1px solid var(--border-gold);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 880px;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88);
+  }
+
+  .modal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border-cyan);
+    gap: 10px;
+  }
+
+  .modal-top h3 {
+    font-family: var(--font-mono);
+    font-size: clamp(0.74rem, 1vw, 0.88rem);
+    color: var(--gold);
+  }
+
+  .close-modal-btn {
+    background: rgba(244, 63, 94, 0.18);
+    border: 1px solid var(--crimson);
+    color: #fda4af;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .modal-content {
+    padding: 14px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+  }
+
+  .insp-card {
+    background: #050914;
+    border: 1px solid var(--border-cyan);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+  }
+
+  .insp-card.extra-wd {
+    border-color: rgba(168, 85, 247, 0.55);
+  }
+
+  .insp-card .k {
+    font-size: 0.63rem;
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .insp-card .v {
+    font-size: 0.78rem;
+    color: var(--emerald);
+    font-weight: 700;
+    word-break: break-all;
+  }
+
+  .console-log-box {
+    background: #03060d;
+    border: 1px solid var(--border-cyan);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.70rem;
+    height: 210px;
+    overflow-y: auto;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+
+  .log-ok { color: var(--emerald); }
+  .log-heal { color: var(--gold); }
+  .log-fault { color: var(--crimson); }
+  .log-extra { color: #c084fc; }
+
+  /* Mobile / Narrow Portrait Responsive Drawer Adaptation */
+  @media (max-width: 720px) {
+    .hide-on-mobile {
+      display: none !important;
+    }
+    #core-options-drawer {
+      top: auto;
+      bottom: calc(10px + var(--safe-bottom));
+      right: calc(10px + var(--safe-right));
+      left: calc(10px + var(--safe-left));
+      width: auto;
+      max-width: none;
+      max-height: 54dvh;
+    }
+    #core-options-drawer.drawer-folded {
+      transform: translateY(calc(100% + 28px));
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app-container">
+  <!-- ================= TOP BAR HUD WITH PURE 4D TESSERACT LOGO ================= -->
+  <header id="top-bar-hud">
+    <div class="hud-brand-group">
+      <!-- Pure 4D Tesseract Logo -->
+      <div id="tesseract-hud-box" title="4D Tesseract Core: Live C-PILE Geometry (Click for Dual Watchdog Inspector)">
+        <canvas id="tesseract-logo-canvas" width="84" height="84"></canvas>
+      </div>
+      <div class="hud-title-block">
+        <h1>GALACTIC CENTER &amp; QUANTUM 64-BIT SIMULATOR // 5++1</h1>
+        <div class="cpile-ticker" id="cpile-stage-ticker">
+          C-PILE.PROCESS == LIVE.TRUE // Z.ITT-DOS v5.0 &amp; CIRCLEOFFIFTHS++1 ONLINE
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-telemetry-cluster">
+      <div class="hud-pill">
+        <span>FPS:</span> <strong id="hud-fps">60</strong>
+      </div>
+      <div class="hud-pill hide-on-mobile">
+        <span>RES/DPR:</span> <strong id="hud-res-dpr" class="violet">1920x1080@1x</strong>
+      </div>
+      <div class="hud-pill hide-on-mobile">
+        <span>TICK64:</span> <strong id="hud-tick64" class="gold">0x0000000000000000</strong>
+      </div>
+      <button id="btn-toggle-options-menu" class="hud-action-btn active" title="Fold/Unfold Core.Engine --Options Main Menu">
+        ⚙ OPTIONS [OPEN]
+      </button>
+      <button id="btn-open-watchdog" class="watchdog-pill" title="Open C-PILE & Extra Core Watchdog Inspector">
+        <span class="wd-dot"></span>
+        <span id="wd-badge-label">WATCHDOG x2: OK</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= FULL-SCREEN 3D ANIMATED SIMULATION STAGE ================= -->
+  <main id="viewport-stage">
+    <canvas id="galactic-3d-canvas"></canvas>
+
+    <!-- Live 64-Bit Physics, Firmware Profile & FNV-1a State Hash Overlay -->
+    <div id="physics-telemetry-overlay">
+      <div><span style="color:#94a3b8;">KERNEL:</span> <strong style="color:#22d3ee;">Z.ITT-DOS v5.0 64-BIT (5++1)</strong> &nbsp;|&nbsp; <span style="color:#94a3b8;">FNV1A-64:</span> <strong id="tel-fnv" style="color:#10b981;">0xcbf29ce484222325</strong></div>
+      <div><span style="color:#94a3b8;">DEVICE:</span> <strong id="tel-firmware-profile" style="color:#c084fc;">DETECTING...</strong> &nbsp;|&nbsp; <span style="color:#94a3b8;">SWARM:</span> <strong id="tel-particles" style="color:#22d3ee;">2300</strong> &nbsp;|&nbsp; <span style="color:#94a3b8;">C-PILE:</span> <strong id="tel-cpile-cycles" style="color:#f59e0b;">0</strong></div>
+    </div>
+
+    <!-- Floating Restore Pill when Main Menu is folded away -->
+    <button id="floating-restore-options-btn">⚙ OPEN CORE.ENGINE --OPTIONS</button>
+
+    <!-- Notification Toast -->
+    <div id="toast-banner"></div>
+
+    <!-- ================= STRUCTURED USER-INPUT-OPTIONS MAIN MENU ================= -->
+    <aside id="core-options-drawer" aria-label="Core Engine Options Main Menu">
+      <div class="drawer-master-header">
+        <div class="drawer-master-title">
+          <span>CORE.ENGINE --OPTIONS</span>
+          <span id="drawer-device-subtitle">UNIVERSAL ADAPTIVE HUD // 5++1</span>
+        </div>
+        <div class="drawer-toolbar">
+          <button id="btn-expand-all-opts" class="tiny-tool-btn" title="Unfold All Option Categories">+ ALL</button>
+          <button id="btn-fold-all-opts" class="tiny-tool-btn" title="Fold All Option Categories">- ALL</button>
+          <button id="btn-hide-drawer" class="tiny-tool-btn close-drawer" title="Fold Entire Menu to View Full 3D Simulation">HIDE</button>
+        </div>
+      </div>
+
+      <div class="drawer-scroll-body">
+        <!-- [01] 64-BIT GALACTIC & SINGULARITY PHYSICS -->
+        <div class="opt-section open" data-section="galactic">
+          <button type="button" class="opt-section-header" aria-expanded="true">
+            <span class="opt-sec-title">
+              <span class="opt-sec-idx">01</span>
+              <span>GALACTIC &amp; SINGULARITY PHYSICS</span>
+            </span>
+            <span class="opt-fold-indicator">▾</span>
+          </button>
+          <div class="opt-section-body">
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Black Hole Mass (M☉)</span>
+                <span id="val-bh-mass">4.20 M☉</span>
+              </div>
+              <input id="slider-bh-mass" type="range" min="1.0" max="10.0" step="0.1" value="4.2">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Magnetar Spin Rate</span>
+                <span id="val-spin">2.50 rad/s</span>
+              </div>
+              <input id="slider-spin" type="range" min="0.2" max="6.0" step="0.1" value="2.5">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Camera Orbital Auto-Drift</span>
+                <span id="val-auto-orbit">0.12 rad/s</span>
+              </div>
+              <input id="slider-auto-orbit" type="range" min="0.0" max="0.8" step="0.02" value="0.12">
+            </div>
+
+            <div class="btn-grid-2">
+              <button id="btn-toggle-pulsar" class="mini-btn active-state">PULSAR BEAMS: ON</button>
+              <button id="btn-reset-view" class="mini-btn">RESET 3D CAMERA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- [02] QUANTUM SWARM & PARTICLE REFLECTION -->
+        <div class="opt-section open" data-section="swarm">
+          <button type="button" class="opt-section-header" aria-expanded="true">
+            <span class="opt-sec-title">
+              <span class="opt-sec-idx">02</span>
+              <span>QUANTUM SWARM &amp; REFLECTION</span>
+            </span>
+            <span class="opt-fold-indicator">▾</span>
+          </button>
+          <div class="opt-section-body">
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Room Phase Geometry (π/2 = √5)</span>
+                <span id="val-phase">1.57 rad</span>
+              </div>
+              <input id="slider-phase" type="range" min="0" max="3.1416" step="0.02" value="1.5708">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Photon Geodesic Curvature</span>
+                <span id="val-geodesic">1.20</span>
+              </div>
+              <input id="slider-geodesic" type="range" min="0.3" max="2.8" step="0.05" value="1.20">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Reflection Restitution (α/4)</span>
+                <span id="val-restitution">0.861</span>
+              </div>
+              <input id="slider-restitution" type="range" min="0.40" max="1.05" step="0.005" value="0.861">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Quantum Swarm Node Count</span>
+                <span id="val-swarm-count">800 NODES</span>
+              </div>
+              <input id="slider-swarm-count" type="range" min="200" max="2400" step="100" value="800">
+            </div>
+
+            <button id="btn-reseed-particles" class="mini-btn" style="width:100%;">⟳ RE-SEED QUANTUM SWARM VECTORS</button>
+          </div>
+        </div>
+
+        <!-- [03] LAME MP3 & OGG VORBIS AUDIO DSP (CIRCLEOFFIFTHS++1 / 5++1) -->
+        <div class="opt-section gold-accent" data-section="dsp">
+          <button type="button" class="opt-section-header" aria-expanded="false">
+            <span class="opt-sec-title">
+              <span class="opt-sec-idx">03</span>
+              <span>LAME MP3 &amp; VORBIS DSP (5++1)</span>
+            </span>
+            <span class="opt-fold-indicator">▸</span>
+          </button>
+          <div class="opt-section-body">
+            <canvas id="dsp-spectrum-canvas" width="300" height="48"></canvas>
+
+            <div class="codec-status-grid">
+              <div class="codec-box">
+                <span class="c-title">LAME MP3 STAGE</span>
+                <span class="c-val">320 kbps // -14 LUFS</span>
+              </div>
+              <div class="codec-box">
+                <span class="c-title">OGG VORBIS STAGE</span>
+                <span class="c-val">Q10 (500k) // 48kHz</span>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>5++1 Fundamental (circleoffifths++1)</span>
+                <span id="val-5plus1-key">C2 (65.41 Hz)</span>
+              </div>
+              <input id="slider-5plus1-key" type="range" min="0" max="11" step="1" value="0">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Broadcast LPF / Compressor</span>
+                <span id="val-lpf-hz">19.5 kHz (HI-RES)</span>
+              </div>
+              <input id="slider-lpf-hz" type="range" min="8000" max="20000" step="500" value="19500">
+            </div>
+
+            <button id="btn-audio-dsp" class="mini-btn gold-btn" style="width:100%;">🔇 START 5++1 LAME/VORBIS DSP</button>
+
+            <div class="btn-grid-2">
+              <button id="btn-export-wav" class="mini-btn gold-btn">EXPORT 24-BIT WAV</button>
+              <button id="btn-export-vorbis-ogg" class="mini-btn gold-btn">EXPORT VORBIS/LAME</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- [04] DISPLAY RESOLUTION, FIRMWARE & VISUAL LAYERS -->
+        <div class="opt-section" data-section="visuals">
+          <button type="button" class="opt-section-header" aria-expanded="false">
+            <span class="opt-sec-title">
+              <span class="opt-sec-idx">04</span>
+              <span>DISPLAY, FIRMWARE &amp; VISUALS</span>
+            </span>
+            <span class="opt-fold-indicator">▸</span>
+          </button>
+          <div class="opt-section-body">
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Render Pixel Ratio Cap (DPR)</span>
+                <span id="val-dpr-cap">AUTO (2.0x)</span>
+              </div>
+              <input id="slider-dpr-cap" type="range" min="0.75" max="3.0" step="0.25" value="2.0">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Simulation Time-Scale</span>
+                <span id="val-time-scale">1.00x</span>
+              </div>
+              <input id="slider-time-scale" type="range" min="0.1" max="3.0" step="0.1" value="1.0">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-label-line">
+                <span>Accretion Disk Luminance</span>
+                <span id="val-disk-glow">100%</span>
+              </div>
+              <input id="slider-disk-glow" type="range" min="0.2" max="1.8" step="0.1" value="1.0">
+            </div>
+
+            <div class="btn-grid-2">
+              <button id="btn-auto-firmware-tune" class="mini-btn active-state">FIRMWARE AUTO-TUNE: ON</button>
+              <button id="btn-toggle-hud-tel" class="mini-btn active-state">HUD TELEMETRY: ON</button>
+              <button id="btn-toggle-geodesics" class="mini-btn active-state">GEODESICS: ON</button>
+              <button id="btn-toggle-room-cage" class="mini-btn active-state">ROOM CAGE: ON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- [05] C-PILE & EXTRA CORE WATCHDOG DIAGNOSTICS -->
+        <div class="opt-section gold-accent" data-section="watchdog">
+          <button type="button" class="opt-section-header" aria-expanded="false">
+            <span class="opt-sec-title">
+              <span class="opt-sec-idx">05</span>
+              <span>C-PILE &amp; EXTRA WATCHDOG</span>
+            </span>
+            <span class="opt-fold-indicator">▸</span>
+          </button>
+          <div class="opt-section-body">
+            <div class="btn-grid-2">
+              <button id="btn-quick-audit" class="mini-btn gold-btn">⚡ FULL C-PILE AUDIT</button>
+              <button id="btn-open-wd-from-menu" class="mini-btn">📋 WATCHDOG CONSOLE</button>
+              <button id="btn-quick-inject-vorbis" class="mini-btn danger-btn">☣ TEST VORBIS NaN</button>
+              <button id="btn-quick-inject-dpr" class="mini-btn danger-btn">☣ TEST DPR/FPS JITTER</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ================= DUAL C-PILE & EXTRA CORE WATCHDOG INSPECTOR MODAL ================= -->
+<div id="watchdog-modal" class="modal-backdrop">
+  <div class="modal-window">
+    <div class="modal-top">
+      <h3>🛡️ DUAL ENGINE-WATCHDOG // C-PILE &amp; EXTRA FIRMWARE/DISPLAY SUPERVISOR (5++1)</h3>
+      <button class="close-modal-btn" id="btn-close-watchdog">ESC / CLOSE</button>
+    </div>
+    <div class="modal-content">
+      <div class="inspector-grid">
+        <div class="insp-card">
+          <span class="k">C-PILE COMPILER STATE</span>
+          <span class="v" id="insp-cpile-state">C17 -O3 // LIVE.TRUE</span>
+        </div>
+        <div class="insp-card">
+          <span class="k">64-BIT BIGINT TICK</span>
+          <span class="v" id="insp-tick64">0</span>
+        </div>
+        <div class="insp-card">
+          <span class="k">FNV-1A 64-BIT CHECKSUM</span>
+          <span class="v" id="insp-fnv64">0xcbf29ce484222325</span>
+        </div>
+        <div class="insp-card extra-wd">
+          <span class="k">EXTRA-WD: FIRMWARE &amp; DPR</span>
+          <span class="v" id="insp-fw-dpr" style="color:#c084fc;">SYNCED</span>
+        </div>
+        <div class="insp-card extra-wd">
+          <span class="k">EXTRA-WD: FRAME JITTER / FPS</span>
+          <span class="v" id="insp-jitter" style="color:#c084fc;">16.6 ms // STABLE</span>
+        </div>
+        <div class="insp-card">
+          <span class="k">TOTAL AUTO-BUGFIXES (WD1+WD2)</span>
+          <span class="v" id="insp-fix-count" style="color:var(--gold);">0</span>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button id="btn-force-cpile" class="hud-action-btn active">⚡ RUN DUAL C-PILE &amp; FIRMWARE AUDIT</button>
+        <button id="btn-inject-vorbis-glitch" class="hud-action-btn" style="border-color:var(--crimson); color:#fda4af;">☣ INJECT VORBIS/NaN CORRUPTION</button>
+        <button id="btn-inject-physics-drift" class="hud-action-btn" style="border-color:var(--crimson); color:#fda4af;">☣ INJECT SWARM SINGULARITY DRIFT</button>
+        <button id="btn-inject-dpr-fault" class="hud-action-btn" style="border-color:#c084fc; color:#e9d5ff;">☣ INJECT DISPLAY DPR/LAYOUT DESYNC</button>
+      </div>
+
+      <div class="console-log-box" id="watchdog-console"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * Z.ITT-DOS KERNEL v5.0 // GALACTIC CENTER & QUANTUM ARCHITECTURE SIMULATOR
+ * Full Standalone Zero-Dependency HTML5 Engine (circleoffifths++1 / 5++1):
+ *  1. UniversalDisplayFirmwareAdapter: Cross-resolution (Mobile/Tablet/1080p/4K/8K)
+ *     & Device Firmware/Hardware HAL (ResizeObserver, DPR scaling, Safe-Area, Touch/GPU)
+ *  2. Fixed Non-Overlapping Fold-In / Fold-Out Core.Engine --Options Main Menu
+ *  3. Pure 4D Tesseract Top-Bar Logo
+ *  4. Dual Watchdog Architecture:
+ *     - VorbisCpileWatchdog (64-Bit BigInt, FNV-1a, Vorbis/LAME DSP & Particle Auditor)
+ *     - ExtraCoreWatchdogModule (Display DPR/Canvas Sync, Frame-Jitter Governor,
+ *       Layout Collision Guard & Firmware Capability Self-Healer)
+ * ============================================================================
+ */
+(function () {
+  'use strict';
+
+  /* --------------------------------------------------------------------------
+   * 1. 64-BIT MATHEMATICAL CONSTANTS & CIRCLEOFFIFTHS++1 (5++1) HARMONICS
+   * -------------------------------------------------------------------------- */
+  const PI_DIV_2 = Math.PI / 2.0;
+  const SQRT_5 = Math.sqrt(5.0);
+  const ALPHA_SCALING = Math.SQRT2 * Math.PI - 1.0; // ~3.442882938
+  const HARMONIC_BRIDGE = SQRT_5 / PI_DIV_2; // ~1.423526479
+
+  // circleoffifths++1 (5++1) harmonic fundamental table
+  const CIRCLEOFFIFTHS_PLUS_1 = [
+    { name: 'C2',  freq: 65.41 },
+    { name: 'G2',  freq: 98.00 },
+    { name: 'D2',  freq: 73.42 },
+    { name: 'A2',  freq: 110.00 },
+    { name: 'E2',  freq: 82.41 },
+    { name: 'B2',  freq: 123.47 },
+    { name: 'F#2', freq: 92.50 },
+    { name: 'Db2', freq: 69.30 },
+    { name: 'Ab2', freq: 103.83 },
+    { name: 'Eb2', freq: 77.78 },
+    { name: 'Bb2', freq: 116.54 },
+    { name: 'F2',  freq: 87.31 }
+  ];
+
+  const CPILE_STAGES = [
+    'STAGE [01/04]: AST PARSE & 64-BIT BIGINT REGISTER ALLOC',
+    'STAGE [02/04]: C17 -O3 SIMD VECTORIZATION (π/2 ↔ √5)',
+    'STAGE [03/04]: LIBMP3LAME 320K + LIBVORBIS Q10 (5++1)',
+    'STAGE [04/04]: DUAL WATCHDOG & FIRMWARE HAL VERIFIED'
+  ];
+
+  /* --------------------------------------------------------------------------
+   * 2. UNIVERSAL DISPLAY-RESOLUTION & DEVICE FIRMWARE/HARDWARE ADAPTER (HAL)
+   * -------------------------------------------------------------------------- */
+  class UniversalDisplayFirmwareAdapter {
+    constructor(simRef) {
+      this.sim = simRef;
+      this.autoTuneEnabled = true;
+      this.dprCap = 2.0;
+      this.activeDpr = 1.0;
+      this.viewportWidth = window.innerWidth;
+      this.viewportHeight = window.innerHeight;
+      this.orientation = 'landscape';
+      this.deviceClass = 'DESKTOP';
+      this.firmwareInfo = this.probeDeviceFirmware();
+      this.resizeObserver = null;
+    }
+
+    probeDeviceFirmware() {
+      const ua = navigator.userAgent || '';
+      const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'Unknown-OS';
+      const cores = navigator.hardwareConcurrency || 4;
+      const memGb = navigator.deviceMemory || 4;
+      const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const hasWebAudio = Boolean(window.AudioContext || window.webkitAudioContext);
+
+      let gpuRenderer = 'Canvas2D-Accel';
+      try {
+        const testCanvas = document.createElement('canvas');
+        const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl');
+        if (gl) {
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          gpuRenderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL-GPU';
+        }
+      } catch (e) {}
+
+      let osTag = platform;
+      if (/Android/i.test(ua)) osTag = 'Android-FW';
+      else if (/iPhone|iPad|iPod/i.test(ua)) osTag = 'iOS/iPadOS-FW';
+      else if (/Win/i.test(platform)) osTag = 'Win64-NT';
+      else if (/Mac/i.test(platform)) osTag = 'macOS-Darwin';
+      else if (/Linux/i.test(platform)) osTag = 'Linux-Kernel';
+
+      return {
+        osTag,
+        cores,
+        memGb,
+        isTouch,
+        hasWebAudio,
+        gpuRenderer: String(gpuRenderer).slice(0, 28)
+      };
+    }
+
+    classifyDisplay() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.viewportWidth = w;
+      this.viewportHeight = h;
+      this.orientation = w >= h ? 'LANDSCAPE' : 'PORTRAIT';
+
+      if (w < 640) this.deviceClass = 'MOBILE';
+      else if (w < 1024) this.deviceClass = 'TABLET';
+      else if (w >= 2560) this.deviceClass = '4K/UHD';
+      else this.deviceClass = 'DESKTOP';
+
+      if (this.autoTuneEnabled) {
+        if (this.deviceClass === 'MOBILE' || this.firmwareInfo.cores <= 2) {
+          this.dprCap = 1.5;
+        } else if (this.deviceClass === '4K/UHD') {
+          this.dprCap = 1.75;
+        } else {
+          this.dprCap = 2.0;
+        }
+        const dprSlider = document.getElementById('slider-dpr-cap');
+        const dprLabel = document.getElementById('val-dpr-cap');
+        if (dprSlider && dprLabel) {
+          dprSlider.value = String(this.dprCap);
+          dprLabel.textContent = `AUTO (${this.dprCap.toFixed(2)}x)`;
+        }
+      }
+
+      const rawDpr = window.devicePixelRatio || 1;
+      this.activeDpr = Math.max(0.75, Math.min(this.dprCap, rawDpr));
+    }
+
+    syncLayoutAndCanvas() {
+      this.classifyDisplay();
+
+      // Measure Top Bar HUD height dynamically so the fixed Options Drawer never overlaps it
+      const topHud = document.getElementById('top-bar-hud');
+      if (topHud) {
+        const hudH = Math.ceil(topHud.getBoundingClientRect().height);
+        document.documentElement.style.setProperty('--hud-height', `${hudH}px`);
+      }
+
+      // Sync 3D Viewport Canvas backing store with DPR scaling
+      const stage = document.getElementById('viewport-stage');
+      const canvas = this.sim.canvas;
+      if (stage && canvas) {
+        const cssW = Math.max(1, stage.clientWidth);
+        const cssH = Math.max(1, stage.clientHeight);
+        const targetW = Math.round(cssW * this.activeDpr);
+        const targetH = Math.round(cssH * this.activeDpr);
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+      }
+
+      // Update Top HUD & Telemetry Readouts
+      const resPill = document.getElementById('hud-res-dpr');
+      if (resPill) {
+        resPill.textContent = `${this.viewportWidth}x${this.viewportHeight}@${this.activeDpr.toFixed(2)}x`;
+      }
+
+      const fwOverlay = document.getElementById('tel-firmware-profile');
+      if (fwOverlay) {
+        fwOverlay.textContent = `${this.firmwareInfo.osTag} | ${this.deviceClass}-${this.orientation} | ${this.firmwareInfo.cores}C`;
+      }
+
+      const drawerSub = document.getElementById('drawer-device-subtitle');
+      if (drawerSub) {
+        drawerSub.textContent = `${this.deviceClass} (${this.viewportWidth}x${this.viewportHeight}) // DPR ${this.activeDpr.toFixed(2)}x`;
+      }
+    }
+
+    attachObservers() {
+      this.syncLayoutAndCanvas();
+      window.addEventListener('resize', () => this.syncLayoutAndCanvas());
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => this.syncLayoutAndCanvas(), 120);
+      });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const stage = document.getElementById('viewport-stage');
+        const topHud = document.getElementById('top-bar-hud');
+        this.resizeObserver = new ResizeObserver(() => this.syncLayoutAndCanvas());
+        if (stage) this.resizeObserver.observe(stage);
+        if (topHud) this.resizeObserver.observe(topHud);
+      }
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * 3. LAME & VORBIS REAL-TIME AUDIO DSP ENGINE + 24-BIT WAV EXPORT (5++1)
+   * -------------------------------------------------------------------------- */
+  class LameVorbisDspEngine {
+    constructor() {
+      this.ctx = null;
+      this.running = false;
+      this.keyIndex = 0;
+      this.lpfFreq = 19500;
+      this.sampleRate = 48000;
+
+      this.oscFund = null;
+      this.oscFifth = null;
+      this.oscSqrt5 = null;
+      this.hpf = null;
+      this.notchEq = null;
+      this.airEq = null;
+      this.lpf = null;
+      this.compressor = null;
+      this.analyser = null;
+      this.masterGain = null;
+
+      this.bufferUnderruns = 0;
+      this.lameBitrateKbps = 320;
+      this.vorbisQuality = 10.0;
+      this.corruptedFlag = false;
+    }
+
+    toggle() {
+      if (!this.running) this.start();
+      else this.stop();
+      return this.running;
+    }
+
+    start() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this.ctx) this.ctx = new AudioCtx({ sampleRate: 48000 });
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+
+      const now = this.ctx.currentTime;
+      const baseFreq = CIRCLEOFFIFTHS_PLUS_1[this.keyIndex].freq;
+
+      this.oscFund = this.ctx.createOscillator();
+      this.oscFund.type = 'sawtooth';
+      this.oscFund.frequency.setValueAtTime(baseFreq, now);
+
+      this.oscFifth = this.ctx.createOscillator();
+      this.oscFifth.type = 'triangle';
+      this.oscFifth.frequency.setValueAtTime(baseFreq * 1.4983, now);
+
+      this.oscSqrt5 = this.ctx.createOscillator();
+      this.oscSqrt5.type = 'sine';
+      this.oscSqrt5.frequency.setValueAtTime(baseFreq * HARMONIC_BRIDGE, now);
+
+      const mixGain = this.ctx.createGain();
+      mixGain.gain.setValueAtTime(0.14, now);
+
+      this.hpf = this.ctx.createBiquadFilter();
+      this.hpf.type = 'highpass';
+      this.hpf.frequency.setValueAtTime(24, now);
+      this.hpf.Q.setValueAtTime(0.707, now);
+
+      this.notchEq = this.ctx.createBiquadFilter();
+      this.notchEq.type = 'peaking';
+      this.notchEq.frequency.setValueAtTime(261.63, now);
+      this.notchEq.Q.setValueAtTime(4.2, now);
+      this.notchEq.gain.setValueAtTime(-1.8, now);
+
+      this.airEq = this.ctx.createBiquadFilter();
+      this.airEq.type = 'peaking';
+      this.airEq.frequency.setValueAtTime(3296.3, now);
+      this.airEq.Q.setValueAtTime(0.95, now);
+      this.airEq.gain.setValueAtTime(1.5, now);
+
+      this.lpf = this.ctx.createBiquadFilter();
+      this.lpf.type = 'lowpass';
+      this.lpf.frequency.setValueAtTime(this.lpfFreq, now);
+      this.lpf.Q.setValueAtTime(0.707, now);
+
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.setValueAtTime(-16, now);
+      this.compressor.knee.setValueAtTime(6, now);
+      this.compressor.ratio.setValueAtTime(2.5, now);
+      this.compressor.attack.setValueAtTime(0.018, now);
+      this.compressor.release.setValueAtTime(0.12, now);
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 128;
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.setValueAtTime(0.32, now);
+
+      this.oscFund.connect(mixGain);
+      this.oscFifth.connect(mixGain);
+      this.oscSqrt5.connect(mixGain);
+
+      mixGain.connect(this.hpf);
+      this.hpf.connect(this.notchEq);
+      this.notchEq.connect(this.airEq);
+      this.airEq.connect(this.lpf);
+      this.lpf.connect(this.compressor);
+      this.compressor.connect(this.analyser);
+      this.analyser.connect(this.masterGain);
+      this.masterGain.connect(this.ctx.destination);
+
+      this.oscFund.start(now);
+      this.oscFifth.start(now);
+      this.oscSqrt5.start(now);
+      this.running = true;
+    }
+
+    stop() {
+      if (!this.running) return;
+      try {
+        this.oscFund.stop();
+        this.oscFifth.stop();
+        this.oscSqrt5.stop();
+      } catch (e) {}
+      this.running = false;
+    }
+
+    setKey(idx) {
+      this.keyIndex = Math.max(0, Math.min(11, idx));
+      if (this.running && this.ctx) {
+        const now = this.ctx.currentTime;
+        const baseFreq = CIRCLEOFFIFTHS_PLUS_1[this.keyIndex].freq;
+        this.oscFund.frequency.setTargetAtTime(baseFreq, now, 0.04);
+        this.oscFifth.frequency.setTargetAtTime(baseFreq * 1.4983, now, 0.04);
+        this.oscSqrt5.frequency.setTargetAtTime(baseFreq * HARMONIC_BRIDGE, now, 0.04);
+      }
+    }
+
+    setLpf(hz) {
+      this.lpfFreq = hz;
+      if (this.running && this.lpf && this.ctx) {
+        this.lpf.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.03);
+      }
+    }
+
+    modulateFromPhysics(bhMass, spinRate) {
+      if (!this.running || !this.ctx || !this.airEq) return;
+      const now = this.ctx.currentTime;
+      const modulatedAir = 1.0 + (bhMass / 10.0) * 3.5;
+      this.airEq.gain.setTargetAtTime(modulatedAir, now, 0.08);
+      if (this.oscSqrt5) {
+        const baseFreq = CIRCLEOFFIFTHS_PLUS_1[this.keyIndex].freq;
+        this.oscSqrt5.frequency.setTargetAtTime(baseFreq * HARMONIC_BRIDGE + spinRate * 1.5, now, 0.08);
+      }
+    }
+
+    exportMasterAudio(mode = 'WAV') {
+      const sr = 48000;
+      const durationSec = 3.0;
+      const numSamples = Math.floor(sr * durationSec);
+      const baseFreq = CIRCLEOFFIFTHS_PLUS_1[this.keyIndex].freq;
+
+      const bytesPerSample = 3;
+      const blockAlign = 2 * bytesPerSample;
+      const dataSize = numSamples * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 2, true);
+      view.setUint32(24, sr, true);
+      view.setUint32(28, sr * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 24, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sr;
+        const env = Math.min(1.0, t * 20) * Math.min(1.0, (durationSec - t) * 10);
+        const lVal = env * (
+          0.42 * Math.sin(2 * Math.PI * baseFreq * t) +
+          0.22 * Math.sin(2 * Math.PI * baseFreq * HARMONIC_BRIDGE * t)
+        );
+        const rVal = env * (
+          0.42 * Math.sin(2 * Math.PI * baseFreq * t + PI_DIV_2) +
+          0.22 * Math.cos(2 * Math.PI * baseFreq * 1.4983 * t)
+        );
+
+        const intL = Math.max(-8388608, Math.min(8388607, Math.floor(lVal * 8388607)));
+        const intR = Math.max(-8388608, Math.min(8388607, Math.floor(rVal * 8388607)));
+
+        view.setUint8(offset, intL & 0xff);
+        view.setUint8(offset + 1, (intL >> 8) & 0xff);
+        view.setUint8(offset + 2, (intL >> 16) & 0xff);
+        view.setUint8(offset + 3, intR & 0xff);
+        view.setUint8(offset + 4, (intR >> 8) & 0xff);
+        view.setUint8(offset + 5, (intR >> 16) & 0xff);
+        offset += 6;
+      }
+
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const keyTag = CIRCLEOFFIFTHS_PLUS_1[this.keyIndex].name.replace('#', 'sharp');
+      a.href = url;
+      a.download = mode === 'WAV'
+        ? `zitt_galactic_master_${keyTag}_5plus1_48k_24bit.wav`
+        : `zitt_galactic_vorbis_lame_master_${keyTag}_5plus1_48k.wav`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * 4. PRIMARY WATCHDOG: VORBIS C-PILE & 64-BIT PHYSICS STATE AUDITOR
+   * -------------------------------------------------------------------------- */
+  class VorbisCpileWatchdog {
+    constructor(simRef, dspRef) {
+      this.sim = simRef;
+      this.dsp = dspRef;
+
+      this.FNV_OFFSET_64 = 0xcbf29ce484222325n;
+      this.FNV_PRIME_64 = 0x100000001b3n;
+      this.MASK_64 = 0xffffffffffffffffn;
+
+      this.tick64 = 0n;
+      this.fnvHash64 = this.FNV_OFFSET_64;
+      this.cpileCycles = 0;
+      this.cpileStageIdx = 0;
+      this.cpileProgress = 0.0;
+      this.liveFixesApplied = 0;
+      this.healFlashFrames = 0;
+      this.logs = [];
+
+      this.log('ok', 'Primary Watchdog [WD-1] online. Vorbis/LAME 5++1 C-Pile pipeline: LIVE.TRUE');
+    }
+
+    log(type, text) {
+      const ts = new Date().toISOString().split('T')[1].replace('Z', '');
+      this.logs.push({ ts, type, text });
+      if (this.logs.length > 80) this.logs.shift();
+      this.renderConsole();
+    }
+
+    computeFnv1a64(nums) {
+      let h = this.FNV_OFFSET_64;
+      for (let i = 0; i < nums.length; i++) {
+        const val = BigInt(Math.floor(Math.abs(nums[i] * 10000)) & 0xffffffff);
+        h ^= (val & 0xffn);
+        h = (h * this.FNV_PRIME_64) & this.MASK_64;
+        h ^= ((val >> 8n) & 0xffn);
+        h = (h * this.FNV_PRIME_64) & this.MASK_64;
+        h ^= ((val >> 16n) & 0xffn);
+        h = (h * this.FNV_PRIME_64) & this.MASK_64;
+        h ^= ((val >> 24n) & 0xffn);
+        h = (h * this.FNV_PRIME_64) & this.MASK_64;
+      }
+      return h;
+    }
+
+    stepAndVerify(manualAudit = false) {
+      this.tick64 = (this.tick64 + 1n) & this.MASK_64;
+
+      this.cpileProgress += 0.018;
+      if (this.cpileProgress >= 1.0) {
+        this.cpileProgress = 0.0;
+        this.cpileStageIdx = (this.cpileStageIdx + 1) % CPILE_STAGES.length;
+        if (this.cpileStageIdx === 0) {
+          this.cpileCycles++;
+        }
+      }
+
+      const fixes = [];
+
+      if (this.dsp.corruptedFlag || !Number.isFinite(this.dsp.lpfFreq) || this.dsp.lpfFreq < 2000 || this.dsp.lpfFreq > 22000) {
+        this.dsp.corruptedFlag = false;
+        this.dsp.lpfFreq = 19500;
+        this.dsp.vorbisQuality = 10.0;
+        this.dsp.lameBitrateKbps = 320;
+        this.dsp.bufferUnderruns = 0;
+        fixes.push('[WD-1] Hotfixed Vorbis Q10 / LAME 320k 5++1 filter coefficients & cleared buffer underrun');
+      }
+
+      if (!Number.isFinite(this.sim.bhMass) || this.sim.bhMass < 0.5 || this.sim.bhMass > 20) {
+        this.sim.bhMass = 4.2;
+        fixes.push('[WD-1] Restored Supermassive Black Hole mass to 4.20 M☉');
+      }
+      if (!Number.isFinite(this.sim.spinRate) || Math.abs(this.sim.spinRate) > 25) {
+        this.sim.spinRate = 2.5;
+        fixes.push('[WD-1] Stabilized Magnetar spin rate to 2.50 rad/s');
+      }
+
+      let repairedParticles = 0;
+      const bound = this.sim.roomHalfSize;
+      for (let i = 0; i < this.sim.quantumParticles.length; i++) {
+        const pt = this.sim.quantumParticles[i];
+        if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y) || !Number.isFinite(pt.z) ||
+            !Number.isFinite(pt.vx) || !Number.isFinite(pt.vy) || !Number.isFinite(pt.vz) ||
+            Math.abs(pt.x) > bound * 1.5 || Math.abs(pt.y) > bound * 1.5 || Math.abs(pt.z) > bound * 1.5) {
+          pt.x = (Math.random() - 0.5) * bound * 1.6;
+          pt.y = (Math.random() - 0.5) * bound * 1.6;
+          pt.z = (Math.random() - 0.5) * bound * 1.6;
+          pt.vx = (Math.random() - 0.5) * 0.25;
+          pt.vy = (Math.random() - 0.5) * 0.25;
+          pt.vz = (Math.random() - 0.5) * 0.25;
+          repairedParticles++;
+        }
+      }
+      if (repairedParticles > 0) {
+        fixes.push(`[WD-1] Re-compiled & clamped ${repairedParticles} drifted/NaN quantum particles`);
+      }
+
+      this.fnvHash64 = this.computeFnv1a64([
+        this.sim.bhMass,
+        this.sim.spinRate,
+        this.sim.roomPhase,
+        this.sim.geodesicScale,
+        this.sim.restitutionCoeff,
+        this.dsp.lpfFreq,
+        this.cpileCycles
+      ]);
+
+      if (fixes.length > 0) {
+        this.liveFixesApplied += fixes.length;
+        this.healFlashFrames = 75;
+        fixes.forEach(msg => this.log('heal', msg));
+        this.sim.showToast(`WATCHDOG BUGFIX: ${fixes[0]}`);
+      } else if (manualAudit) {
+        this.cpileCycles++;
+        this.log('ok', `[WD-1] C-Pile & Vorbis (5++1) Audit PASSED | Cycle #${this.cpileCycles} | Hash=0x${this.fnvHash64.toString(16)}`);
+      }
+    }
+
+    renderConsole() {
+      const el = document.getElementById('watchdog-console');
+      if (!el) return;
+      el.innerHTML = this.logs.map(l => {
+        const cls = l.type === 'heal' ? 'log-heal' : l.type === 'fault' ? 'log-fault' : l.type === 'extra' ? 'log-extra' : 'log-ok';
+        return `<div class="${cls}">[${l.ts}] ${l.text}</div>`;
+      }).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * 5. EXTRA WATCHDOG MODULE: DISPLAY DPR, FIRMWARE HAL & FRAME-JITTER SUPERVISOR
+   * -------------------------------------------------------------------------- */
+  class ExtraCoreWatchdogModule {
+    constructor(simRef, halRef, primaryWdRef) {
+      this.sim = simRef;
+      this.hal = halRef;
+      this.primaryWd = primaryWdRef;
+
+      this.emaFrameMs = 16.67;
+      this.slowStreakFrames = 0;
+      this.extraFixesApplied = 0;
+      this.dprCorruptionInjected = false;
+      this.lastStatusLabel = 'SYNCED';
+
+      this.primaryWd.log(
+        'extra',
+        `Extra Core Watchdog [WD-2] armed. HAL=${this.hal.firmwareInfo.osTag} (${this.hal.firmwareInfo.cores} cores, GPU=${this.hal.firmwareInfo.gpuRenderer})`
+      );
+    }
+
+    superviseFrame(rawDtMs, manualAudit = false) {
+      if (Number.isFinite(rawDtMs) && rawDtMs > 0 && rawDtMs < 500) {
+        this.emaFrameMs = this.emaFrameMs * 0.92 + rawDtMs * 0.08;
+      }
+
+      const fixes = [];
+
+      // 1. Detect Canvas Backing-Store vs. Viewport DPR Desync
+      const stage = document.getElementById('viewport-stage');
+      if (stage && this.sim.canvas) {
+        const expectedW = Math.round(Math.max(1, stage.clientWidth) * this.hal.activeDpr);
+        const expectedH = Math.round(Math.max(1, stage.clientHeight) * this.hal.activeDpr);
+        if (this.dprCorruptionInjected || Math.abs(this.sim.canvas.width - expectedW) > 2 || Math.abs(this.sim.canvas.height - expectedH) > 2) {
+          this.dprCorruptionInjected = false;
+          this.hal.syncLayoutAndCanvas();
+          fixes.push(`[WD-2] Resynced Canvas DPR backing store to ${expectedW}x${expectedH} (@${this.hal.activeDpr.toFixed(2)}x)`);
+        }
+      }
+
+      // 2. Detect Top HUD vs. Options Drawer Layout Overlap
+      const topHud = document.getElementById('top-bar-hud');
+      const drawer = document.getElementById('core-options-drawer');
+      if (topHud && drawer && !drawer.classList.contains('drawer-folded') && window.innerWidth > 720) {
+        const hudRect = topHud.getBoundingClientRect();
+        const drawerRect = drawer.getBoundingClientRect();
+        if (drawerRect.top < hudRect.bottom - 1) {
+          document.documentElement.style.setProperty('--hud-height', `${Math.ceil(hudRect.height)}px`);
+          fixes.push(`[WD-2] Corrected --hud-height offset (${Math.ceil(hudRect.height)}px) to prevent menu overlap`);
+        }
+      }
+
+      // 3. Adaptive Frame-Jitter / Low-FPS Firmware Throttling Governor
+      if (this.emaFrameMs > 42.0) {
+        this.slowStreakFrames++;
+        if (this.slowStreakFrames >= 30 && this.hal.autoTuneEnabled && this.hal.dprCap > 1.0) {
+          this.hal.dprCap = Math.max(1.0, this.hal.dprCap - 0.25);
+          this.hal.syncLayoutAndCanvas();
+          this.slowStreakFrames = 0;
+          fixes.push(`[WD-2] Frame-time jitter (${this.emaFrameMs.toFixed(1)}ms) detected; auto-scaled DPR cap to ${this.hal.dprCap.toFixed(2)}x`);
+        }
+      } else {
+        this.slowStreakFrames = Math.max(0, this.slowStreakFrames - 1);
+      }
+
+      // 4. Verify WebAudio Context Suspension / Hardware Lockup
+      if (this.sim.dsp.running && this.sim.dsp.ctx && this.sim.dsp.ctx.state === 'suspended') {
+        this.sim.dsp.ctx.resume().catch(() => {});
+        fixes.push('[WD-2] Resumed suspended WebAudio firmware output stream');
+      }
+
+      if (fixes.length > 0) {
+        this.extraFixesApplied += fixes.length;
+        this.primaryWd.healFlashFrames = 75;
+        fixes.forEach(msg => this.primaryWd.log('extra', msg));
+        this.sim.showToast(`EXTRA WATCHDOG FIX: ${fixes[0]}`);
+      } else if (manualAudit) {
+        this.primaryWd.log(
+          'extra',
+          `[WD-2] Display/Firmware Audit PASSED | ${this.hal.deviceClass} ${this.hal.viewportWidth}x${this.hal.viewportHeight} | EMA=${this.emaFrameMs.toFixed(1)}ms`
+        );
+        this.sim.showToast('DUAL WATCHDOG (WD-1 + WD-2): ALL SYSTEMS NOMINAL');
+      }
+
+      this.updateUnifiedHUD();
+    }
+
+    updateUnifiedHUD() {
+      const totalFixes = this.primaryWd.liveFixesApplied + this.extraFixesApplied;
+      const hexTick = '0x' + this.primaryWd.tick64.toString(16).padStart(16, '0');
+      const hexHash = '0x' + this.primaryWd.fnvHash64.toString(16).padStart(16, '0');
+
+      const tickEl = document.getElementById('hud-tick64');
+      if (tickEl) tickEl.textContent = hexTick;
+      const fnvEl = document.getElementById('tel-fnv');
+      if (fnvEl) fnvEl.textContent = hexHash;
+      const cycEl = document.getElementById('tel-cpile-cycles');
+      if (cycEl) cycEl.textContent = String(this.primaryWd.cpileCycles);
+      const tickerEl = document.getElementById('cpile-stage-ticker');
+      if (tickerEl) {
+        tickerEl.textContent = `C-PILE.PROCESS == LIVE.TRUE // ${CPILE_STAGES[this.primaryWd.cpileStageIdx]}`;
+      }
+
+      const badge = document.getElementById('btn-open-watchdog');
+      const badgeText = document.getElementById('wd-badge-label');
+      if (badge && badgeText) {
+        if (this.primaryWd.healFlashFrames > 0) {
+          this.primaryWd.healFlashFrames--;
+          badge.classList.add('healing');
+          badgeText.textContent = `WATCHDOG x2: FIXED (${totalFixes})`;
+        } else {
+          badge.classList.remove('healing');
+          badgeText.textContent = `WATCHDOG x2: OK`;
+        }
+      }
+
+      if (document.getElementById('watchdog-modal').classList.contains('open')) {
+        document.getElementById('insp-cpile-state').textContent = `C17 -O3 // CYCLE #${this.primaryWd.cpileCycles}`;
+        document.getElementById('insp-tick64').textContent = this.primaryWd.tick64.toString();
+        document.getElementById('insp-fnv64').textContent = hexHash;
+        document.getElementById('insp-fw-dpr').textContent = `${this.hal.firmwareInfo.osTag} // ${this.hal.viewportWidth}x${this.hal.viewportHeight}@${this.hal.activeDpr.toFixed(2)}x`;
+        document.getElementById('insp-jitter').textContent = `${this.emaFrameMs.toFixed(1)} ms // STABLE`;
+        document.getElementById('insp-fix-count').textContent = `${totalFixes} (WD1:${this.primaryWd.liveFixesApplied} + WD2:${this.extraFixesApplied})`;
+      }
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * 6. PURE 4D TESSERACT LOGO VISUALIZER
+   * -------------------------------------------------------------------------- */
+  function startTopBarTesseractVisualizer(watchdogRef) {
+    const canvas = document.getElementById('tesseract-logo-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const verts4D = [];
+    for (let i = 0; i < 16; i++) {
+      verts4D.push([
+        (i & 1) ? 1 : -1,
+        (i & 2) ? 1 : -1,
+        (i & 4) ? 1 : -1,
+        (i & 8) ? 1 : -1
+      ]);
+    }
+
+    const edges = [];
+    for (let i = 0; i < 16; i++) {
+      for (let b = 0; b < 4; b++) {
+        const j = i ^ (1 << b);
+        if (i < j) edges.push([i, j]);
+      }
+    }
+
+    let phase = 0;
+    function drawTesseract() {
+      const boost = watchdogRef.healFlashFrames > 0 ? 0.08 : 0.026 + watchdogRef.cpileStageIdx * 0.008;
+      phase += boost;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const progress = (watchdogRef.cpileStageIdx + watchdogRef.cpileProgress) / 4.0;
+      const cosXW = Math.cos(phase);
+      const sinXW = Math.sin(phase);
+      const cosYZ = Math.cos(phase * 0.65);
+      const sinYZ = Math.sin(phase * 0.65);
+
+      const proj2D = verts4D.map(v => {
+        let [x, y, z, w4] = v;
+        const nx = x * cosXW - w4 * sinXW;
+        const nw = x * sinXW + w4 * cosXW;
+        x = nx; w4 = nw;
+
+        const ny = y * cosYZ - z * sinYZ;
+        const nz = y * sinYZ + z * cosYZ;
+        y = ny; z = nz;
+
+        const s4 = 1.0 / (2.55 - w4);
+        const x3 = x * s4;
+        const y3 = y * s4;
+        const z3 = z * s4;
+
+        const s3 = 52.0 / (2.7 - z3);
+        return [w / 2 + x3 * s3, h / 2 + y3 * s3];
+      });
+
+      const activeEdgeLimit = Math.floor(progress * edges.length);
+      ctx.lineWidth = 1.55;
+      for (let i = 0; i < edges.length; i++) {
+        const [a, b] = edges[i];
+        if (watchdogRef.healFlashFrames > 0) {
+          ctx.strokeStyle = '#f43f5e';
+        } else if (i <= activeEdgeLimit) {
+          ctx.strokeStyle = (a & 8) ? '#22d3ee' : '#f59e0b';
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+        }
+        ctx.beginPath();
+        ctx.moveTo(proj2D[a][0], proj2D[a][1]);
+        ctx.lineTo(proj2D[b][0], proj2D[b][1]);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < proj2D.length; i++) {
+        ctx.fillStyle = (i & 8) ? '#22d3ee' : '#f59e0b';
+        ctx.fillRect(proj2D[i][0] - 1.2, proj2D[i][1] - 1.2, 2.4, 2.4);
+      }
+
+      requestAnimationFrame(drawTesseract);
+    }
+    drawTesseract();
+  }
+
+  /* --------------------------------------------------------------------------
+   * 7. ZERO-DEPENDENCY 3D GALACTIC CENTER & QUANTUM ARCHITECTURE ENGINE
+   * -------------------------------------------------------------------------- */
+  class GalacticQuantum3DEngine {
+    constructor() {
+      this.canvas = document.getElementById('galactic-3d-canvas');
+      this.ctx = this.canvas.getContext('2d');
+
+      this.bhMass = 4.2;
+      this.spinRate = 2.5;
+      this.roomPhase = PI_DIV_2;
+      this.geodesicScale = 1.2;
+      this.restitutionCoeff = ALPHA_SCALING / 4.0;
+      this.swarmCount = 800;
+      this.timeScale = 1.0;
+      this.diskGlow = 1.0;
+      this.autoOrbitSpeed = 0.12;
+
+      this.pulsarActive = true;
+      this.showHudTelemetry = true;
+      this.showGeodesics = true;
+      this.showRoomCage = true;
+
+      this.roomHalfSize = 22.0;
+
+      this.camYaw = 0.45;
+      this.camPitch = 0.38;
+      this.camDist = 62.0;
+      this.isDragging = false;
+      this.lastPointer = { x: 0, y: 0 };
+      this.pinchDist = 0;
+
+      this.accretionParticles = [];
+      this.quantumParticles = [];
+      this.geodesicCurves = [];
+      this.starfield = [];
+
+      // Initialize Subsystems & Dual Watchdogs
+      this.hal = new UniversalDisplayFirmwareAdapter(this);
+      this.dsp = new LameVorbisDspEngine();
+      this.watchdog = new VorbisCpileWatchdog(this, this.dsp);
+      this.extraWatchdog = new ExtraCoreWatchdogModule(this, this.hal, this.watchdog);
+
+      this.toastTimeout = null;
+      this.frameCounter = 0;
+      this.lastFpsTime = performance.now();
+      this.simClock = 0.0;
+
+      this.initSceneData();
+      this.bindUIEvents();
+      this.hal.attachObservers();
+    }
+
+    initSceneData() {
+      this.starfield = [];
+      for (let i = 0; i < 260; i++) {
+        this.starfield.push({
+          x: Math.random(),
+          y: Math.random(),
+          size: Math.random() * 1.6 + 0.4,
+          alpha: 0.25 + Math.random() * 0.65
+        });
+      }
+
+      this.accretionParticles = [];
+      for (let i = 0; i < 1500; i++) {
+        const radius = 3.6 + Math.random() * 16.5;
+        const angle = Math.random() * Math.PI * 2;
+        const yOff = (Math.random() - 0.5) * (1.4 * (radius / 18));
+        this.accretionParticles.push({
+          radius,
+          angle,
+          y: yOff,
+          speed: (0.45 / Math.sqrt(radius)) * (0.8 + Math.random() * 0.4),
+          hue: radius < 7.5 ? '#fb923c' : (radius < 13 ? '#f59e0b' : '#38bdf8')
+        });
+      }
+
+      this.seedQuantumParticles(this.swarmCount);
+
+      this.geodesicCurves = [];
+      const curveCount = 12;
+      for (let i = 0; i < curveCount; i++) {
+        const baseAng = (i / curveCount) * Math.PI * 2;
+        const pts = [];
+        const steps = 28;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const invT = 1 - t;
+          const p0x = Math.cos(baseAng) * 26, p0y = -13, p0z = Math.sin(baseAng) * 26;
+          const p1x = Math.cos(baseAng + 1.05) * 7.5, p1y = 2.5, p1z = Math.sin(baseAng + 1.05) * 7.5;
+          const p2x = Math.cos(baseAng + 2.10) * 7.5, p2y = -2.5, p2z = Math.sin(baseAng + 2.10) * 7.5;
+          const p3x = Math.cos(baseAng + Math.PI) * 26, p3y = 13, p3z = Math.sin(baseAng + Math.PI) * 26;
+
+          const x = invT * invT * invT * p0x + 3 * invT * invT * t * p1x + 3 * invT * t * t * p2x + t * t * t * p3x;
+          const y = invT * invT * invT * p0y + 3 * invT * invT * t * p1y + 3 * invT * t * t * p2y + t * t * t * p3y;
+          const z = invT * invT * invT * p0z + 3 * invT * invT * t * p1z + 3 * invT * t * t * p2z + t * t * t * p3z;
+          pts.push({ x, y, z });
+        }
+        this.geodesicCurves.push(pts);
+      }
+    }
+
+    seedQuantumParticles(targetCount = this.swarmCount) {
+      this.quantumParticles = [];
+      const b = this.roomHalfSize * 0.85;
+      for (let i = 0; i < targetCount; i++) {
+        this.quantumParticles.push({
+          x: (Math.random() - 0.5) * b * 2,
+          y: (Math.random() - 0.5) * b * 2,
+          z: (Math.random() - 0.5) * b * 2,
+          vx: (Math.random() - 0.5) * 0.24,
+          vy: (Math.random() - 0.5) * 0.24,
+          vz: (Math.random() - 0.5) * 0.24
+        });
+      }
+      const totalEl = document.getElementById('tel-particles');
+      if (totalEl) {
+        totalEl.textContent = String(this.accretionParticles.length + this.quantumParticles.length);
+      }
+    }
+
+    project3D(x, y, z) {
+      const cw = this.canvas.width;
+      const ch = this.canvas.height;
+
+      const cosY = Math.cos(this.camYaw);
+      const sinY = Math.sin(this.camYaw);
+      const rx = x * cosY - z * sinY;
+      const rz = x * sinY + z * cosY;
+
+      const cosP = Math.cos(this.camPitch);
+      const sinP = Math.sin(this.camPitch);
+      const ry = y * cosP - rz * sinP;
+      const finalZ = y * sinP + rz * cosP + this.camDist;
+
+      if (finalZ <= 1.0) return null;
+      const fov = Math.min(cw, ch) * 0.95;
+      const scale = fov / finalZ;
+
+      return {
+        sx: cw / 2 + rx * scale,
+        sy: ch / 2 + ry * scale,
+        scale,
+        depth: finalZ
+      };
+    }
+
+    stepPhysics(dtSec, rawDtMs) {
+      const scaledDt = dtSec * this.timeScale;
+      this.simClock += scaledDt;
+
+      if (!this.isDragging && this.autoOrbitSpeed > 0) {
+        this.camYaw += this.autoOrbitSpeed * dtSec;
+      }
+
+      // Run Primary Watchdog [WD-1] + Extra Core Watchdog [WD-2]
+      this.watchdog.stepAndVerify(false);
+      this.extraWatchdog.superviseFrame(rawDtMs, false);
+
+      this.dsp.modulateFromPhysics(this.bhMass, this.spinRate);
+
+      const massFactor = Math.sqrt(this.bhMass / 4.2) * this.timeScale;
+      for (let i = 0; i < this.accretionParticles.length; i++) {
+        const p = this.accretionParticles[i];
+        p.angle += p.speed * 0.03 * massFactor;
+      }
+
+      const bound = this.roomHalfSize;
+      const restitution = this.restitutionCoeff;
+      const gravStrength = 0.042 * (this.bhMass / 4.2) * this.timeScale;
+
+      for (let i = 0; i < this.quantumParticles.length; i++) {
+        const pt = this.quantumParticles[i];
+        const distSq = pt.x * pt.x + pt.y * pt.y + pt.z * pt.z + 4.0;
+        const dist = Math.sqrt(distSq);
+        const f = gravStrength / distSq;
+
+        pt.vx -= (pt.x / dist) * f;
+        pt.vy -= (pt.y / dist) * f;
+        pt.vz -= (pt.z / dist) * f;
+
+        pt.x += pt.vx * this.timeScale;
+        pt.y += pt.vy * this.timeScale;
+        pt.z += pt.vz * this.timeScale;
+
+        if (Math.abs(pt.x) > bound) {
+          pt.vx *= -restitution;
+          pt.x = Math.sign(pt.x) * bound;
+        }
+        if (Math.abs(pt.y) > bound) {
+          pt.vy *= -restitution;
+          pt.y = Math.sign(pt.y) * bound;
+        }
+        if (Math.abs(pt.z) > bound) {
+          pt.vz *= -restitution;
+          pt.z = Math.sign(pt.z) * bound;
+        }
+      }
+
+      this.magnetarAngle = this.simClock * this.spinRate;
+    }
+
+    render(timeSec) {
+      const ctx = this.ctx;
+      const cw = this.canvas.width;
+      const ch = this.canvas.height;
+
+      const bgGrad = ctx.createRadialGradient(cw / 2, ch / 2, 10, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+      bgGrad.addColorStop(0, '#091124');
+      bgGrad.addColorStop(1, '#030712');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.fillStyle = '#e2e8f0';
+      for (let i = 0; i < this.starfield.length; i++) {
+        const st = this.starfield[i];
+        ctx.globalAlpha = st.alpha;
+        ctx.fillRect(st.x * cw, st.y * ch, st.size * this.hal.activeDpr, st.size * this.hal.activeDpr);
+      }
+      ctx.globalAlpha = 1.0;
+
+      if (this.showRoomCage) {
+        this.renderRoomArchitecture(ctx);
+      }
+
+      if (this.showGeodesics) {
+        this.renderGeodesics(ctx);
+      }
+
+      const diskAlpha = Math.min(1.0, 0.78 * this.diskGlow);
+      for (let i = 0; i < this.accretionParticles.length; i++) {
+        const ap = this.accretionParticles[i];
+        const wx = Math.cos(ap.angle) * ap.radius;
+        const wz = Math.sin(ap.angle) * ap.radius;
+        const proj = this.project3D(wx, ap.y, wz);
+        if (!proj) continue;
+        const sz = Math.max(1.3, 0.16 * proj.scale * Math.sqrt(this.diskGlow));
+        ctx.fillStyle = ap.hue;
+        ctx.globalAlpha = diskAlpha;
+        ctx.fillRect(proj.sx - sz / 2, proj.sy - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1.0;
+
+      ctx.fillStyle = '#22d3ee';
+      for (let i = 0; i < this.quantumParticles.length; i++) {
+        const qp = this.quantumParticles[i];
+        const proj = this.project3D(qp.x, qp.y, qp.z);
+        if (!proj) continue;
+        const sz = Math.max(1.5, 0.18 * proj.scale);
+        ctx.globalAlpha = 0.74;
+        ctx.fillRect(proj.sx - sz / 2, proj.sy - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1.0;
+
+      this.renderBlackHole(ctx);
+      this.renderMagnetar(ctx);
+      this.renderDspSpectrum(timeSec);
+    }
+
+    renderRoomArchitecture(ctx) {
+      const b = this.roomHalfSize;
+      const corners = [
+        [-b, -b, -b], [b, -b, -b], [b, b, -b], [-b, b, -b],
+        [-b, -b,  b], [b, -b,  b], [b, b,  b], [-b, b,  b]
+      ];
+      const boxEdges = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+      ];
+
+      ctx.strokeStyle = 'rgba(6, 182, 212, 0.25)';
+      ctx.lineWidth = 1.1 * this.hal.activeDpr;
+      for (let i = 0; i < boxEdges.length; i++) {
+        const p1 = this.project3D(...corners[boxEdges[i][0]]);
+        const p2 = this.project3D(...corners[boxEdges[i][1]]);
+        if (p1 && p2) {
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+        }
+      }
+
+      const ringRadius = 18.2;
+      const segs = 64;
+      ctx.lineWidth = 1.4 * this.hal.activeDpr;
+
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.42)';
+      ctx.beginPath();
+      for (let s = 0; s <= segs; s++) {
+        const a = (s / segs) * Math.PI * 2;
+        const p = this.project3D(Math.cos(a) * ringRadius, Math.sin(a) * ringRadius, 0);
+        if (p) {
+          if (s === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
+      ctx.beginPath();
+      const cosPh = Math.cos(this.roomPhase);
+      const sinPh = Math.sin(this.roomPhase);
+      for (let s = 0; s <= segs; s++) {
+        const a = (s / segs) * Math.PI * 2;
+        const rx = Math.cos(a) * ringRadius * cosPh;
+        const ry = Math.sin(a) * ringRadius;
+        const rz = Math.cos(a) * ringRadius * sinPh;
+        const p = this.project3D(rx, ry, rz);
+        if (p) {
+          if (s === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+      }
+      ctx.stroke();
+    }
+
+    renderGeodesics(ctx) {
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.34)';
+      ctx.lineWidth = 1.05 * this.hal.activeDpr;
+      const sc = this.geodesicScale;
+      for (let i = 0; i < this.geodesicCurves.length; i++) {
+        const pts = this.geodesicCurves[i];
+        ctx.beginPath();
+        let started = false;
+        for (let j = 0; j < pts.length; j++) {
+          const p = this.project3D(pts[j].x * sc, pts[j].y * sc, pts[j].z * sc);
+          if (p) {
+            if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          }
+        }
+        ctx.stroke();
+      }
+    }
+
+    renderBlackHole(ctx) {
+      const center = this.project3D(0, 0, 0);
+      if (!center) return;
+      const bhRadius = Math.max(12, (2.35 * (this.bhMass / 4.2)) * center.scale);
+
+      const halo = ctx.createRadialGradient(center.sx, center.sy, bhRadius * 0.85, center.sx, center.sy, bhRadius * 2.15);
+      halo.addColorStop(0, `rgba(251, 146, 60, ${Math.min(1, 0.92 * this.diskGlow)})`);
+      halo.addColorStop(0.35, `rgba(6, 182, 212, ${Math.min(0.85, 0.38 * this.diskGlow)})`);
+      halo.addColorStop(1, 'rgba(3, 7, 18, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(center.sx, center.sy, bhRadius * 2.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#000000';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.8 * this.hal.activeDpr;
+      ctx.beginPath();
+      ctx.arc(center.sx, center.sy, bhRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    renderMagnetar(ctx) {
+      const mx = 16.5;
+      const my = 6.5;
+      const mz = -9.5;
+      const mProj = this.project3D(mx, my, mz);
+      if (!mProj) return;
+
+      const coreR = Math.max(4, 0.75 * mProj.scale);
+
+      if (this.pulsarActive) {
+        const beamLen = 14.0;
+        const tilt = Math.sin(this.magnetarAngle) * 0.65;
+        const dx = Math.sin(tilt) * beamLen;
+        const dy = Math.cos(tilt) * beamLen;
+        const dz = Math.cos(this.magnetarAngle) * beamLen * 0.6;
+
+        const topEnd = this.project3D(mx + dx, my + dy, mz + dz);
+        const botEnd = this.project3D(mx - dx, my - dy, mz - dz);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = Math.max(2, 0.45 * mProj.scale);
+        if (topEnd) {
+          ctx.beginPath();
+          ctx.moveTo(mProj.sx, mProj.sy);
+          ctx.lineTo(topEnd.sx, topEnd.sy);
+          ctx.stroke();
+        }
+        if (botEnd) {
+          ctx.beginPath();
+          ctx.moveTo(mProj.sx, mProj.sy);
+          ctx.lineTo(botEnd.sx, botEnd.sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#c084fc';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2 * this.hal.activeDpr;
+      ctx.beginPath();
+      ctx.arc(mProj.sx, mProj.sy, coreR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    renderDspSpectrum(timeSec) {
+      const specCanvas = document.getElementById('dsp-spectrum-canvas');
+      if (!specCanvas) return;
+      const sctx = specCanvas.getContext('2d');
+      const w = specCanvas.width;
+      const h = specCanvas.height;
+
+      sctx.fillStyle = '#040812';
+      sctx.fillRect(0, 0, w, h);
+
+      const bars = 32;
+      const barW = (w - 8) / bars;
+      let freqData = null;
+
+      if (this.dsp.running && this.dsp.analyser) {
+        freqData = new Uint8Array(this.dsp.analyser.frequencyBinCount);
+        this.dsp.analyser.getByteFrequencyData(freqData);
+      }
+
+      for (let i = 0; i < bars; i++) {
+        let mag = 0.12;
+        if (freqData) {
+          mag = (freqData[i] || 0) / 255.0;
+        } else {
+          mag = 0.18 + 0.16 * Math.abs(Math.sin(timeSec * 3.0 + i * 0.35));
+        }
+        const bh = Math.max(3, mag * (h - 8));
+        sctx.fillStyle = i % 2 === 0 ? '#f59e0b' : '#22d3ee';
+        sctx.fillRect(4 + i * barW, h - 4 - bh, barW - 2, bh);
+      }
+    }
+
+    showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(this.toastTimeout);
+      this.toastTimeout = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    bindUIEvents() {
+      /* ---------- 1. STRUCTURED MAIN MENU & FOLD-IN / FOLD-OUT ACCORDION ---------- */
+      const drawer = document.getElementById('core-options-drawer');
+      const topMenuBtn = document.getElementById('btn-toggle-options-menu');
+      const restoreBtn = document.getElementById('floating-restore-options-btn');
+
+      const setDrawerOpen = (isOpen) => {
+        drawer.classList.toggle('drawer-folded', !isOpen);
+        topMenuBtn.classList.toggle('active', isOpen);
+        topMenuBtn.textContent = isOpen ? '⚙ OPTIONS [OPEN]' : '⚙ OPTIONS [FOLDED]';
+        restoreBtn.classList.toggle('visible', !isOpen);
+      };
+
+      topMenuBtn.addEventListener('click', () => {
+        const currentlyOpen = !drawer.classList.contains('drawer-folded');
+        setDrawerOpen(!currentlyOpen);
+      });
+      document.getElementById('btn-hide-drawer').addEventListener('click', () => setDrawerOpen(false));
+      restoreBtn.addEventListener('click', () => setDrawerOpen(true));
+
+      const sections = Array.from(document.querySelectorAll('.opt-section'));
+      sections.forEach(sec => {
+        const headerBtn = sec.querySelector('.opt-section-header');
+        const indicator = sec.querySelector('.opt-fold-indicator');
+        headerBtn.addEventListener('click', () => {
+          const willOpen = !sec.classList.contains('open');
+          sec.classList.toggle('open', willOpen);
+          headerBtn.setAttribute('aria-expanded', String(willOpen));
+          indicator.textContent = willOpen ? '▾' : '▸';
+        });
+      });
+
+      document.getElementById('btn-expand-all-opts').addEventListener('click', () => {
+        sections.forEach(sec => {
+          sec.classList.add('open');
+          sec.querySelector('.opt-section-header').setAttribute('aria-expanded', 'true');
+          sec.querySelector('.opt-fold-indicator').textContent = '▾';
+        });
+      });
+
+      document.getElementById('btn-fold-all-opts').addEventListener('click', () => {
+        sections.forEach(sec => {
+          sec.classList.remove('open');
+          sec.querySelector('.opt-section-header').setAttribute('aria-expanded', 'false');
+          sec.querySelector('.opt-fold-indicator').textContent = '▸';
+        });
+      });
+
+      /* ---------- 2. 3D CAMERA ORBIT, WHEEL ZOOM & PINCH ZOOM ---------- */
+      this.canvas.addEventListener('mousedown', (e) => {
+        this.isDragging = true;
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!this.isDragging) return;
+        const dx = e.clientX - this.lastPointer.x;
+        const dy = e.clientY - this.lastPointer.y;
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+        this.camYaw -= dx * 0.007;
+        this.camPitch = Math.max(-1.35, Math.min(1.35, this.camPitch + dy * 0.007));
+      });
+      window.addEventListener('mouseup', () => { this.isDragging = false; });
+
+      this.canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        this.camDist = Math.max(22, Math.min(120, this.camDist + e.deltaY * 0.04));
+      }, { passive: false });
+
+      this.canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          this.isDragging = true;
+          this.lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length === 2) {
+          this.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          this.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      this.canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && this.isDragging) {
+          const dx = e.touches[0].clientX - this.lastPointer.x;
+          const dy = e.touches[0].clientY - this.lastPointer.y;
+          this.lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          this.camYaw -= dx * 0.008;
+          this.camPitch = Math.max(-1.35, Math.min(1.35, this.camPitch + dy * 0.008));
+        } else if (e.touches.length === 2 && this.pinchDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const newDist = Math.hypot(dx, dy);
+          const delta = this.pinchDist - newDist;
+          this.pinchDist = newDist;
+          this.camDist = Math.max(22, Math.min(120, this.camDist + delta * 0.14));
+        }
+      }, { passive: true });
+
+      this.canvas.addEventListener('touchend', () => {
+        this.isDragging = false;
+        this.pinchDist = 0;
+      });
+
+      /* ---------- 3. SECTION [01] GALACTIC & SINGULARITY PHYSICS ---------- */
+      document.getElementById('slider-bh-mass').addEventListener('input', (e) => {
+        this.bhMass = parseFloat(e.target.value);
+        document.getElementById('val-bh-mass').textContent = this.bhMass.toFixed(2) + ' M☉';
+      });
+      document.getElementById('slider-spin').addEventListener('input', (e) => {
+        this.spinRate = parseFloat(e.target.value);
+        document.getElementById('val-spin').textContent = this.spinRate.toFixed(2) + ' rad/s';
+      });
+      document.getElementById('slider-auto-orbit').addEventListener('input', (e) => {
+        this.autoOrbitSpeed = parseFloat(e.target.value);
+        document.getElementById('val-auto-orbit').textContent = this.autoOrbitSpeed.toFixed(2) + ' rad/s';
+      });
+      document.getElementById('btn-toggle-pulsar').addEventListener('click', (e) => {
+        this.pulsarActive = !this.pulsarActive;
+        e.target.textContent = `PULSAR BEAMS: ${this.pulsarActive ? 'ON' : 'OFF'}`;
+        e.target.classList.toggle('active-state', this.pulsarActive);
+      });
+      document.getElementById('btn-reset-view').addEventListener('click', () => {
+        this.camYaw = 0.45;
+        this.camPitch = 0.38;
+        this.camDist = 62.0;
+        this.showToast('3D CAMERA ORBIT RESET');
+      });
+
+      /* ---------- 4. SECTION [02] QUANTUM SWARM & REFLECTION ---------- */
+      document.getElementById('slider-phase').addEventListener('input', (e) => {
+        this.roomPhase = parseFloat(e.target.value);
+        document.getElementById('val-phase').textContent = this.roomPhase.toFixed(2) + ' rad';
+      });
+      document.getElementById('slider-geodesic').addEventListener('input', (e) => {
+        this.geodesicScale = parseFloat(e.target.value);
+        document.getElementById('val-geodesic').textContent = this.geodesicScale.toFixed(2);
+      });
+      document.getElementById('slider-restitution').addEventListener('input', (e) => {
+        this.restitutionCoeff = parseFloat(e.target.value);
+        document.getElementById('val-restitution').textContent = this.restitutionCoeff.toFixed(3);
+      });
+      document.getElementById('slider-swarm-count').addEventListener('input', (e) => {
+        this.swarmCount = parseInt(e.target.value, 10);
+        document.getElementById('val-swarm-count').textContent = `${this.swarmCount} NODES`;
+        this.seedQuantumParticles(this.swarmCount);
+      });
+      document.getElementById('btn-reseed-particles').addEventListener('click', () => {
+        this.seedQuantumParticles(this.swarmCount);
+        this.showToast(`QUANTUM SWARM RE-SEEDED (${this.swarmCount} NODES)`);
+      });
+
+      /* ---------- 5. SECTION [03] LAME MP3 & VORBIS AUDIO DSP (5++1) ---------- */
+      document.getElementById('btn-audio-dsp').addEventListener('click', (e) => {
+        const active = this.dsp.toggle();
+        e.target.textContent = active ? '🔊 5++1 LAME/VORBIS DSP: LIVE' : '🔇 START 5++1 LAME/VORBIS DSP';
+        e.target.classList.toggle('active-state', active);
+        if (active) this.showToast('LAME 320K + VORBIS Q10 5++1 (circleoffifths++1) DSP ONLINE');
+      });
+
+      document.getElementById('slider-5plus1-key').addEventListener('input', (e) => {
+        const idx = parseInt(e.target.value, 10);
+        this.dsp.setKey(idx);
+        const k = CIRCLEOFFIFTHS_PLUS_1[idx];
+        document.getElementById('val-5plus1-key').textContent = `${k.name} (${k.freq.toFixed(2)} Hz)`;
+      });
+
+      document.getElementById('slider-lpf-hz').addEventListener('input', (e) => {
+        const hz = parseInt(e.target.value, 10);
+        this.dsp.setLpf(hz);
+        const tag = hz <= 15500 ? 'FM/TV BROADCAST' : 'HI-RES STUDIO';
+        document.getElementById('val-lpf-hz').textContent = `${(hz / 1000).toFixed(1)} kHz (${tag})`;
+      });
+
+      document.getElementById('btn-export-wav').addEventListener('click', () => {
+        this.dsp.exportMasterAudio('WAV');
+        this.showToast('EXPORTED 5++1 48kHz 24-BIT PCM WAV MASTER');
+      });
+
+      document.getElementById('btn-export-vorbis-ogg').addEventListener('click', () => {
+        this.dsp.exportMasterAudio('VORBIS');
+        this.showToast('EXPORTED 5++1 VORBIS/LAME CALIBRATED MASTER');
+      });
+
+      /* ---------- 6. SECTION [04] DISPLAY, FIRMWARE & VISUAL LAYERS ---------- */
+      document.getElementById('slider-dpr-cap').addEventListener('input', (e) => {
+        this.hal.autoTuneEnabled = false;
+        this.hal.dprCap = parseFloat(e.target.value);
+        document.getElementById('val-dpr-cap').textContent = `MANUAL (${this.hal.dprCap.toFixed(2)}x)`;
+        const tuneBtn = document.getElementById('btn-auto-firmware-tune');
+        tuneBtn.textContent = 'FIRMWARE AUTO-TUNE: OFF';
+        tuneBtn.classList.remove('active-state');
+        this.hal.syncLayoutAndCanvas();
+      });
+
+      document.getElementById('btn-auto-firmware-tune').addEventListener('click', (e) => {
+        this.hal.autoTuneEnabled = !this.hal.autoTuneEnabled;
+        e.target.textContent = `FIRMWARE AUTO-TUNE: ${this.hal.autoTuneEnabled ? 'ON' : 'OFF'}`;
+        e.target.classList.toggle('active-state', this.hal.autoTuneEnabled);
+        this.hal.syncLayoutAndCanvas();
+      });
+
+      document.getElementById('slider-time-scale').addEventListener('input', (e) => {
+        this.timeScale = parseFloat(e.target.value);
+        document.getElementById('val-time-scale').textContent = this.timeScale.toFixed(2) + 'x';
+      });
+
+      document.getElementById('slider-disk-glow').addEventListener('input', (e) => {
+        this.diskGlow = parseFloat(e.target.value);
+        document.getElementById('val-disk-glow').textContent = Math.round(this.diskGlow * 100) + '%';
+      });
+
+      document.getElementById('btn-toggle-hud-tel').addEventListener('click', (e) => {
+        this.showHudTelemetry = !this.showHudTelemetry;
+        document.getElementById('physics-telemetry-overlay').classList.toggle('hidden-overlay', !this.showHudTelemetry);
+        e.target.textContent = `HUD TELEMETRY: ${this.showHudTelemetry ? 'ON' : 'OFF'}`;
+        e.target.classList.toggle('active-state', this.showHudTelemetry);
+      });
+
+      document.getElementById('btn-toggle-geodesics').addEventListener('click', (e) => {
+        this.showGeodesics = !this.showGeodesics;
+        e.target.textContent = `GEODESICS: ${this.showGeodesics ? 'ON' : 'OFF'}`;
+        e.target.classList.toggle('active-state', this.showGeodesics);
+      });
+
+      document.getElementById('btn-toggle-room-cage').addEventListener('click', (e) => {
+        this.showRoomCage = !this.showRoomCage;
+        e.target.textContent = `ROOM CAGE: ${this.showRoomCage ? 'ON' : 'OFF'}`;
+        e.target.classList.toggle('active-state', this.showRoomCage);
+      });
+
+      /* ---------- 7. SECTION [05] & DUAL WATCHDOG MODAL TRIGGERS ---------- */
+      const openWatchdog = () => {
+        this.watchdog.renderConsole();
+        document.getElementById('watchdog-modal').classList.add('open');
+      };
+      const triggerFullAudit = () => {
+        this.watchdog.stepAndVerify(true);
+        this.extraWatchdog.superviseFrame(16.6, true);
+      };
+      const injectVorbisFault = () => {
+        this.dsp.corruptedFlag = true;
+        this.dsp.lpfFreq = NaN;
+        this.dsp.bufferUnderruns = 42;
+        this.watchdog.log('fault', '[FAULT INJECTED] Simulated Vorbis Q10 5++1 LPF NaN & Audio Buffer Underrun!');
+        this.watchdog.stepAndVerify(false);
+      };
+      const injectSwarmDrift = () => {
+        const count = Math.min(45, this.quantumParticles.length);
+        for (let i = 0; i < count; i++) {
+          this.quantumParticles[i].x = NaN;
+          this.quantumParticles[i].y = Infinity;
+        }
+        this.watchdog.log('fault', `[FAULT INJECTED] Corrupted ${count} quantum particles with NaN/Infinity vectors!`);
+        this.watchdog.stepAndVerify(false);
+      };
+      const injectDprDesync = () => {
+        this.extraWatchdog.dprCorruptionInjected = true;
+        this.canvas.width = 123;
+        this.canvas.height = 77;
+        this.watchdog.log('fault', '[FAULT INJECTED] Simulated Display DPR & Canvas Backing-Store Desync (123x77)!');
+        this.extraWatchdog.superviseFrame(48.0, false);
+      };
+
+      document.getElementById('btn-open-watchdog').addEventListener('click', openWatchdog);
+      document.getElementById('tesseract-hud-box').addEventListener('click', openWatchdog);
+      document.getElementById('btn-open-wd-from-menu').addEventListener('click', openWatchdog);
+      document.getElementById('btn-close-watchdog').addEventListener('click', () => {
+        document.getElementById('watchdog-modal').classList.remove('open');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape') {
+          document.getElementById('watchdog-modal').classList.remove('open');
+        }
+      });
+
+      document.getElementById('btn-force-cpile').addEventListener('click', triggerFullAudit);
+      document.getElementById('btn-quick-audit').addEventListener('click', triggerFullAudit);
+      document.getElementById('btn-inject-vorbis-glitch').addEventListener('click', injectVorbisFault);
+      document.getElementById('btn-quick-inject-vorbis').addEventListener('click', injectVorbisFault);
+      document.getElementById('btn-inject-physics-drift').addEventListener('click', injectSwarmDrift);
+      document.getElementById('btn-inject-dpr-fault').addEventListener('click', injectDprDesync);
+      document.getElementById('btn-quick-inject-dpr').addEventListener('click', injectDprDesync);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * 8. BOOTSTRAP ENGINE ON WINDOW LOAD
+   * -------------------------------------------------------------------------- */
+  window.addEventListener('load', () => {
+    const engine = new GalacticQuantum3DEngine();
+    startTopBarTesseractVisualizer(engine.watchdog);
+
+    let prevTime = performance.now();
+    const startTime = prevTime;
+
+    function mainLoop(now) {
+      const rawDtMs = now - prevTime;
+      const dtSec = Math.min(0.05, rawDtMs * 0.001);
+      prevTime = now;
+      const elapsedSec = (now - startTime) * 0.001;
+
+      engine.frameCounter++;
+      if (now - engine.lastFpsTime >= 1000) {
+        document.getElementById('hud-fps').textContent = String(engine.frameCounter);
+        engine.frameCounter = 0;
+        engine.lastFpsTime = now;
+      }
+
+      engine.stepPhysics(dtSec, rawDtMs);
+      engine.render(elapsedSec);
+      requestAnimationFrame(mainLoop);
+    }
+
+    requestAnimationFrame(mainLoop);
+  });
+})();
+</script>
+</body>
+</html>
