@@ -22,7 +22,7 @@ s u s e  start..  . ./.
 <img width="2688" height="1512" alt="1000625188" src="https://github.com/user-attachments/assets/827edcf8-8e5e-4f3d-b991-20e55797f52c" />
 
 #
-#
+# n o t e s
 ::
 # <img width="2816" height="1536" alt="1000069688" src="https://github.com/user-attachments/assets/42948544-bd7d-46f3-ade7-b13b63f80e1f" />
 #
