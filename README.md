@@ -1,5 +1,5 @@
 #####
-updated  last.0001600120000260sulu..  . ./.
+updated  last.0001700120000260sulu..  . ./.
 #
 s u s e  start..  . ./.
 #
@@ -9,6 +9,11 @@ s u s e  start..  . ./.
 .
 ##
 ##
+#
+<img width="1728" height="2304" alt="1000625222" src="https://github.com/user-attachments/assets/df199031-c5c2-46bb-9ea5-5c2725b0fd3f" />
+
+#
+#
 #####
 # 5++1  {++}.  (π÷2×√5)).
 # c o r e  ----  gladiators
