@@ -10,7 +10,7 @@ s u s e  start..  . ./.
 ##
 ##
 # game-engine(codename::street--striker)).experimental
-<img width="1728" height="2304" alt="1000625222" src="https://github.com/user-attachments/assets/df199031-c5c2-46bb-9ea5-5c2725b0fd3f" />
+<img width="1728" height="2304" alt="4d_tesseract_glyph_aiimage_art" src="https://github.com/user-attachments/assets/9efb5b91-de47-4fcf-b090-e75c3f5a4cb9" />
 
 #
 #
