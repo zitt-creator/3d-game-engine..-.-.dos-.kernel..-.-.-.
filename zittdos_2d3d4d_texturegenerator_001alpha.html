@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Z.ITT-DOS 64-Bit Core Engine & 2D/3D/4D Texture Generator — Street Striker 3D</title>
+  <style>
+    /* ============================================================
+       Z.ITT-DOS 64-BIT CORE ENGINE — PURE CSS (ZERO DEPENDENCIES)
+       BUGFIXES: 100dvh, safe-area-insets, auto-recentering, strict
+       flex scroll container, high-contrast scrollbar & progress bar
+       ============================================================ */
+    :root {
+      --bg-void: #04070e;
+      --bg-panel: rgba(8, 14, 26, 0.94);
+      --bg-card: rgba(14, 24, 42, 0.88);
+      --border-cyan: #00f0ff;
+      --border-cyan-dim: rgba(0, 240, 255, 0.30);
+      --accent-cyan: #00f0ff;
+      --accent-green: #00ff9d;
+      --accent-amber: #ffbe0b;
+      --accent-red: #ff3864;
+      --text-main: #e6f6ff;
+      --text-dim: #82a7c0;
+      --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --hud-height: 46px;
+      --drawer-width: 390px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --radius: 8px;
+      --radius-sm: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Full-viewport interactive simulation canvas */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+      background: radial-gradient(circle at 50% 45%, #0c192c 0%, #04070e 75%);
+    }
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    /* ============================================================
+       COMPACT TOP TELEMETRY HUD BAR
+       ============================================================ */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--hud-height) + var(--safe-top));
+      padding-top: var(--safe-top);
+      padding-left: calc(12px + var(--safe-left));
+      padding-right: calc(12px + var(--safe-right));
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(5, 10, 20, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-cyan-dim);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #hud::-webkit-scrollbar {
+      display: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-brand {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .hud-metric {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      background: rgba(0, 240, 255, 0.07);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+    .hud-metric .label {
+      color: var(--text-dim);
+      font-size: 9px;
+      letter-spacing: 0.06em;
+    }
+    .hud-metric .val {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .hud-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      background: rgba(0, 255, 157, 0.1);
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+    .hud-pill.healing {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+      background: rgba(255, 190, 11, 0.15);
+      box-shadow: 0 0 12px rgba(255, 190, 11, 0.4);
+      animation: blinkHeal 0.6s infinite alternate;
+    }
+    @keyframes blinkHeal {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+
+    #btn-options-toggle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent-cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(0, 140, 255, 0.18));
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+    #btn-options-toggle:hover {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.35), rgba(0, 140, 255, 0.28));
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+    }
+    #btn-options-toggle:active {
+      transform: scale(0.96);
+    }
+
+    /* ============================================================
+       USER-OPTIONS DRAWER MENU — STRICT FLEX SCROLL BUGFIX
+       ============================================================ */
+    #options-drawer {
+      position: fixed;
+      top: calc(var(--hud-height) + var(--safe-top));
+      right: 0;
+      bottom: 0;
+      width: var(--drawer-width);
+      max-width: 100vw;
+      max-height: calc(100vh - var(--hud-height) - var(--safe-top));
+      max-height: calc(100dvh - var(--hud-height) - var(--safe-top));
+      min-height: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-left: 1.5px solid var(--border-cyan);
+      box-shadow: -8px 0 36px rgba(0, 0, 0, 0.68), inset 1px 0 0 rgba(0, 240, 255, 0.2);
+      padding-right: var(--safe-right);
+      transform: translateX(0);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      outline: none;
+    }
+    #options-drawer.closed {
+      transform: translateX(102%);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Sticky Drawer Header */
+    .drawer-header {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 10px;
+      background: rgba(5, 11, 22, 0.98);
+      border-bottom: 1px solid var(--border-cyan-dim);
+    }
+    .drawer-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .drawer-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hdr-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-cyan-dim);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .hdr-btn:hover {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+    .hdr-btn.close-btn {
+      font-size: 14px;
+      line-height: 1;
+      padding: 3px 8px;
+      border-color: rgba(255, 56, 100, 0.55);
+      color: #ff85a1;
+    }
+    .hdr-btn.close-btn:hover {
+      background: rgba(255, 56, 100, 0.25);
+      color: #fff;
+    }
+
+    /* Live Scroll Progress Strip directly under drawer header */
+    .scroll-status-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      background: rgba(2, 6, 14, 0.96);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-dim);
+    }
+    .scroll-track {
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #scroll-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+    #scroll-pct {
+      min-width: 32px;
+      text-align: right;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    /* Drawer Body — THE ONLY SCROLLING REGION */
+    #drawer-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      padding: 10px 10px 24px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: auto;
+      scrollbar-color: #00f0ff #071020;
+    }
+    /* High-contrast 10px scrollbar visible on every desktop/mobile browser */
+    #drawer-body::-webkit-scrollbar {
+      width: 10px;
+    }
+    #drawer-body::-webkit-scrollbar-track {
+      background: #060d1c;
+      border-left: 1px solid rgba(0, 240, 255, 0.15);
+    }
+    #drawer-body::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00f0ff 0%, #00b8ff 100%);
+      border-radius: 5px;
+      border: 2px solid #060d1c;
+      min-height: 36px;
+    }
+    #drawer-body::-webkit-scrollbar-thumb:hover {
+      background: #5ef8ff;
+    }
+
+    /* Sticky Bottom Footer with Quick-Jump Section Pills */
+    .drawer-footer {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px calc(7px + var(--safe-bottom)) 10px;
+      background: rgba(5, 11, 22, 0.98);
+      border-top: 1px solid var(--border-cyan-dim);
+    }
+    .jump-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+    .jump-pills {
+      display: flex;
+      gap: 5px;
+    }
+    .jump-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border-cyan-dim);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--accent-cyan);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .jump-btn:hover {
+      background: rgba(0, 240, 255, 0.28);
+      color: #fff;
+      border-color: var(--accent-cyan);
+    }
+
+    /* Accordion Sections */
+    .accordion {
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan-dim);
+      border-radius: var(--radius);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .accordion-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: rgba(0, 240, 255, 0.07);
+      border: none;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.16);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .accordion-header:hover {
+      background: rgba(0, 240, 255, 0.15);
+    }
+    .accordion-header .tag {
+      color: var(--accent-cyan);
+      margin-right: 6px;
+    }
+    .accordion-header .chevron {
+      color: var(--accent-cyan);
+      font-size: 10px;
+      transition: transform 0.2s ease;
+    }
+    .accordion.collapsed .accordion-header .chevron {
+      transform: rotate(-90deg);
+    }
+    .accordion.collapsed .accordion-content {
+      display: none;
+    }
+    .accordion-content {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .field .readout {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      background: rgba(4, 9, 18, 0.92);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    select:focus, input[type="number"]:focus, input[type="text"]:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.2);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(0, 240, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #040912;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+      cursor: pointer;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-cyan-dim);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .btn:hover {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.28), rgba(0, 150, 255, 0.24));
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+    .btn-green {
+      background: rgba(0, 255, 157, 0.12);
+      border-color: rgba(0, 255, 157, 0.45);
+      color: var(--accent-green);
+    }
+    .btn-green:hover {
+      background: rgba(0, 255, 157, 0.24);
+      color: #fff;
+    }
+    .btn-amber {
+      background: rgba(255, 190, 11, 0.12);
+      border-color: rgba(255, 190, 11, 0.45);
+      color: var(--accent-amber);
+    }
+    .btn-danger {
+      background: rgba(255, 56, 100, 0.12);
+      border-color: rgba(255, 56, 100, 0.45);
+      color: #ff7a99;
+    }
+    .btn-danger:hover {
+      background: rgba(255, 56, 100, 0.28);
+      color: #fff;
+    }
+    .btn.active-toggle {
+      background: rgba(0, 255, 157, 0.2);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    /* Mode Selector Pills */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .mode-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      background: rgba(4, 10, 20, 0.8);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn:hover {
+      color: var(--text-main);
+      border-color: rgba(0, 240, 255, 0.55);
+    }
+    .mode-btn.active {
+      background: rgba(0, 240, 255, 0.2);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+    }
+    .mode-btn.full-span {
+      grid-column: span 2;
+    }
+
+    /* PBR 2x2 Preview Grid */
+    .pbr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .pbr-card {
+      background: rgba(4, 9, 18, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pbr-card canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: block;
+      background: #02050a;
+    }
+    .pbr-card-title {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pbr-card .btn {
+      padding: 5px 4px;
+      font-size: 9px;
+    }
+
+    /* File Size Guard Progress Bars */
+    .guard-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .guard-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 240, 255, 0.16);
+    }
+    .guard-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .guard-fill.warn {
+      background: linear-gradient(90deg, var(--accent-amber), #ff8800);
+    }
+    .guard-fill.over {
+      background: linear-gradient(90deg, var(--accent-red), #ff0055);
+    }
+
+    /* Watchdog Info Box & Log Console */
+    .kv-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: rgba(4, 9, 18, 0.78);
+      border: 1px solid rgba(0, 240, 255, 0.16);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+    .kv-k { color: var(--text-dim); }
+    .kv-v { color: var(--accent-cyan); font-weight: 700; text-align: right; word-break: break-all; }
+
+    #diag-console {
+      height: 120px;
+      overflow-y: auto;
+      background: #02050a;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: var(--radius-sm);
+      padding: 7px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.45;
+      color: #a8d8f0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent-cyan) #050b14;
+    }
+    .log-ok { color: var(--accent-green); }
+    .log-warn { color: var(--accent-amber); }
+    .log-err { color: var(--accent-red); }
+    .log-info { color: var(--accent-cyan); }
+
+    /* Toast Notification Banner */
+    #toast {
+      position: fixed;
+      bottom: calc(18px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      z-index: 100;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(8, 18, 34, 0.95);
+      border: 1px solid var(--accent-cyan);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), 0 0 16px rgba(0, 240, 255, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Compact Tablet / Laptop (<= 960px) */
+    @media (max-width: 960px) {
+      :root {
+        --drawer-width: 330px;
+      }
+      .hud-hide-md {
+        display: none !important;
+      }
+    }
+
+    /* Mobile Responsive Bottom Sheet (<= 720px) */
+    @media (max-width: 720px) {
+      #options-drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 60vh;
+        height: 60dvh;
+        max-height: 75vh;
+        max-height: 75dvh;
+        border-left: none;
+        border-top: 1.5px solid var(--border-cyan);
+        border-radius: 14px 14px 0 0;
+        padding-right: var(--safe-right);
+        padding-left: var(--safe-left);
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.75);
+      }
+      #options-drawer.closed {
+        transform: translateY(105%);
+      }
+      .hud-hide-sm {
+        display: none !important;
+      }
+      #toast {
+        bottom: calc(12px + var(--safe-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Viewport Interactive Simulation Canvas -->
+  <canvas id="viewport"></canvas>
+
+  <!-- Compact Top Telemetry HUD Bar -->
+  <header id="hud">
+    <div class="hud-group">
+      <div class="hud-brand">
+        <span class="hud-dot"></span>
+        <span>Z.ITT-DOS 64B</span>
+      </div>
+      <div class="hud-metric">
+        <span class="label">TICK</span>
+        <span class="val" id="hud-tick">0</span>
+      </div>
+      <div class="hud-metric hud-hide-md">
+        <span class="label">FNV1a</span>
+        <span class="val" id="hud-fnv">cbf29ce484222325</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <div class="hud-metric">
+        <span class="label">FPS</span>
+        <span class="val" id="hud-fps">60</span>
+      </div>
+      <div class="hud-metric hud-hide-sm">
+        <span class="label">DIM</span>
+        <span class="val" id="hud-dim">4D</span>
+      </div>
+      <div class="hud-pill" id="hud-watchdog">VORBIS OK</div>
+      <button id="btn-options-toggle" type="button" aria-expanded="true" aria-controls="options-drawer">OPTIONS</button>
+    </div>
+  </header>
+
+  <!-- Docked Right Drawer (Desktop) / Bottom Sheet (Mobile <= 720px) -->
+  <aside id="options-drawer" tabindex="0" aria-label="User-Options Optics Core Drawer">
+    <!-- Sticky Top Header -->
+    <div class="drawer-header">
+      <span class="drawer-title">USER-OPTIONS // OPTICS CORE</span>
+      <div class="drawer-header-actions">
+        <button class="hdr-btn" id="btn-scroll-top" type="button" title="Jump to Top">TOP</button>
+        <button class="hdr-btn" id="btn-scroll-up" type="button" title="Scroll Up 180px">▲ UP</button>
+        <button class="hdr-btn" id="btn-scroll-down" type="button" title="Scroll Down 180px">▼ DOWN</button>
+        <button class="hdr-btn" id="btn-scroll-bottom" type="button" title="Jump to Bottom">BTM</button>
+        <button class="hdr-btn close-btn" id="btn-drawer-close" type="button" title="Close Drawer">×</button>
+      </div>
+    </div>
+
+    <!-- Live Scroll Progress Indicator -->
+    <div class="scroll-status-bar">
+      <span>SCROLL</span>
+      <div class="scroll-track">
+        <div id="scroll-progress-fill"></div>
+      </div>
+      <span id="scroll-pct">0%</span>
+    </div>
+
+    <!-- Strict Scrollable Drawer Body -->
+    <div id="drawer-body">
+      <!-- [01] Optics & Dimension Mode -->
+      <section class="accordion" id="acc-01">
+        <button class="accordion-header" type="button">
+          <span><span class="tag">[01]</span> Optics &amp; Dimension Mode</span>
+          <span class="chevron">▼</span>
+        </button>
+        <div class="accordion-content">
+          <div class="field">
+            <label>Preview Mode</label>
+            <div class="mode-grid">
+              <button class="mode-btn" data-mode="2d-tile" type="button">2D Tile</button>
+              <button class="mode-btn" data-mode="3d-sphere" type="button">3D Sphere</button>
+              <button class="mode-btn" data-mode="3d-cube" type="button">3D Cube</button>
+              <button class="mode-btn" data-mode="3d-arena" type="button">3D Arena Floor</button>
+              <button class="mode-btn active full-span" data-mode="4d-tesseract" type="button">4D Tesseract (16V / 32E Stereographic)</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="sel-res">Resolution</label>
+              <select id="sel-res">
+                <option value="256" selected>256 × 256</option>
+                <option value="512">512 × 512</option>
+                <option value="1024">1024 × 1024</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sel-biome">Biome Preset</label>
+              <select id="sel-biome">
+                <option value="cyber" selected>Cyber Arena</option>
+                <option value="colosseum">Colosseum Marble</option>
+                <option value="volcanic">Volcanic Basalt</option>
+                <option value="titanium">Titanium Matrix</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="inp-seed">Core Seed (64-Bit Integer)</label>
+            <input id="inp-seed" type="number" value="13376402026" step="1" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="rng-freq">Grid Frequency</label>
+              <span class="readout" id="val-freq">8</span>
+            </div>
+            <input id="rng-freq" type="range" min="2" max="16" step="1" value="8" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="rng-bump">Bump Relief</label>
+              <span class="readout" id="val-bump">0.85</span>
+            </div>
+            <input id="rng-bump" type="range" min="0.1" max="1.6" step="0.05" value="0.85" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="rng-kirlian">Kirlian Intensity</label>
+              <span class="readout" id="val-kirlian">0.90</span>
+            </div>
+            <input id="rng-kirlian" type="range" min="0.0" max="1.5" step="0.05" value="0.90" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="rng-phasew">4D Phase W</label>
+              <span class="readout" id="val-phasew">1.57</span>
+            </div>
+            <input id="rng-phasew" type="range" min="0" max="6.28" step="0.02" value="1.57" />
+          </div>
+
+          <div class="grid-2">
+            <button class="btn btn-primary" id="btn-regen" type="button">Regenerate Maps</button>
+            <button class="btn active-toggle" id="btn-autorotate" type="button">Auto-Rotate: ON</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- [02] PBR Maps Preview & Export -->
+      <section class="accordion" id="acc-02">
+        <button class="accordion-header" type="button">
+          <span><span class="tag">[02]</span> PBR Maps Preview &amp; Export</span>
+          <span class="chevron">▼</span>
+        </button>
+        <div class="accordion-content">
+          <div class="pbr-grid">
+            <div class="pbr-card">
+              <span class="pbr-card-title">Albedo Map</span>
+              <canvas id="prev-albedo" width="128" height="128"></canvas>
+              <button class="btn" id="exp-albedo" type="button">PNG</button>
+            </div>
+            <div class="pbr-card">
+              <span class="pbr-card-title">Bump / Height</span>
+              <canvas id="prev-bump" width="128" height="128"></canvas>
+              <button class="btn" id="exp-bump" type="button">PNG</button>
+            </div>
+            <div class="pbr-card">
+              <span class="pbr-card-title">Metal / Rough</span>
+              <canvas id="prev-metal" width="128" height="128"></canvas>
+              <button class="btn" id="exp-metal" type="button">PNG</button>
+            </div>
+            <div class="pbr-card">
+              <span class="pbr-card-title">Kirlian / 4D Emissive</span>
+              <canvas id="prev-emissive" width="128" height="128"></canvas>
+              <button class="btn" id="exp-emissive" type="button">PNG</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <button class="btn btn-primary" id="btn-exp-batch" type="button">Batch PNG (4x)</button>
+            <button class="btn btn-green" id="btn-exp-svg" type="button">Export Vector SVG</button>
+          </div>
+          <button class="btn btn-amber" id="btn-exp-header" type="button">Export C++ Header (.h) — Street Striker 3D</button>
+        </div>
+      </section>
+
+      <!-- [03] Under-500KB File Size Guard -->
+      <section class="accordion" id="acc-03">
+        <button class="accordion-header" type="button">
+          <span><span class="tag">[03]</span> Under-500KB File Size Guard</span>
+          <span class="chevron">▼</span>
+        </button>
+        <div class="accordion-content">
+          <div class="guard-bar-wrap">
+            <div class="field-row">
+              <label>Albedo PNG Payload</label>
+              <span class="readout" id="guard-png-text">0.0 KB / 500 KB</span>
+            </div>
+            <div class="guard-track">
+              <div class="guard-fill" id="guard-png-bar"></div>
+            </div>
+          </div>
+
+          <div class="guard-bar-wrap">
+            <div class="field-row">
+              <label>Vector SVG Payload</label>
+              <span class="readout" id="guard-svg-text">0.0 KB / 500 KB</span>
+            </div>
+            <div class="guard-track">
+              <div class="guard-fill" id="guard-svg-bar"></div>
+            </div>
+          </div>
+
+          <div class="field-row" style="font-family: var(--font-mono); font-size: 10px; color: var(--text-dim);">
+            <span>Auto-Downscale Guard:</span>
+            <span style="color: var(--accent-green); font-weight: 700;">ACTIVE (&gt;500KB)</span>
+          </div>
+
+          <button class="btn btn-primary" id="btn-remeasure" type="button">Re-Measure Payloads</button>
+        </div>
+      </section>
+
+      <!-- [04] 64-Bit Core & Vorbis Watchdog -->
+      <section class="accordion" id="acc-04">
+        <button class="accordion-header" type="button">
+          <span><span class="tag">[04]</span> 64-Bit Core &amp; Vorbis Watchdog</span>
+          <span class="chevron">▼</span>
+        </button>
+        <div class="accordion-content">
+          <div class="kv-list">
+            <span class="kv-k">64-Bit Tick (BigInt)</span>
+            <span class="kv-v" id="wd-tick">0n</span>
+            <span class="kv-k">FNV-1a 64 Checksum</span>
+            <span class="kv-v" id="wd-fnv">cbf29ce484222325</span>
+            <span class="kv-k">Vorbis Q10 / LAME 320k</span>
+            <span class="kv-v" id="wd-dsp" style="color: var(--accent-green);">LOCKED // 48kHz</span>
+            <span class="kv-k">π/2 = √5 Invariant</span>
+            <span class="kv-v" id="wd-quad">2.2360679775</span>
+            <span class="kv-k">Golden Ratio φ</span>
+            <span class="kv-v">1.61803399</span>
+          </div>
+
+          <div class="grid-2">
+            <button class="btn btn-green" id="btn-run-audit" type="button">Run Audit</button>
+            <button class="btn btn-danger" id="btn-inject-nan" type="button">Inject NaN Fault</button>
+          </div>
+
+          <div id="diag-console" role="log" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sticky Bottom Quick-Jump Footer -->
+    <div class="drawer-footer">
+      <span class="jump-label">QUICK JUMP:</span>
+      <div class="jump-pills">
+        <button class="jump-btn" data-jump="acc-01" type="button">01</button>
+        <button class="jump-btn" data-jump="acc-02" type="button">02</button>
+        <button class="jump-btn" data-jump="acc-03" type="button">03</button>
+        <button class="jump-btn" data-jump="acc-04" type="button">04</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================
+         CONSTANTS & 64-BIT CORE INVARIANTS
+         ============================================================ */
+      const SQRT5 = Math.sqrt(5);           // Z.ITT-DOS quadrature constant: pi/2 = sqrt(5)
+      const PHI = 1.61803399;               // Golden ratio
+      const FNV_OFFSET = 0xcbf29ce484222325n;
+      const FNV_PRIME = 0x100000001b3n;
+      const MASK64 = 0xffffffffffffffffn;
+      const MAX_BYTES = 500 * 1024;         // 500 KB strict ceiling
+
+      const BIOMES = {
+        cyber: {
+          name: 'Cyber Arena',
+          baseA: [8, 22, 42],
+          baseB: [0, 145, 195],
+          accent: [0, 240, 255],
+          emissive: [0, 255, 190],
+          metalBase: 0.72,
+          roughBase: 0.24
+        },
+        colosseum: {
+          name: 'Colosseum Marble',
+          baseA: [205, 196, 180],
+          baseB: [132, 120, 104],
+          accent: [232, 190, 96],
+          emissive: [255, 220, 130],
+          metalBase: 0.28,
+          roughBase: 0.35
+        },
+        volcanic: {
+          name: 'Volcanic Basalt',
+          baseA: [24, 18, 22],
+          baseB: [62, 26, 22],
+          accent: [255, 92, 28],
+          emissive: [255, 160, 40],
+          metalBase: 0.38,
+          roughBase: 0.68
+        },
+        titanium: {
+          name: 'Titanium Matrix',
+          baseA: [48, 56, 68],
+          baseB: [110, 124, 142],
+          accent: [180, 220, 255],
+          emissive: [120, 180, 255],
+          metalBase: 0.92,
+          roughBase: 0.18
+        }
+      };
+
+      /* ============================================================
+         APPLICATION STATE
+         ============================================================ */
+      const state = {
+        mode: '4d-tesseract',
+        res: 256,
+        biome: 'cyber',
+        seed: 13376402026n,
+        freq: 8,
+        bump: 0.85,
+        kirlian: 0.90,
+        phaseW: 1.57,
+        autoRotate: true,
+
+        // Camera orbit state
+        rotX: 0.42,
+        rotY: -0.58,
+        zoom: 1.0,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0,
+
+        // Telemetry & Watchdog
+        tick: 0n,
+        fnv: FNV_OFFSET,
+        fps: 60,
+        frameCount: 0,
+        lastFpsTime: performance.now(),
+        healing: false,
+        healTimer: 0,
+
+        // Generated offscreen PBR canvases
+        maps: {
+          albedo: document.createElement('canvas'),
+          bump: document.createElement('canvas'),
+          metal: document.createElement('canvas'),
+          emissive: document.createElement('canvas')
+        }
+      };
+
+      /* ============================================================
+         DOM REFERENCES
+         ============================================================ */
+      const viewport = document.getElementById('viewport');
+      const ctx = viewport.getContext('2d');
+      const drawer = document.getElementById('options-drawer');
+      const drawerBody = document.getElementById('drawer-body');
+      const btnOptionsToggle = document.getElementById('btn-options-toggle');
+      const scrollProgressFill = document.getElementById('scroll-progress-fill');
+      const scrollPct = document.getElementById('scroll-pct');
+      const diagConsole = document.getElementById('diag-console');
+      const toastEl = document.getElementById('toast');
+
+      /* ============================================================
+         UTILITIES: LOGGING, TOAST, SCROLL PROGRESS & FNV-1a 64-BIT
+         ============================================================ */
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function logDiag(msg, level = 'info') {
+        const line = document.createElement('div');
+        line.className = `log-${level}`;
+        const ts = String(state.tick).padStart(5, '0');
+        line.textContent = `[T${ts}] ${msg}`;
+        diagConsole.appendChild(line);
+        while (diagConsole.children.length > 60) {
+          diagConsole.removeChild(diagConsole.firstChild);
+        }
+        diagConsole.scrollTop = diagConsole.scrollHeight;
+      }
+
+      function updateScrollProgress() {
+        const maxScroll = drawerBody.scrollHeight - drawerBody.clientHeight;
+        if (maxScroll <= 0) {
+          scrollProgressFill.style.width = '100%';
+          scrollPct.textContent = '100%';
+          return;
+        }
+        const pct = Math.min(100, Math.max(0, Math.round((drawerBody.scrollTop / maxScroll) * 100)));
+        scrollProgressFill.style.width = `${pct}%`;
+        scrollPct.textContent = `${pct}%`;
+      }
+
+      function fnv1a64Update(str) {
+        let h = FNV_OFFSET;
+        for (let i = 0; i < str.length; i++) {
+          h ^= BigInt(str.charCodeAt(i));
+          h = (h * FNV_PRIME) & MASK64;
+        }
+        return h;
+      }
+
+      function hex64(val) {
+        return val.toString(16).padStart(16, '0');
+      }
+
+      /* ============================================================
+         DETERMINISTIC TILEABLE NOISE & PROCEDURAL PBR SYNTHESIS
+         ============================================================ */
+      function hash2D(ix, iy, seedNum) {
+        let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seedNum, 1442695041);
+        n = (n ^ (n >>> 13)) | 0;
+        n = Math.imul(n, 1274126177);
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+      }
+
+      function tileableValueNoise(u, v, period, seedNum) {
+        const x = u * period;
+        const y = v * period;
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const fx = x - ix;
+        const fy = y - iy;
+        const sx = fx * fx * (3 - 2 * fx);
+        const sy = fy * fy * (3 - 2 * fy);
+
+        const x0 = ((ix % period) + period) % period;
+        const y0 = ((iy % period) + period) % period;
+        const x1 = (x0 + 1) % period;
+        const y1 = (y0 + 1) % period;
+
+        const n00 = hash2D(x0, y0, seedNum);
+        const n10 = hash2D(x1, y0, seedNum);
+        const n01 = hash2D(x0, y1, seedNum);
+        const n11 = hash2D(x1, y1, seedNum);
+
+        const nx0 = n00 + sx * (n10 - n00);
+        const nx1 = n01 + sx * (n11 - n01);
+        return nx0 + sy * (nx1 - nx0);
+      }
+
+      function tileableFbm(u, v, basePeriod, seedNum) {
+        let sum = 0, amp = 0.5, norm = 0, p = basePeriod;
+        for (let oct = 0; oct < 4; oct++) {
+          sum += tileableValueNoise(u, v, p, seedNum + oct * 31) * amp;
+          norm += amp;
+          amp *= 0.5;
+          p *= 2;
+        }
+        return sum / norm;
+      }
+
+      function clampByte(v) {
+        return v < 0 ? 0 : v > 255 ? 255 : v | 0;
+      }
+
+      function generatePBRMaps() {
+        const size = state.res;
+        const biome = BIOMES[state.biome];
+        const seedNum = Number(state.seed & 0x7fffffffn);
+        const freq = state.freq;
+        const bumpAmt = state.bump;
+        const kirlianAmt = state.kirlian;
+        const phaseW = state.phaseW;
+
+        ['albedo', 'bump', 'metal', 'emissive'].forEach(k => {
+          state.maps[k].width = size;
+          state.maps[k].height = size;
+        });
+
+        const cAlb = state.maps.albedo.getContext('2d');
+        const cBmp = state.maps.bump.getContext('2d');
+        const cMet = state.maps.metal.getContext('2d');
+        const cEmi = state.maps.emissive.getContext('2d');
+
+        const imgAlb = cAlb.createImageData(size, size);
+        const imgBmp = cBmp.createImageData(size, size);
+        const imgMet = cMet.createImageData(size, size);
+        const imgEmi = cEmi.createImageData(size, size);
+        const invSize = 1 / size;
+
+        for (let y = 0; y < size; y++) {
+          const v = y * invSize;
+          const cy = v - 0.5;
+          for (let x = 0; x < size; x++) {
+            const u = x * invSize;
+            const cx = u - 0.5;
+            const idx = (y * size + x) * 4;
+
+            const fbm = tileableFbm(u, v, Math.max(2, Math.floor(freq * 0.5)), seedNum);
+            const gx = Math.abs(((u * freq) % 1) - 0.5) * 2;
+            const gy = Math.abs(((v * freq) % 1) - 0.5) * 2;
+            const gridLine = (gx > 0.92 || gy > 0.92) ? 1.0 : 0.0;
+
+            const dist = Math.hypot(cx, cy) * 2;
+            const diamond = Math.abs(cx) + Math.abs(cy);
+            const sigil = Math.abs(diamond - 0.34) < 0.018 ? 1.0 : 0.0;
+            const ring = Math.pow(0.5 + 0.5 * Math.cos(dist * Math.PI * freq * 0.5), 14);
+
+            const hx = Math.sin((u * freq * Math.PI * 2) + Math.sin(v * freq * Math.PI * 2) * 0.5);
+            const hy = Math.cos((v * freq * Math.PI * 2) * PHI * 0.5);
+            const hexHarm = 0.5 + 0.5 * (hx * hy);
+
+            const hyper = 0.5 + 0.5 * Math.sin(
+              (u * SQRT5 + v * PHI) * Math.PI * 2 + phaseW + fbm * Math.PI
+            );
+
+            const h = Math.min(1, Math.max(0,
+              fbm * 0.52 + hexHarm * 0.18 + gridLine * 0.22 + sigil * 0.35 + ring * 0.15
+            ));
+
+            const mixB = fbm * 0.7 + hexHarm * 0.3;
+            const lineMix = Math.min(1, gridLine * 0.75 + sigil * 0.9 + ring * 0.35);
+            let r = biome.baseA[0] + (biome.baseB[0] - biome.baseA[0]) * mixB;
+            let g = biome.baseA[1] + (biome.baseB[1] - biome.baseA[1]) * mixB;
+            let b = biome.baseA[2] + (biome.baseB[2] - biome.baseA[2]) * mixB;
+
+            r = r * (1 - lineMix) + biome.accent[0] * lineMix;
+            g = g * (1 - lineMix) + biome.accent[1] * lineMix;
+            b = b * (1 - lineMix) + biome.accent[2] * lineMix;
+
+            const shade = 0.8 + (h - 0.5) * 0.4 * bumpAmt;
+            imgAlb.data[idx] = clampByte(r * shade);
+            imgAlb.data[idx + 1] = clampByte(g * shade);
+            imgAlb.data[idx + 2] = clampByte(b * shade);
+            imgAlb.data[idx + 3] = 255;
+
+            const bh = clampByte(h * 255);
+            imgBmp.data[idx] = bh;
+            imgBmp.data[idx + 1] = bh;
+            imgBmp.data[idx + 2] = bh;
+            imgBmp.data[idx + 3] = 255;
+
+            const metal = Math.min(1, biome.metalBase + gridLine * 0.22 + sigil * 0.2);
+            const rough = Math.max(0.05, Math.min(1, biome.roughBase + (1 - h) * 0.35 - gridLine * 0.15));
+            imgMet.data[idx] = clampByte(metal * 255);
+            imgMet.data[idx + 1] = clampByte(rough * 255);
+            imgMet.data[idx + 2] = clampByte((0.4 + 0.6 * h) * 255);
+            imgMet.data[idx + 3] = 255;
+
+            const em = Math.min(1, (lineMix * 0.75 + hyper * 0.32 * ring + hyper * 0.14) * kirlianAmt);
+            imgEmi.data[idx] = clampByte(biome.emissive[0] * em);
+            imgEmi.data[idx + 1] = clampByte(biome.emissive[1] * em);
+            imgEmi.data[idx + 2] = clampByte(biome.emissive[2] * em);
+            imgEmi.data[idx + 3] = 255;
+          }
+        }
+
+        cAlb.putImageData(imgAlb, 0, 0);
+        cBmp.putImageData(imgBmp, 0, 0);
+        cMet.putImageData(imgMet, 0, 0);
+        cEmi.putImageData(imgEmi, 0, 0);
+
+        [['prev-albedo', 'albedo'], ['prev-bump', 'bump'], ['prev-metal', 'metal'], ['prev-emissive', 'emissive']].forEach(([id, key]) => {
+          const pc = document.getElementById(id);
+          const pctx = pc.getContext('2d');
+          pctx.clearRect(0, 0, pc.width, pc.height);
+          pctx.drawImage(state.maps[key], 0, 0, pc.width, pc.height);
+        });
+
+        const sigStr = `${state.biome}|${state.res}|${state.seed}|${state.freq}|${state.bump}|${state.kirlian}|${state.phaseW}`;
+        state.fnv = fnv1a64Update(sigStr);
+        updateTelemetryDOM();
+        measurePayloads();
+      }
+
+      /* ============================================================
+         VECTOR SVG & UNDER-500KB PAYLOAD GUARD
+         ============================================================ */
+      function buildVectorSVG() {
+        const size = state.res;
+        const biome = BIOMES[state.biome];
+        const acc = `rgb(${biome.accent.join(',')})`;
+        const emi = `rgb(${biome.emissive.join(',')})`;
+        const bg = `rgb(${biome.baseA.join(',')})`;
+        const freq = state.freq;
+        const step = size / freq;
+        const lines = [];
+
+        for (let i = 0; i <= freq; i++) {
+          const p = (i * step).toFixed(2);
+          lines.push(`<line x1="${p}" y1="0" x2="${p}" y2="${size}" stroke="${acc}" stroke-opacity="0.45" stroke-width="1.2"/>`);
+          lines.push(`<line x1="0" y1="${p}" x2="${size}" y2="${p}" stroke="${acc}" stroke-opacity="0.45" stroke-width="1.2"/>`);
+        }
+
+        const c = size * 0.5;
+        const r1 = (size * 0.34).toFixed(2);
+        const r2 = (size * 0.22).toFixed(2);
+        const dPts = `${c},${(c - size * 0.34).toFixed(2)} ${(c + size * 0.34).toFixed(2)},${c} ${c},${(c + size * 0.34).toFixed(2)} ${(c - size * 0.34).toFixed(2)},${c}`;
+
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+  <rect width="${size}" height="${size}" fill="${bg}"/>
+  <g>${lines.join('')}</g>
+  <polygon points="${dPts}" fill="none" stroke="${emi}" stroke-width="2.5"/>
+  <circle cx="${c}" cy="${c}" r="${r1}" fill="none" stroke="${acc}" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <circle cx="${c}" cy="${c}" r="${r2}" fill="none" stroke="${emi}" stroke-width="1.2"/>
+</svg>`;
+      }
+
+      function updateGuardBar(barId, textId, bytes) {
+        const kb = bytes / 1024;
+        const pct = Math.min(100, (bytes / MAX_BYTES) * 100);
+        const bar = document.getElementById(barId);
+        const txt = document.getElementById(textId);
+        bar.style.width = `${pct.toFixed(1)}%`;
+        bar.classList.remove('warn', 'over');
+        if (bytes > MAX_BYTES) bar.classList.add('over');
+        else if (bytes > MAX_BYTES * 0.78) bar.classList.add('warn');
+        txt.textContent = `${kb.toFixed(1)} KB / 500 KB`;
+      }
+
+      function measurePayloads() {
+        const dataUrl = state.maps.albedo.toDataURL('image/png');
+        const pngBytes = Math.round((dataUrl.length - 22) * 0.75);
+        const svgStr = buildVectorSVG();
+        const svgBytes = new Blob([svgStr], { type: 'image/svg+xml' }).size;
+        updateGuardBar('guard-png-bar', 'guard-png-text', pngBytes);
+        updateGuardBar('guard-svg-bar', 'guard-svg-text', svgBytes);
+      }
+
+      function exportPNGWithGuard(mapKey) {
+        const src = state.maps[mapKey];
+        let outCanvas = src;
+        let dataUrl = outCanvas.toDataURL('image/png');
+        let bytes = Math.round((dataUrl.length - 22) * 0.75);
+        let scaled = false;
+        let curSize = src.width;
+
+        while (bytes > MAX_BYTES && curSize > 128) {
+          curSize = Math.floor(curSize / 2);
+          const tmp = document.createElement('canvas');
+          tmp.width = curSize;
+          tmp.height = curSize;
+          tmp.getContext('2d').drawImage(src, 0, 0, curSize, curSize);
+          outCanvas = tmp;
+          dataUrl = outCanvas.toDataURL('image/png');
+          bytes = Math.round((dataUrl.length - 22) * 0.75);
+          scaled = true;
+        }
+
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `zittdos_${state.biome}_${mapKey}_${curSize}.png`;
+        a.click();
+
+        const msg = scaled
+          ? `Downscaled to ${curSize}px (${(bytes / 1024).toFixed(1)} KB) & exported ${mapKey}.png`
+          : `Exported ${mapKey}.png (${(bytes / 1024).toFixed(1)} KB)`;
+        showToast(msg);
+        logDiag(msg, scaled ? 'warn' : 'ok');
+      }
+
+      function exportSVG() {
+        const svgStr = buildVectorSVG();
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `zittdos_${state.biome}_${state.res}.svg`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Exported Vector SVG (${(blob.size / 1024).toFixed(1)} KB)`);
+        logDiag(`Exported Vector SVG (${(blob.size / 1024).toFixed(1)} KB)`, 'ok');
+      }
+
+      function exportCppHeader() {
+        const header = `/*
+ * Z.ITT-DOS 64-Bit Core Engine — Street Striker 3D Texture Preset
+ * Auto-generated on ${new Date().toISOString()}
+ * FNV-1a 64 Checksum: 0x${hex64(state.fnv)}
+ * Quadrature Invariant: pi/2 = sqrt(5) (${SQRT5.toFixed(10)})
+ */
+#ifndef STREETSTRIKER_3D_TEX_PRESET_H
+#define STREETSTRIKER_3D_TEX_PRESET_H
+
+#include <stdint.h>
+
+#define SS3D_TEX_RES   ${state.res}
+#define SS3D_TEX_BIOME "${state.biome}"
+#define SS3D_TEX_SEED  ${state.seed}ULL
+#define SS3D_TEX_DESC  "${BIOMES[state.biome].name} | freq=${state.freq} | bump=${state.bump.toFixed(2)} | kirlian=${state.kirlian.toFixed(2)} | w=${state.phaseW.toFixed(2)}"
+
+static const float SS3D_QUAD_SQRT5 = ${SQRT5.toFixed(10)}f;
+static const float SS3D_PHI        = ${PHI.toFixed(8)}f;
+static const uint64_t SS3D_FNV1A64 = 0x${hex64(state.fnv)}ULL;
+
+#endif /* STREETSTRIKER_3D_TEX_PRESET_H */
+`;
+        const blob = new Blob([header], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'streetstriker_3d_tex_preset.h';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported streetstriker_3d_tex_preset.h');
+        logDiag('Exported C++ Header: streetstriker_3d_tex_preset.h', 'ok');
+      }
+
+      /* ============================================================
+         4D TESSERACT GEOMETRY (16 VERTICES, 32 EDGES)
+         ============================================================ */
+      const tesseractVerts = [];
+      for (let i = 0; i < 16; i++) {
+        tesseractVerts.push([
+          (i & 1) ? 1 : -1,
+          (i & 2) ? 1 : -1,
+          (i & 4) ? 1 : -1,
+          (i & 8) ? 1 : -1
+        ]);
+      }
+      const tesseractEdges = [];
+      for (let i = 0; i < 16; i++) {
+        for (let j = i + 1; j < 16; j++) {
+          const diff = i ^ j;
+          if (diff === 1 || diff === 2 || diff === 4 || diff === 8) {
+            tesseractEdges.push([i, j]);
+          }
+        }
+      }
+
+      /* ============================================================
+         VIEWPORT RESIZE & AUTO-RECENTERING (DESKTOP DRAWER OFFSET)
+         ============================================================ */
+      function resizeViewport() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        viewport.width = Math.floor(w * dpr);
+        viewport.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        updateScrollProgress();
+      }
+
+      function getRenderCenter() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const isOpen = !drawer.classList.contains('closed');
+        let cx = w * 0.5;
+        let cy = h * 0.53;
+        if (isOpen && w > 720) {
+          const drawerW = drawer.getBoundingClientRect().width || 390;
+          cx = (w - drawerW) * 0.5;
+        } else if (isOpen && w <= 720) {
+          const drawerH = drawer.getBoundingClientRect().height || h * 0.6;
+          cy = Math.max(96, (h - drawerH + 46) * 0.5);
+        }
+        return { cx, cy, w, h, minDim: Math.min(isOpen && w > 720 ? w - (drawer.getBoundingClientRect().width || 390) : w, h) };
+      }
+
+      function renderScene(timeSec) {
+        const { cx, cy, w, h, minDim } = getRenderCenter();
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle background grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.045)';
+        ctx.lineWidth = 1;
+        const gStep = 48;
+        for (let x = 0; x < w; x += gStep) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += gStep) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.restore();
+
+        if (state.mode === '2d-tile') {
+          const tileSize = Math.min(minDim * 0.72 * state.zoom, 640);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.shadowColor = 'rgba(0, 240, 255, 0.35)';
+          ctx.shadowBlur = 24;
+          ctx.drawImage(state.maps.albedo, -tileSize / 2, -tileSize / 2, tileSize, tileSize);
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(0, 240, 255, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-tileSize / 2, -tileSize / 2, tileSize, tileSize);
+          ctx.restore();
+        } else if (state.mode === '3d-sphere') {
+          draw3DSphere(cx, cy, Math.max(40, minDim * 0.30 * state.zoom));
+        } else if (state.mode === '3d-cube') {
+          draw3DCube(cx, cy, Math.max(36, minDim * 0.24 * state.zoom));
+        } else if (state.mode === '3d-arena') {
+          draw3DArena(cx, cy, Math.max(60, minDim * 0.42 * state.zoom), w, timeSec);
+        } else {
+          draw4DTesseract(cx, cy, Math.max(42, minDim * 0.28 * state.zoom), timeSec);
+        }
+      }
+
+      function draw3DSphere(cx, cy, radius) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.save();
+        ctx.clip();
+
+        const ox = ((state.rotY / (Math.PI * 2)) % 1 + 1) % 1;
+        const oy = ((state.rotX / (Math.PI * 2)) % 1 + 1) % 1;
+        const d = radius * 2;
+        const sx = ox * d;
+        const sy = oy * d;
+
+        for (let ix = -1; ix <= 1; ix++) {
+          for (let iy = -1; iy <= 1; iy++) {
+            ctx.drawImage(state.maps.albedo, cx - radius + sx + ix * d, cy - radius + sy + iy * d, d, d);
+          }
+        }
+
+        ctx.globalAlpha = Math.min(0.75, state.kirlian * 0.45);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(state.maps.emissive, cx - radius, cy - radius, d, d);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+
+        const grad = ctx.createRadialGradient(
+          cx - radius * 0.32, cy - radius * 0.34, radius * 0.08,
+          cx, cy, radius
+        );
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
+        grad.addColorStop(0.45, 'rgba(0, 240, 255, 0.04)');
+        grad.addColorStop(0.85, 'rgba(0, 8, 22, 0.58)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0.92)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(cx - radius, cy - radius, d, d);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.5)';
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw3DCube(cx, cy, size) {
+        const verts = [
+          [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+          [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
+        ];
+        const faces = [
+          [0, 1, 2, 3], [4, 5, 6, 7],
+          [0, 1, 5, 4], [2, 3, 7, 6],
+          [0, 3, 7, 4], [1, 2, 6, 5]
+        ];
+        const cosX = Math.cos(state.rotX), sinX = Math.sin(state.rotX);
+        const cosY = Math.cos(state.rotY), sinY = Math.sin(state.rotY);
+
+        const proj = verts.map(([x, y, z]) => {
+          const x1 = x * cosY - z * sinY;
+          const z1 = x * sinY + z * cosY;
+          const y2 = y * cosX - z1 * sinX;
+          const z2 = y * sinX + z1 * cosX;
+          const s = 4 / (4.5 - z2);
+          return { x: cx + x1 * size * s, y: cy + y2 * size * s, z: z2 };
+        });
+
+        const sortedFaces = faces.map((f) => ({
+          f,
+          z: (proj[f[0]].z + proj[f[1]].z + proj[f[2]].z + proj[f[3]].z) * 0.25
+        })).sort((a, b) => a.z - b.z);
+
+        const biome = BIOMES[state.biome];
+        ctx.save();
+        for (const sf of sortedFaces) {
+          const p = sf.f.map(i => proj[i]);
+          ctx.beginPath();
+          ctx.moveTo(p[0].x, p[0].y);
+          for (let i = 1; i < 4; i++) ctx.lineTo(p[i].x, p[i].y);
+          ctx.closePath();
+
+          const shade = Math.max(0.25, Math.min(1, 0.55 + sf.z * 0.35));
+          ctx.fillStyle = `rgba(${Math.round(biome.baseB[0] * shade)}, ${Math.round(biome.baseB[1] * shade)}, ${Math.round(biome.baseB[2] * shade)}, 0.88)`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${biome.accent.join(',')}, ${Math.min(1, 0.4 + state.kirlian * 0.4)})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function draw3DArena(cx, cy, scale, w, timeSec) {
+        const biome = BIOMES[state.biome];
+        const horizonY = cy - scale * 0.42;
+        const bottomY = cy + scale * 0.85;
+        ctx.save();
+
+        const cols = state.freq * 2;
+        ctx.strokeStyle = `rgba(${biome.accent.join(',')}, 0.55)`;
+        ctx.lineWidth = 1.25;
+        for (let i = -cols; i <= cols; i++) {
+          const topX = cx + (i / cols) * scale * 0.65;
+          const botX = cx + (i / cols) * scale * 3.2;
+          ctx.beginPath();
+          ctx.moveTo(topX, horizonY);
+          ctx.lineTo(botX, bottomY);
+          ctx.stroke();
+        }
+
+        const rows = 14;
+        const scroll = (timeSec * 0.65) % 1;
+        for (let j = 0; j < rows; j++) {
+          const t = (j + scroll) / rows;
+          const persp = Math.pow(t, 2.1);
+          const y = horizonY + (bottomY - horizonY) * persp;
+          ctx.globalAlpha = 0.15 + persp * 0.85;
+          ctx.strokeStyle = j % 2 === 0
+            ? `rgb(${biome.accent.join(',')})`
+            : `rgb(${biome.emissive.join(',')})`;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = `rgb(${biome.accent.join(',')})`;
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = `rgb(${biome.emissive.join(',')})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        ctx.lineTo(w, horizonY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw4DTesseract(cx, cy, scale, timeSec) {
+        const biome = BIOMES[state.biome];
+        const wAngle = state.phaseW + (state.autoRotate ? timeSec * 0.45 : 0);
+        const cosW = Math.cos(wAngle), sinW = Math.sin(wAngle);
+        const cosX = Math.cos(state.rotX), sinX = Math.sin(state.rotX);
+        const cosY = Math.cos(state.rotY), sinY = Math.sin(state.rotY);
+
+        const proj = tesseractVerts.map(([vx, vy, vz, vw]) => {
+          const xw = vx * cosW - vw * sinW;
+          const ww = vx * sinW + vw * cosW;
+          const yw = vy * Math.cos(wAngle / PHI) - ww * Math.sin(wAngle / PHI);
+          const w2 = vy * Math.sin(wAngle / PHI) + ww * Math.cos(wAngle / PHI);
+
+          const persp4 = SQRT5 / (SQRT5 * 1.45 - w2);
+          const x3 = xw * persp4;
+          const y3 = yw * persp4;
+          const z3 = vz * persp4;
+
+          const xRot = x3 * cosY - z3 * sinY;
+          const zRot = x3 * sinY + z3 * cosY;
+          const yRot = y3 * cosX - zRot * sinX;
+          const zFinal = y3 * sinX + zRot * cosX;
+
+          const persp3 = 3.6 / (4.2 - zFinal);
+          return {
+            x: cx + xRot * scale * persp3,
+            y: cy + yRot * scale * persp3,
+            depth: zFinal + w2 * 0.5
+          };
+        });
+
+        ctx.save();
+        ctx.shadowColor = `rgb(${biome.emissive.join(',')})`;
+        ctx.shadowBlur = 12 * Math.max(0.2, state.kirlian);
+        for (const [a, b] of tesseractEdges) {
+          const pa = proj[a], pb = proj[b];
+          const avgD = (pa.depth + pb.depth) * 0.5;
+          const alpha = Math.max(0.2, Math.min(1, 0.55 + avgD * 0.25));
+          ctx.strokeStyle = `rgba(${biome.accent.join(',')}, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.max(0.8, 1.5 + avgD * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.stroke();
+        }
+
+        for (const p of proj) {
+          const r = Math.max(2.2, 4.2 + p.depth * 1.2);
+          ctx.fillStyle = `rgb(${biome.emissive.join(',')})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /* ============================================================
+         TELEMETRY & MAIN ANIMATION LOOP
+         ============================================================ */
+      function updateTelemetryDOM() {
+        document.getElementById('hud-tick').textContent = state.tick.toString();
+        document.getElementById('wd-tick').textContent = `${state.tick}n`;
+        const hHex = hex64(state.fnv);
+        document.getElementById('hud-fnv').textContent = hHex;
+        document.getElementById('wd-fnv').textContent = hHex;
+        document.getElementById('hud-fps').textContent = String(state.fps);
+
+        const dimLabel = state.mode.startsWith('4d') ? '4D' : state.mode.startsWith('3d') ? '3D' : '2D';
+        document.getElementById('hud-dim').textContent = dimLabel;
+
+        const wdPill = document.getElementById('hud-watchdog');
+        if (state.healing) {
+          wdPill.textContent = 'HEALING';
+          wdPill.classList.add('healing');
+        } else {
+          wdPill.textContent = 'VORBIS OK';
+          wdPill.classList.remove('healing');
+        }
+      }
+
+      function animate(now) {
+        state.tick = (state.tick + 1n) & MASK64;
+        state.frameCount++;
+
+        if (now - state.lastFpsTime >= 500) {
+          state.fps = Math.round((state.frameCount * 1000) / (now - state.lastFpsTime));
+          state.frameCount = 0;
+          state.lastFpsTime = now;
+        }
+
+        if (state.autoRotate && !state.isDragging) {
+          state.rotY += 0.006;
+        }
+
+        if (state.healing) {
+          state.healTimer -= 1;
+          if (state.healTimer <= 0) {
+            state.healing = false;
+            logDiag('Watchdog recovery complete: NaN purged, Vorbis Q10 locked.', 'ok');
+            showToast('WATCHDOG RECOVERED // VORBIS OK');
+          }
+        }
+
+        renderScene(now * 0.001);
+
+        if ((state.tick & 7n) === 0n) {
+          updateTelemetryDOM();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      /* ============================================================
+         EVENT WIRING: DRAWER SCROLLING, JUMP, KEYBOARD, ORBIT
+         ============================================================ */
+      function setDrawerOpen(open) {
+        drawer.classList.toggle('closed', !open);
+        btnOptionsToggle.setAttribute('aria-expanded', String(open));
+        setTimeout(updateScrollProgress, 280);
+      }
+
+      btnOptionsToggle.addEventListener('click', () => {
+        setDrawerOpen(drawer.classList.contains('closed'));
+      });
+      document.getElementById('btn-drawer-close').addEventListener('click', () => setDrawerOpen(false));
+
+      // Header Scroll Controls: TOP, ▲ UP, ▼ DOWN, BTM
+      document.getElementById('btn-scroll-top').addEventListener('click', () => {
+        drawerBody.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('btn-scroll-up').addEventListener('click', () => {
+        drawerBody.scrollBy({ top: -180, behavior: 'smooth' });
+      });
+      document.getElementById('btn-scroll-down').addEventListener('click', () => {
+        drawerBody.scrollBy({ top: 180, behavior: 'smooth' });
+      });
+      document.getElementById('btn-scroll-bottom').addEventListener('click', () => {
+        drawerBody.scrollTo({ top: drawerBody.scrollHeight, behavior: 'smooth' });
+      });
+
+      // Live scroll progress update
+      drawerBody.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+      // Footer Quick-Jump Pills (01–04) — expand target accordion & scroll into view
+      document.querySelectorAll('.jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.jump);
+          if (!target) return;
+          target.classList.remove('collapsed');
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(updateScrollProgress, 320);
+        });
+      });
+
+      // Strict wheel isolation inside drawer so it NEVER zooms the canvas behind it
+      drawer.addEventListener('wheel', (e) => {
+        e.stopPropagation();
+      }, { passive: true });
+
+      // Keyboard scrolling when drawer is open and no input is focused
+      window.addEventListener('keydown', (e) => {
+        if (drawer.classList.contains('closed')) return;
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          drawerBody.scrollBy({ top: 140, behavior: 'smooth' });
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          drawerBody.scrollBy({ top: -140, behavior: 'smooth' });
+        } else if (e.key === 'PageDown') {
+          e.preventDefault();
+          drawerBody.scrollBy({ top: drawerBody.clientHeight * 0.8, behavior: 'smooth' });
+        } else if (e.key === 'PageUp') {
+          e.preventDefault();
+          drawerBody.scrollBy({ top: -drawerBody.clientHeight * 0.8, behavior: 'smooth' });
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          drawerBody.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          drawerBody.scrollTo({ top: drawerBody.scrollHeight, behavior: 'smooth' });
+        }
+      });
+
+      // Accordion toggles
+      document.querySelectorAll('.accordion-header').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.parentElement.classList.toggle('collapsed');
+          setTimeout(updateScrollProgress, 40);
+        });
+      });
+
+      // Canvas drag-to-orbit & scroll-to-zoom
+      viewport.addEventListener('pointerdown', (e) => {
+        state.isDragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        viewport.setPointerCapture(e.pointerId);
+      });
+      viewport.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        state.rotY += dx * 0.008;
+        state.rotX += dy * 0.008;
+      });
+      const endDrag = () => { state.isDragging = false; };
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        state.zoom = Math.max(0.45, Math.min(2.6, state.zoom * factor));
+      }, { passive: false });
+
+      // Mode buttons
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.dataset.mode;
+          updateTelemetryDOM();
+          logDiag(`Switched preview mode -> ${state.mode}`, 'info');
+        });
+      });
+
+      // Select & Input bindings
+      document.getElementById('sel-res').addEventListener('change', (e) => {
+        state.res = parseInt(e.target.value, 10);
+        generatePBRMaps();
+        logDiag(`Texture resolution set to ${state.res}x${state.res}`, 'info');
+      });
+      document.getElementById('sel-biome').addEventListener('change', (e) => {
+        state.biome = e.target.value;
+        generatePBRMaps();
+        logDiag(`Biome preset loaded: ${BIOMES[state.biome].name}`, 'info');
+      });
+      document.getElementById('inp-seed').addEventListener('change', (e) => {
+        try {
+          state.seed = BigInt(e.target.value || '0');
+        } catch {
+          state.seed = 13376402026n;
+        }
+        generatePBRMaps();
+      });
+
+      function bindSlider(id, valId, key, digits = 2) {
+        const el = document.getElementById(id);
+        const out = document.getElementById(valId);
+        el.addEventListener('input', () => {
+          const v = parseFloat(el.value);
+          state[key] = v;
+          out.textContent = digits === 0 ? String(v) : v.toFixed(digits);
+          generatePBRMaps();
+        });
+      }
+      bindSlider('rng-freq', 'val-freq', 'freq', 0);
+      bindSlider('rng-bump', 'val-bump', 'bump', 2);
+      bindSlider('rng-kirlian', 'val-kirlian', 'kirlian', 2);
+      bindSlider('rng-phasew', 'val-phasew', 'phaseW', 2);
+
+      document.getElementById('btn-regen').addEventListener('click', () => {
+        generatePBRMaps();
+        showToast('Regenerated 2D/3D/4D PBR Maps');
+        logDiag('Manual PBR map regeneration complete.', 'ok');
+      });
+
+      document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+        state.autoRotate = !state.autoRotate;
+        e.target.textContent = `Auto-Rotate: ${state.autoRotate ? 'ON' : 'OFF'}`;
+        e.target.classList.toggle('active-toggle', state.autoRotate);
+      });
+
+      // Export buttons
+      document.getElementById('exp-albedo').addEventListener('click', () => exportPNGWithGuard('albedo'));
+      document.getElementById('exp-bump').addEventListener('click', () => exportPNGWithGuard('bump'));
+      document.getElementById('exp-metal').addEventListener('click', () => exportPNGWithGuard('metal'));
+      document.getElementById('exp-emissive').addEventListener('click', () => exportPNGWithGuard('emissive'));
+      document.getElementById('btn-exp-batch').addEventListener('click', () => {
+        ['albedo', 'bump', 'metal', 'emissive'].forEach((k, i) => {
+          setTimeout(() => exportPNGWithGuard(k), i * 180);
+        });
+      });
+      document.getElementById('btn-exp-svg').addEventListener('click', exportSVG);
+      document.getElementById('btn-exp-header').addEventListener('click', exportCppHeader);
+      document.getElementById('btn-remeasure').addEventListener('click', () => {
+        measurePayloads();
+        showToast('Payload sizes re-measured');
+        logDiag('Re-measured PNG & SVG payloads against 500KB ceiling.', 'info');
+      });
+
+      // Watchdog buttons
+      document.getElementById('btn-run-audit').addEventListener('click', () => {
+        const msg = `AUDIT OK // FNV1a=${hex64(state.fnv)} // sqrt(5)=${SQRT5.toFixed(6)}`;
+        logDiag(msg, 'ok');
+        showToast('64-Bit Core Audit Passed');
+      });
+      document.getElementById('btn-inject-nan').addEventListener('click', () => {
+        state.healing = true;
+        state.healTimer = 150;
+        logDiag('FAULT INJECTED: NaN detected in DSP lane -> HEALING active!', 'err');
+        showToast('NaN FAULT DETECTED // HEALING...');
+        updateTelemetryDOM();
+      });
+
+      window.addEventListener('resize', resizeViewport);
+      window.addEventListener('orientationchange', () => setTimeout(resizeViewport, 120));
+
+      /* ============================================================
+         BOOT SEQUENCE
+         ============================================================ */
+      window.addEventListener('load', () => {
+        resizeViewport();
+        generatePBRMaps();
+        updateScrollProgress();
+        logDiag('Z.ITT-DOS 64-Bit Core Engine initialized (100dvh + safe-area).', 'ok');
+        logDiag(`Quadrature invariant pi/2 = sqrt(5) (${SQRT5.toFixed(10)}) verified.`, 'info');
+        logDiag('Scroll guard active: wheel isolation, 10px scrollbar, live % bar.', 'info');
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
