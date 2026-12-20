@@ -16,7 +16,7 @@ s u s e  start..  . ./.
 #
 #
 #####
-# 5++1  {++}.  (π÷2×√5)).
+# 5++1  {++}.  (π÷2×√5))...π==1<==>π==3,14..  . ./.
 # c o r e  ----  gladiators. .
 # picture .created from .core-code..  . ./.
 # /.
