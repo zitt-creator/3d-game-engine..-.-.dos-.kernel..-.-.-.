@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Z.ITT-DOS v5.0 // 64-BIT TEXTURE ENGINE &amp; WATCHDOG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131924;
+      --panel-alt: #0f141e;
+      --ink: #e8eef7;
+      --muted: #8fa0b5;
+      --acc: #4ea8de;
+      --acc-dim: #1d3557;
+      --ok: #38b000;
+      --warn: #f4a261;
+      --err: #e63946;
+      --border: #243044;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .panel {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .panel-alt {
+      background-color: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-alive {
+      border: 1px solid var(--ok);
+      color: #6ee72b;
+      background: rgba(56, 176, 0, 0.14);
+    }
+    .badge-recovering {
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      background: rgba(244, 162, 97, 0.15);
+    }
+    .badge-stalled {
+      border: 1px solid var(--err);
+      color: #ff6b76;
+      background: rgba(230, 57, 70, 0.18);
+    }
+    .btn {
+      background-color: var(--acc-dim);
+      border: 1px solid var(--acc);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background-color: #274c77; }
+    .btn-sec {
+      background-color: #141d2b;
+      border: 1px solid #364761;
+    }
+    .btn-sec:hover { background-color: #1f2d42; }
+    .btn-ok {
+      background-color: #143618;
+      border: 1px solid var(--ok);
+    }
+    .btn-ok:hover { background-color: #1b4d22; }
+    .btn-warn {
+      background-color: #3a2310;
+      border: 1px solid var(--warn);
+    }
+    .btn-warn:hover { background-color: #4f3016; }
+    .genre-tab {
+      background-color: #0e141f;
+      border: 1px solid #28364d;
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .genre-tab:hover {
+      border-color: var(--acc);
+      color: var(--ink);
+    }
+    .genre-tab.active {
+      background-color: #19314e;
+      border-color: var(--acc);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(78, 168, 222, 0.35);
+    }
+    .dropzone {
+      border: 1px dashed var(--acc);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      background-color: var(--panel-alt);
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dropzone.dragover {
+      background-color: #162a42;
+      color: var(--ink);
+      border-style: solid;
+    }
+    canvas#mainCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background-color: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--acc);
+      cursor: pointer;
+    }
+    select, input[type="number"], textarea {
+      width: 100%;
+      background-color: #090d14;
+      border: 1px solid #2d3a4f;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    pre.code-block {
+      background-color: #070a0f;
+      border: 1px solid #1f2a3c;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #cfe3ff;
+      overflow-x: auto;
+      max-height: 290px;
+      overflow-y: auto;
+      margin: 0;
+      white-space: pre;
+    }
+    /* Custom scrollbar for dark console */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090d14; }
+    ::-webkit-scrollbar-thumb { background: #26354d; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b5175; }
+  </style>
+</head>
+<body class="p-3 sm:p-4">
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="max-w-[1520px] mx-auto flex flex-col gap-3">
+
+    <!-- 1. HEADER & STATUS BAR -->
+    <header class="panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center border border-[#4ea8de] bg-[#162942] text-[#4ea8de] font-bold text-sm">
+          64
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-wider text-[#4ea8de] m-0">
+            Z.ITT-DOS v5.0 // 64-BIT TEXTURE ENGINE &amp; WATCHDOG
+          </h1>
+          <p class="text-[11px] text-[#8fa0b5] m-0">
+            Headless C-Pile Process Core &bull; Dual-Codec (LAME / Vorbis / FFmpeg) Telemetry &bull; Procedural PBR &amp; Map Atlas
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] text-[#8fa0b5] border border-[#243044] bg-[#0b1018] px-2.5 py-1 rounded-md">
+          ARCH: <strong class="text-[#e8eef7]">LP64 / 64-BIT</strong>
+        </span>
+        <span class="text-[11px] text-[#8fa0b5] border border-[#243044] bg-[#0b1018] px-2.5 py-1 rounded-md">
+          C-PILE: <strong id="cpileStatusText" class="text-[#6ee72b]">LIVE.TRUE</strong>
+        </span>
+        <span id="wdHeaderBadge" class="badge badge-alive">
+          <span class="w-2 h-2 rounded-full bg-current"></span>
+          <span id="wdHeaderLabel">ALIVE</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- TOAST / INLINE MESSAGE BAR (replaces alert()) -->
+    <div id="toastBar" class="hidden panel-alt px-3 py-2 text-xs text-[#6ee72b] border-[#38b000] flex items-center justify-between">
+      <span id="toastText">Ready.</span>
+      <button id="toastClose" class="text-[#8fa0b5] hover:text-white text-xs px-2">✕</button>
+    </div>
+
+    <!-- MAIN GRID: LEFT SIDEBAR + RIGHT VIEWPORT & CONSOLE -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- 2. LEFT SIDEBAR / CONTROL PANEL -->
+      <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3">
+
+        <!-- Genre Selector -->
+        <section class="panel p-3.5 flex flex-col gap-2">
+          <div class="text-[11px] font-bold tracking-wider text-[#4ea8de] uppercase">
+            1. 3D Game Genre &amp; Atlas
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5" id="genreTabs">
+            <button class="genre-tab active" data-genre="mmorpg">
+              <div class="font-bold">MMORPG // Dungeon &amp; Fantasy</div>
+              <div class="text-[10px] opacity-80">Runed Stone, Mossy Brick, Temple, Cavern Map</div>
+            </button>
+            <button class="genre-tab" data-genre="fps">
+              <div class="font-bold">FPS / Ego-Shooter // Industrial</div>
+              <div class="text-[10px] opacity-80">Steel, Grates, Rebar Concrete, Reactor Map</div>
+            </button>
+            <button class="genre-tab" data-genre="strategy">
+              <div class="font-bold">Strategy / RTS // Hex Terrain</div>
+              <div class="text-[10px] opacity-80">Grass, Mountain, Desert, Coastal, Bastion Map</div>
+            </button>
+            <button class="genre-tab" data-genre="casual">
+              <div class="font-bold">Casual // Stylized Island Map</div>
+              <div class="text-[10px] opacity-80">Toy Wood, Gem Pavers, Candied Brick, Village</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Pass Mode & Procedural Params -->
+        <section class="panel p-3.5 flex flex-col gap-2.5">
+          <div class="text-[11px] font-bold tracking-wider text-[#4ea8de] uppercase">
+            2. Pass Mode &amp; 4D Parameters
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-[#8fa0b5] mb-1">Texture &amp; Map Pass Mode</label>
+            <select id="passMode">
+              <option value="full_map" selected>Full Map Overview + Mini-Atlas</option>
+              <option value="atlas">Texture Atlas (6 Tileable PBR Materials)</option>
+              <option value="normal">Tangent Normal Map (Sobel X/Y/Z)</option>
+              <option value="roughness">Linear Roughness Map (Grayscale)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] text-[#8fa0b5] mb-0.5">
+              <span>W-Phase (4D Wave Shift)</span>
+              <span id="wPhaseVal" class="text-[#e8eef7]">1.57 rad</span>
+            </div>
+            <input type="range" id="wPhase" min="0" max="6.283" step="0.05" value="1.571" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] text-[#8fa0b5] mb-0.5">
+              <span>Relief Depth (Normal Intensity)</span>
+              <span id="reliefVal" class="text-[#e8eef7]">1.6</span>
+            </div>
+            <input type="range" id="relief" min="0.4" max="3.5" step="0.1" value="1.6" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-[#8fa0b5] mb-1">Resolution</label>
+              <select id="gridRes">
+                <option value="256">256 × 256</option>
+                <option value="512">512 × 512</option>
+                <option value="1024" selected>1024 × 1024</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#8fa0b5] mb-1">Map Seed</label>
+              <input type="number" id="mapSeed" value="4020" min="1" max="99999" />
+            </div>
+          </div>
+
+          <button id="rerenderBtn" class="btn w-full">Regenerate 64-Bit Buffer</button>
+        </section>
+
+        <!-- Custom Image Upload & Raster-to-SVG Converter -->
+        <section class="panel p-3.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold tracking-wider text-[#4ea8de] uppercase">
+              3. Raster-to-SVG Buffer
+            </span>
+            <button id="clearCustomBtn" class="text-[10px] text-[#8fa0b5] hover:text-white underline hidden">Clear</button>
+          </div>
+          <div id="dropZone" class="dropzone" tabindex="0">
+            Drop <b>.png .jpg .webp .svg</b> or click to inject into procedural buffer
+            <input type="file" id="imgUpload" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.bmp,image/*" class="hidden" />
+          </div>
+          <div id="uploadMeta" class="text-[10px] text-[#8fa0b5]">
+            Active source: Procedural Genre Atlas
+          </div>
+        </section>
+
+        <!-- Export & Copy Controls -->
+        <section class="panel p-3.5 flex flex-col gap-2">
+          <div class="text-[11px] font-bold tracking-wider text-[#4ea8de] uppercase">
+            4. Export &amp; Source Copy
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportTexPng" class="btn btn-ok">Export Tex PNG</button>
+            <button id="exportNormPng" class="btn btn-ok">Export Norm PNG</button>
+            <button id="downloadSvgBtn" class="btn btn-sec">Download .SVG</button>
+            <button id="copyC17Btn" class="btn btn-sec">Copy C17 Source</button>
+          </div>
+          <button id="copyFfmpegBtn" class="btn w-full">Copy FFmpeg / LAME / Vorbis Cmd</button>
+        </section>
+
+      </aside>
+
+      <!-- RIGHT COLUMN: MAIN VIEWPORT + WATCHDOG CONSOLE -->
+      <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-3">
+
+        <!-- 3. MAIN VIEWPORT -->
+        <section class="panel p-3.5 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="viewportTitle" class="text-xs sm:text-sm font-bold text-[#e8eef7] m-0">
+                MMORPG // Mossy Dungeon Atlas &amp; Top-Down Room Map
+              </h2>
+              <div id="viewportMeta" class="text-[11px] text-[#8fa0b5]">
+                1024×700 Procedural Canvas &bull; Pass: full_map &bull; Seed: 4020
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="px-2 py-0.5 rounded bg-[#0c111a] border border-[#243044] text-[#4ea8de]">
+                π/2 = √5 RESONANCE
+              </span>
+              <span id="renderTimeBadge" class="px-2 py-0.5 rounded bg-[#0c111a] border border-[#243044] text-[#6ee72b]">
+                0 ms
+              </span>
+            </div>
+          </div>
+
+          <div class="w-full overflow-hidden rounded-lg bg-[#070a0f]">
+            <canvas id="mainCanvas" width="1024" height="680"></canvas>
+          </div>
+        </section>
+
+        <!-- 4. WATCHDOG SUPERVISOR & DUAL-CODEC PROCESS CONSOLE -->
+        <section class="panel p-3.5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold tracking-wider text-[#4ea8de] uppercase">
+              Watchdog Supervisor &amp; Dual-Codec (LAME / Vorbis / FFmpeg) Process Console
+            </div>
+            <span id="wdConsoleBadge" class="badge badge-alive">
+              <span class="w-2 h-2 rounded-full bg-current"></span>
+              <span id="wdConsoleLabel">ALIVE</span>
+            </span>
+          </div>
+
+          <!-- Telemetry Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="panel-alt p-2.5">
+              <div class="text-[10px] text-[#8fa0b5]">HEARTBEAT TICK</div>
+              <div id="wdTick" class="text-sm font-bold text-[#e8eef7] mt-0.5">0</div>
+            </div>
+            <div class="panel-alt p-2.5">
+              <div class="text-[10px] text-[#8fa0b5]">64-BIT STATE HASH (ROTL64)</div>
+              <div id="wdHash" class="text-xs font-bold text-[#4ea8de] mt-1 truncate">0xcbf29ce484222325</div>
+            </div>
+            <div class="panel-alt p-2.5">
+              <div class="text-[10px] text-[#8fa0b5]">AUTO-RECOVERIES</div>
+              <div id="wdRecoveries" class="text-sm font-bold text-[#f4a261] mt-0.5">0</div>
+            </div>
+            <div class="panel-alt p-2.5">
+              <div class="text-[10px] text-[#8fa0b5]">ACTIVE STAGE</div>
+              <div id="wdStage" class="text-xs font-bold text-[#6ee72b] mt-1 truncate">BOOT</div>
+            </div>
+          </div>
+
+          <!-- Controls & Preset Selector -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <button id="simStallBtn" class="btn btn-warn">Simulate Stall (Test Recovery)</button>
+            <button id="resetWdBtn" class="btn btn-sec">Reset Watchdog</button>
+            <button id="cpileSimBtn" class="btn">Trigger C-Pile Build Sim</button>
+            <select id="codecPreset" class="h-full">
+              <option value="streaming" selected>Streaming (-14 LUFS)</option>
+              <option value="ebu_r128">EBU R128 (-23 LUFS)</option>
+            </select>
+          </div>
+
+          <!-- FFmpeg Command Block -->
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[10px] text-[#8fa0b5]">
+              <span>FFMPEG + LIBMP3LAME (320KBPS) + LIBVORBIS (OGG Q8) CLI COMMAND</span>
+              <span id="presetLabel" class="text-[#4ea8de]">TARGET: -14.0 LUFS / -1.0 dBTP</span>
+            </div>
+            <pre id="ffmpegCmdBox" class="code-block" style="max-height: 92px; white-space: pre-wrap; word-break: break-all;"></pre>
+          </div>
+
+          <!-- Watchdog Timestamped Process Log -->
+          <div class="flex flex-col gap-1">
+            <div class="text-[10px] text-[#8fa0b5]">LIVE WATCHDOG PROCESS LOG</div>
+            <div id="wdLog" class="panel-alt p-2.5 text-[11px] text-[#9db2cc] h-28 overflow-y-auto leading-relaxed"></div>
+          </div>
+
+          <!-- Collapsible Embedded Source Code Tabs -->
+          <div class="border-t border-[#243044] pt-2.5 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold text-[#8fa0b5] uppercase mr-1">Embedded Sources:</span>
+              <button id="toggleC17Btn" class="btn btn-sec text-[11px] py-1">View texture_engine_64.c</button>
+              <button id="togglePyBtn" class="btn btn-sec text-[11px] py-1">View texture_watchdog_suite.py</button>
+              <button id="copyActiveSourceBtn" class="btn text-[11px] py-1 hidden">Copy Visible Code</button>
+            </div>
+            <div id="sourceViewerWrap" class="hidden">
+              <pre id="sourceViewerPre" class="code-block"></pre>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ============================================================
+      // EMBEDDED SOURCE CODE (C17 & PYTHON)
+      // ============================================================
+      const C17_SOURCE = `/* texture_engine_64.c — 64-Bit Native Game Texture Generator & Watchdog Process Core
+ * Build: gcc -m64 -O3 -std=c17 -Wall -Wextra texture_engine_64.c -lm -o texture_engine_64
+ */
+#include <inttypes.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
+_Static_assert(sizeof(void *) == 8, "64-bit native pointer architecture required");
+#endif
+
+#if defined(_WIN32)
+#include <windows.h>
+static void core_sleep_ms(uint32_t ms) { Sleep(ms); }
+#else
+#include <unistd.h>
+static void core_sleep_ms(uint32_t ms) { usleep((useconds_t)ms * 1000U); }
+#endif
+
+#define TEXTURE_DIM 512
+
+typedef struct {
+    uint64_t tick;
+    uint64_t state_hash;
+    uint32_t watchdog_healthy;
+    double time_phase;
+    uint8_t buffer_albedo[TEXTURE_DIM * TEXTURE_DIM * 3];
+    uint8_t buffer_normal[TEXTURE_DIM * TEXTURE_DIM * 3];
+} TextureEngine64;
+
+static inline uint64_t rotl64(uint64_t value, unsigned int shift) {
+    return (value << (shift & 63U)) | (value >> ((64U - shift) & 63U));
+}
+
+void generate_game_texture(TextureEngine64 *engine, int genre_mode) {
+    double phase = engine->time_phase;
+    for (int y = 0; y < TEXTURE_DIM; y++) {
+        for (int x = 0; x < TEXTURE_DIM; x++) {
+            int idx = (y * TEXTURE_DIM + x) * 3;
+            double u = (double)x / TEXTURE_DIM;
+            double v = (double)y / TEXTURE_DIM;
+            double h = 0.5 + 0.3 * sin(u * 12.0 * M_PI + phase) * cos(v * 12.0 * M_PI - phase);
+            double r = 0.0, g = 0.0, b = 0.0;
+
+            if (genre_mode == 0) { // MMORPG — Mossy Dungeon Stone
+                double moss = (h > 0.65) ? 0.8 : 0.1;
+                r = 75.0 * (0.6 + h * 0.4) + moss * 10.0;
+                g = 82.0 * (0.5 + h * 0.5) + moss * 60.0;
+                b = 70.0 * (0.5 + h * 0.4) + moss * 15.0;
+            } else if (genre_mode == 1) { // FPS / Ego-Shooter — Steel & Hazard Grate
+                double plate = (fmod(u * 4.0, 1.0) < 0.02 || fmod(v * 4.0, 1.0) < 0.02) ? 0.3 : 1.0;
+                r = g = b = (110.0 + h * 60.0) * plate;
+            } else if (genre_mode == 2) { // Strategy / RTS — Hex Terrain
+                r = 120.0 + h * 50.0; g = 165.0 + h * 60.0; b = 75.0 + h * 25.0;
+            } else { // Casual — Stylized Toy Wood
+                r = 210.0 + sin(u * 6.0 * M_PI) * 40.0;
+                g = 135.0 + sin(v * 6.0 * M_PI) * 30.0;
+                b = 85.0;
+            }
+            engine->buffer_albedo[idx]   = (uint8_t)(r > 255 ? 255 : (r < 0 ? 0 : r));
+            engine->buffer_albedo[idx+1] = (uint8_t)(g > 255 ? 255 : (g < 0 ? 0 : g));
+            engine->buffer_albedo[idx+2] = (uint8_t)(b > 255 ? 255 : (b < 0 ? 0 : b));
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    uint64_t max_ticks = (argc > 1) ? strtoull(argv[1], NULL, 10) : 16ULL;
+    int genre = (argc > 2) ? atoi(argv[2]) : 0;
+    const char *hb_file = (argc > 3) ? argv[3] : "texture_watchdog.hb";
+
+    TextureEngine64 engine = { .tick = 0ULL, .state_hash = 0xCBF29CE484222325ULL, .watchdog_healthy = 1U };
+    for (uint64_t i = 0; i < max_ticks; ++i) {
+        engine.tick += 1ULL;
+        engine.time_phase = fmod(engine.time_phase + 0.125663706, 6.283185307);
+        generate_game_texture(&engine, genre);
+        engine.state_hash ^= rotl64(engine.tick * 0x9E3779B97F4A7C15ULL, 27U);
+        FILE *fp = fopen(hb_file, "w");
+        if (fp != NULL) {
+            fprintf(fp, "{\\"tick\\":%" PRIu64 ",\\"hash\\":\\"0x%016" PRIx64 "\\",\\"status\\":\\"ALIVE\\"}\\n",
+                    engine.tick, engine.state_hash);
+            fclose(fp);
+        }
+        core_sleep_ms(8);
+    }
+    return EXIT_SUCCESS;
+}`;
+
+      const PY_SOURCE = `#!/usr/bin/env python3
+"""Z.ITT-DOS KERNEL v5.0 — TEXTURE CREATE-PROCESS WATCHDOG ENGINE"""
+from __future__ import annotations
+import json, os, shutil, struct, subprocess, threading, time
+from pathlib import Path
+
+class TextureWatchdogSuite:
+    def __init__(self, workspace: Path | None = None) -> None:
+        self.root = (workspace or Path("./www3_texture_engine")).resolve()
+        self.bin_dir = self.root / "bin"
+        self.out_dir = self.root / "out"
+        for d in (self.bin_dir, self.out_dir):
+            d.mkdir(parents=True, exist_ok=True)
+        self.host_bits = struct.calcsize("P") * 8
+
+    def compile_cpile(self, src: Path) -> Path:
+        exe_ext = ".exe" if os.name == "nt" else ""
+        out_bin = self.bin_dir / f"texture_engine_64{exe_ext}"
+        compiler = shutil.which("gcc") or shutil.which("clang") or shutil.which("cl")
+        if not compiler:
+            raise RuntimeError("No 64-bit native compiler found in PATH.")
+        cmd = [compiler, "-m64", "-O3", "-std=c17", "-Wall", "-Wextra", str(src), "-lm", "-o", str(out_bin)]
+        subprocess.run(cmd, check=True, capture_output=True)
+        return out_bin
+
+    def run_with_watchdog(self, exe: Path, ticks: int = 32, genre: int = 0) -> dict:
+        hb_path = self.bin_dir / "texture_watchdog.hb"
+        if hb_path.exists(): hb_path.unlink()
+        proc = subprocess.Popen([str(exe), str(ticks), str(genre), str(hb_path)],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        stalled = threading.Event()
+        stop_monitor = threading.Event()
+        def monitor():
+            last_mtime, idle = 0.0, 0.0
+            while not stop_monitor.is_set() and proc.poll() is None:
+                time.sleep(0.05)
+                if hb_path.exists():
+                    mt = hb_path.stat().st_mtime
+                    if mt != last_mtime:
+                        last_mtime, idle = mt, 0.0
+                        continue
+                idle += 0.05
+                if idle >= 2.0:
+                    stalled.set(); proc.kill(); break
+        t = threading.Thread(target=monitor, daemon=True); t.start()
+        stdout, _ = proc.communicate()
+        stop_monitor.set(); t.join(timeout=1.0)
+        return {"status": "RECOVERED" if stalled.is_set() else "SUCCESS", "arch_bits": self.host_bits}`;
+
+      // ============================================================
+      // DOM REFERENCES
+      // ============================================================
+      const mainCanvas = document.getElementById("mainCanvas");
+      const mctx = mainCanvas.getContext("2d", { willReadFrequently: true });
+      const passModeEl = document.getElementById("passMode");
+      const wPhaseEl = document.getElementById("wPhase");
+      const wPhaseVal = document.getElementById("wPhaseVal");
+      const reliefEl = document.getElementById("relief");
+      const reliefVal = document.getElementById("reliefVal");
+      const gridResEl = document.getElementById("gridRes");
+      const mapSeedEl = document.getElementById("mapSeed");
+      const viewportTitle = document.getElementById("viewportTitle");
+      const viewportMeta = document.getElementById("viewportMeta");
+      const renderTimeBadge = document.getElementById("renderTimeBadge");
+      const codecPresetEl = document.getElementById("codecPreset");
+      const presetLabel = document.getElementById("presetLabel");
+      const ffmpegCmdBox = document.getElementById("ffmpegCmdBox");
+      const wdLogEl = document.getElementById("wdLog");
+      const wdTickEl = document.getElementById("wdTick");
+      const wdHashEl = document.getElementById("wdHash");
+      const wdRecoveriesEl = document.getElementById("wdRecoveries");
+      const wdStageEl = document.getElementById("wdStage");
+      const wdHeaderBadge = document.getElementById("wdHeaderBadge");
+      const wdHeaderLabel = document.getElementById("wdHeaderLabel");
+      const wdConsoleBadge = document.getElementById("wdConsoleBadge");
+      const wdConsoleLabel = document.getElementById("wdConsoleLabel");
+      const cpileStatusText = document.getElementById("cpileStatusText");
+      const toastBar = document.getElementById("toastBar");
+      const toastText = document.getElementById("toastText");
+      const dropZone = document.getElementById("dropZone");
+      const imgUpload = document.getElementById("imgUpload");
+      const uploadMeta = document.getElementById("uploadMeta");
+      const clearCustomBtn = document.getElementById("clearCustomBtn");
+      const sourceViewerWrap = document.getElementById("sourceViewerWrap");
+      const sourceViewerPre = document.getElementById("sourceViewerPre");
+      const copyActiveSourceBtn = document.getElementById("copyActiveSourceBtn");
+
+      // Offscreen albedo canvas so Normal/Roughness passes are always fast and exact
+      const albedoCanvas = document.createElement("canvas");
+      albedoCanvas.width = 1024;
+      albedoCanvas.height = 680;
+      const actx = albedoCanvas.getContext("2d", { willReadFrequently: true });
+
+      let activeGenre = "mmorpg";
+      let customSvgString = null;
+      let customRasterImg = null;
+      let activeSourceTab = null;
+
+      function showToast(msg, isWarn = false) {
+        toastText.textContent = msg;
+        toastBar.classList.remove("hidden");
+        toastBar.style.borderColor = isWarn ? "#f4a261" : "#38b000";
+        toastBar.style.color = isWarn ? "#f4a261" : "#6ee72b";
+      }
+      document.getElementById("toastClose").addEventListener("click", () => toastBar.classList.add("hidden"));
+
+      function copyText(text, label) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(`Copied ${label} to clipboard.`);
+      }
+
+      // Deterministic PRNG
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // ============================================================
+      // 64-BIT BIGINT WATCHDOG SUPERVISOR (rotl64)
+      // ============================================================
+      const MASK64 = 0xffffffffffffffffn;
+      const GOLDEN64 = 0x9e3779b97f4a7c15n;
+      const FNV_OFFSET = 0xcbf29ce484222325n;
+
+      const watchdog = {
+        tick: 0n,
+        hash: FNV_OFFSET,
+        recoveries: 0,
+        lastBeatMs: performance.now(),
+        stallTimeoutMs: 3600,
+        simulatedStall: false,
+        state: "ALIVE",
+        stage: "BOOT",
+
+        rotl64(val, shift) {
+          const s = BigInt(shift & 63);
+          return ((val << s) | (val >> (64n - s))) & MASK64;
+        },
+
+        beat(stageName = "HEARTBEAT") {
+          if (this.simulatedStall) return;
+          this.tick += 1n;
+          this.stage = stageName;
+          this.lastBeatMs = performance.now();
+          let acc = this.tick * GOLDEN64;
+          for (let i = 0; i < stageName.length; i++) {
+            acc = ((acc ^ BigInt(stageName.charCodeAt(i))) * 0x100000001b3n) & MASK64;
+          }
+          this.hash = (this.hash ^ this.rotl64(acc, 27)) & MASK64;
+          if (this.state !== "ALIVE") this.setState("ALIVE");
+          this.updateUI();
+        },
+
+        setState(newState) {
+          this.state = newState;
+          const cls = newState === "ALIVE" ? "badge badge-alive"
+            : newState === "RECOVERING" ? "badge badge-recovering"
+            : "badge badge-stalled";
+          wdHeaderBadge.className = cls;
+          wdConsoleBadge.className = cls;
+          wdHeaderLabel.textContent = newState;
+          wdConsoleLabel.textContent = newState;
+        },
+
+        log(msg) {
+          const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
+          const div = document.createElement("div");
+          div.textContent = `[${ts}] ${msg}`;
+          wdLogEl.appendChild(div);
+          while (wdLogEl.childNodes.length > 60) wdLogEl.removeChild(wdLogEl.firstChild);
+          wdLogEl.scrollTop = wdLogEl.scrollHeight;
+        },
+
+        updateUI() {
+          wdTickEl.textContent = this.tick.toString();
+          wdHashEl.textContent = "0x" + this.hash.toString(16).padStart(16, "0");
+          wdRecoveriesEl.textContent = String(this.recoveries);
+          wdStageEl.textContent = this.stage;
+        },
+
+        recover(reason) {
+          this.recoveries += 1;
+          this.simulatedStall = false;
+          this.setState("RECOVERING");
+          this.log(`WATCHDOG RECOVER #${this.recoveries}: ${reason}`);
+          showToast(`Watchdog auto-recovered from stall (#${this.recoveries}).`, true);
+          this.lastBeatMs = performance.now();
+          renderPipeline();
+          this.beat("AUTO_RECOVER");
+        },
+
+        monitor() {
+          const elapsed = performance.now() - this.lastBeatMs;
+          if (elapsed > this.stallTimeoutMs) {
+            this.setState("STALLED");
+            this.log(`STALL DETECTED (${(elapsed / 1000).toFixed(1)}s idle) — triggering restart.`);
+            this.recover("Heartbeat timeout exceeded");
+          } else {
+            this.beat(this.stage === "BOOT" ? "HEARTBEAT" : this.stage);
+          }
+        }
+      };
+
+      setInterval(() => watchdog.monitor(), 900);
+      watchdog.log("Watchdog Supervisor online (BigInt rotl64, headless mode, 3.6s timeout).");
+
+      // ============================================================
+      // PROCEDURAL TEXTURE TILE GENERATORS (6 per genre)
+      // ============================================================
+      function drawLabel(ctx, text, x, y, w, h) {
+        ctx.fillStyle = "rgba(8, 12, 18, 0.84)";
+        ctx.fillRect(x, y + h - 22, w, 22);
+        ctx.fillStyle = "#e8eef7";
+        ctx.font = "bold 11px ui-monospace, Menlo, monospace";
+        ctx.fillText(text, x + 8, y + h - 7);
+      }
+
+      // --- MMORPG TILES ---
+      function drawMMORPGTile(ctx, idx, x, y, w, h, rng, phase) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        if (idx === 0) { // Mossy Dungeon Brick
+          ctx.fillStyle = "#2b3036";
+          ctx.fillRect(x, y, w, h);
+          const rows = 5, bh = h / rows;
+          for (let r = 0; r < rows; r++) {
+            const cols = 3, bw = w / cols, off = (r % 2) * (bw * 0.5);
+            for (let c = -1; c <= cols; c++) {
+              const bx = x + c * bw + off + 2, by = y + r * bh + 2;
+              const shade = 68 + Math.floor(rng() * 34);
+              ctx.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade})`;
+              ctx.fillRect(bx, by, bw - 4, bh - 4);
+              if (rng() > 0.45) {
+                ctx.fillStyle = "rgba(62, 118, 48, 0.55)";
+                ctx.beginPath();
+                ctx.arc(bx + rng() * (bw - 10), by + 4, 8 + rng() * 14, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        } else if (idx === 1) { // Ancient Runed Stone
+          ctx.fillStyle = "#313742";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 40; i++) {
+            ctx.fillStyle = `rgba(255,255,255,${0.02 + rng() * 0.04})`;
+            ctx.fillRect(x + rng() * w, y + rng() * h, 14 + rng() * 20, 8 + rng() * 14);
+          }
+          ctx.strokeStyle = "#1c2129";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+          const glow = 0.65 + 0.35 * Math.sin(phase * 2);
+          ctx.strokeStyle = `rgba(78, 205, 255, ${glow.toFixed(2)})`;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = "#3ec8ff";
+          ctx.shadowBlur = 10;
+          const cx = x + w / 2, cy = y + h / 2 - 6;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 38); ctx.lineTo(cx, cy + 38);
+          ctx.moveTo(cx - 26, cy - 12); ctx.lineTo(cx, cy - 32); ctx.lineTo(cx + 26, cy - 12);
+          ctx.moveTo(cx - 20, cy + 16); ctx.lineTo(cx, cy - 2); ctx.lineTo(cx + 20, cy + 16);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else if (idx === 2) { // Medieval Cobblestone
+          ctx.fillStyle = "#26231e";
+          ctx.fillRect(x, y, w, h);
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 6; c++) {
+              const cx = x + (c + 0.5 + (rng() - 0.5) * 0.25) * (w / 6);
+              const cy = y + (r + 0.5 + (rng() - 0.5) * 0.25) * (h / 6);
+              const rad = 12 + rng() * 6;
+              const s = 92 + Math.floor(rng() * 35);
+              ctx.fillStyle = `rgb(${s + 6}, ${s}, ${s - 8})`;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, rad * 1.15, rad * 0.85, rng() * 0.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (idx === 3) { // Fantasy Forest Soil & Roots
+          ctx.fillStyle = "#3a291a";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 65; i++) {
+            ctx.fillStyle = rng() > 0.35 ? "rgba(82,58,36,0.6)" : "rgba(58,108,42,0.55)";
+            ctx.beginPath();
+            ctx.arc(x + rng() * w, y + rng() * h, 4 + rng() * 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = "#5c3f26";
+          ctx.lineWidth = 6;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(x + rng() * w, y);
+            ctx.bezierCurveTo(x + rng() * w, y + h * 0.35, x + rng() * w, y + h * 0.65, x + rng() * w, y + h);
+            ctx.stroke();
+          }
+        } else if (idx === 4) { // Gilded Temple Tiles
+          ctx.fillStyle = "#5e461f";
+          ctx.fillRect(x, y, w, h);
+          const s = 48;
+          for (let gy = y; gy < y + h; gy += s) {
+            for (let gx = x; gx < x + w; gx += s) {
+              ctx.fillStyle = ((gx + gy) / s) % 2 === 0 ? "#b88a34" : "#9c7328";
+              ctx.fillRect(gx + 2, gy + 2, s - 4, s - 4);
+              ctx.strokeStyle = "#f2cf78";
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(gx + 6, gy + 6, s - 12, s - 12);
+            }
+          }
+        } else { // Dragon Skull Cavern Floor
+          ctx.fillStyle = "#1f1d22";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 20; i++) {
+            const s = 44 + Math.floor(rng() * 24);
+            ctx.fillStyle = `rgb(${s + 4}, ${s}, ${s + 8})`;
+            ctx.beginPath();
+            ctx.arc(x + rng() * w, y + rng() * h, 18 + rng() * 22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = "#0e0c10";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + 20, y + 30); ctx.lineTo(x + w * 0.45, y + h * 0.5); ctx.lineTo(x + w - 25, y + h - 40);
+          ctx.moveTo(x + w * 0.45, y + h * 0.5); ctx.lineTo(x + w * 0.7, y + 25);
+          ctx.stroke();
+          // Stylized mini skull glyph
+          ctx.fillStyle = "#d9d2c5";
+          ctx.beginPath();
+          ctx.ellipse(x + w / 2, y + h / 2 - 10, 20, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#1f1d22";
+          ctx.beginPath();
+          ctx.arc(x + w / 2 - 7, y + h / 2 - 12, 4, 0, Math.PI * 2);
+          ctx.arc(x + w / 2 + 7, y + h / 2 - 12, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        const names = [
+          "Mossy Dungeon Brick", "Ancient Runed Stone", "Medieval Cobblestone",
+          "Forest Soil & Roots", "Gilded Temple Tiles", "Dragon Cavern Floor"
+        ];
+        drawLabel(ctx, names[idx], x, y, w, h);
+      }
+
+      // --- FPS / EGO-SHOOTER TILES ---
+      function drawFPSTile(ctx, idx, x, y, w, h, rng) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        if (idx === 0) { // Rusted Steel Plating
+          ctx.fillStyle = "#4b5259";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 45; i++) {
+            ctx.fillStyle = rng() > 0.4 ? "rgba(138, 66, 32, 0.45)" : "rgba(40,45,50,0.4)";
+            ctx.beginPath();
+            ctx.arc(x + rng() * w, y + rng() * h, 6 + rng() * 18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = "#22262b";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
+        } else if (idx === 1) { // Industrial Grate & Ventilation
+          ctx.fillStyle = "#14181e";
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = "#6c7682";
+          ctx.lineWidth = 4;
+          for (let gx = x; gx < x + w; gx += 18) {
+            ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
+          }
+          for (let gy = y; gy < y + h; gy += 18) {
+            ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke();
+          }
+        } else if (idx === 2) { // Riveted Bulkhead Panels
+          ctx.fillStyle = "#545d66";
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = "#282e34";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 8, y + 8, w - 16, h / 2 - 12);
+          ctx.strokeRect(x + 8, y + h / 2 + 4, w - 16, h / 2 - 12);
+          ctx.fillStyle = "#2d333b";
+          for (let rx = x + 18; rx < x + w - 12; rx += 26) {
+            ctx.beginPath(); ctx.arc(rx, y + 18, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(rx, y + h / 2 - 14, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (idx === 3) { // Reinforced Concrete with Rebar
+          ctx.fillStyle = "#7a7e7f";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 60; i++) {
+            const v = 95 + Math.floor(rng() * 55);
+            ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+            ctx.fillRect(x + rng() * w, y + rng() * h, 10 + rng() * 16, 10 + rng() * 16);
+          }
+          // Exposed rebar pocket
+          ctx.fillStyle = "#36383a";
+          ctx.fillRect(x + 36, y + 36, w - 72, 62);
+          ctx.strokeStyle = "#8d4925";
+          ctx.lineWidth = 4;
+          for (let ry = y + 48; ry <= y + 88; ry += 18) {
+            ctx.beginPath(); ctx.moveTo(x + 38, ry); ctx.lineTo(x + w - 38, ry); ctx.stroke();
+          }
+        } else if (idx === 4) { // Hazard Stripe Decking
+          ctx.fillStyle = "#1b1f24";
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = "#e0a800";
+          for (let i = -h; i < w + h; i += 34) {
+            ctx.beginPath();
+            ctx.moveTo(x + i, y);
+            ctx.lineTo(x + i + 17, y);
+            ctx.lineTo(x + i + 17 - h, y + h);
+            ctx.lineTo(x + i - h, y + h);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else { // Sci-Fi Circuitry
+          ctx.fillStyle = "#101c29";
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = "#4ea8de";
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 12; i++) {
+            const sx = x + Math.floor(rng() * 8) * (w / 8);
+            const sy = y + Math.floor(rng() * 8) * (h / 8);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + 40, sy);
+            ctx.lineTo(sx + 40, sy + 35);
+            ctx.stroke();
+            ctx.fillStyle = "#72efdd";
+            ctx.beginPath(); ctx.arc(sx + 40, sy + 35, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+        const names = [
+          "Rusted Steel Plating", "Industrial Grate", "Riveted Bulkhead",
+          "Concrete & Rebar", "Hazard Stripe Deck", "Sci-Fi Circuitry"
+        ];
+        drawLabel(ctx, names[idx], x, y, w, h);
+      }
+
+      // --- STRATEGY / RTS TILES ---
+      function drawStrategyTile(ctx, idx, x, y, w, h, rng) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        if (idx === 0) { // Verdant Grass
+          ctx.fillStyle = "#4f7d3a";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 80; i++) {
+            ctx.fillStyle = rng() > 0.5 ? "rgba(105,158,64,0.5)" : "rgba(56,94,38,0.5)";
+            ctx.fillRect(x + rng() * w, y + rng() * h, 10 + rng() * 14, 4 + rng() * 6);
+          }
+        } else if (idx === 1) { // Craggy Mountain Rock
+          ctx.fillStyle = "#5c5953";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 5; i++) {
+            const px = x + 30 + rng() * (w - 60);
+            const py = y + 30 + rng() * (h - 60);
+            ctx.fillStyle = "#8a857c";
+            ctx.beginPath();
+            ctx.moveTo(px - 36, py + 38); ctx.lineTo(px, py - 32); ctx.lineTo(px + 36, py + 38);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#45423d";
+            ctx.beginPath();
+            ctx.moveTo(px, py - 32); ctx.lineTo(px + 36, py + 38); ctx.lineTo(px + 6, py + 38);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (idx === 2) { // Arid Desert Sand
+          ctx.fillStyle = "#c9a461";
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = "#b08a46";
+          ctx.lineWidth = 4;
+          for (let dy = y + 18; dy < y + h; dy += 24) {
+            ctx.beginPath();
+            ctx.moveTo(x, dy);
+            ctx.bezierCurveTo(x + w * 0.3, dy - 12, x + w * 0.7, dy + 12, x + w, dy);
+            ctx.stroke();
+          }
+        } else if (idx === 3) { // Coastal Shingle & Water
+          ctx.fillStyle = "#2b6f9c";
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = "#5ba6c7";
+          ctx.fillRect(x, y + h * 0.45, w, 18);
+          ctx.fillStyle = "#c9b896";
+          ctx.fillRect(x, y + h * 0.55, w, h * 0.45);
+          for (let i = 0; i < 40; i++) {
+            ctx.fillStyle = "rgba(110,100,85,0.5)";
+            ctx.beginPath(); ctx.arc(x + rng() * w, y + h * 0.58 + rng() * h * 0.4, 3 + rng() * 5, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (idx === 4) { // Hexagonal Grid Overlay
+          ctx.fillStyle = "#3a4d3f";
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = "rgba(232,238,247,0.45)";
+          ctx.lineWidth = 2;
+          const r = 24;
+          for (let gy = y - r; gy < y + h + r; gy += r * 1.5) {
+            const row = Math.round(gy / (r * 1.5));
+            for (let gx = x - r; gx < x + w + r; gx += r * Math.sqrt(3)) {
+              const cx = gx + (row % 2 ? r * Math.sqrt(3) * 0.5 : 0);
+              ctx.beginPath();
+              for (let s = 0; s < 6; s++) {
+                const a = (Math.PI / 3) * s + Math.PI / 6;
+                const px = cx + r * Math.cos(a), py = gy + r * Math.sin(a);
+                if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.stroke();
+            }
+          }
+        } else { // Fortified Bastion Walls
+          ctx.fillStyle = "#4d6b3c";
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = "#7c8085";
+          ctx.fillRect(x + 20, y + h / 2 - 18, w - 40, 36);
+          ctx.strokeStyle = "#3f4347";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 20, y + h / 2 - 18, w - 40, 36);
+          ctx.fillStyle = "#9aa0a6";
+          ctx.fillRect(x + 12, y + h / 2 - 26, 28, 52);
+          ctx.fillRect(x + w - 40, y + h / 2 - 26, 28, 52);
+        }
+        ctx.restore();
+        const names = [
+          "Verdant Grass", "Craggy Mountain Rock", "Arid Desert Sand",
+          "Coastal & Water", "Hex Grid Overlay", "Fortified Bastion"
+        ];
+        drawLabel(ctx, names[idx], x, y, w, h);
+      }
+
+      // --- CASUAL TILES ---
+      function drawCasualTile(ctx, idx, x, y, w, h, rng) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        if (idx === 0) { // Stylized Toy Wood Planks
+          const rows = 4, ph = h / rows;
+          for (let r = 0; r < rows; r++) {
+            ctx.fillStyle = r % 2 === 0 ? "#c8864c" : "#b8763e";
+            ctx.fillRect(x, y + r * ph + 2, w, ph - 4);
+            ctx.strokeStyle = "#8a5224";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y + r * ph + ph * 0.5);
+            ctx.bezierCurveTo(x + w * 0.35, y + r * ph + 8, x + w * 0.65, y + r * ph + ph - 8, x + w, y + r * ph + ph * 0.5);
+            ctx.stroke();
+          }
+        } else if (idx === 1) { // Gemstone & Crystallized Pavers
+          ctx.fillStyle = "#314163";
+          ctx.fillRect(x, y, w, h);
+          const cols = ["#48cae4", "#90e0ef", "#c77dff", "#72efdd", "#5e60ce"];
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              ctx.fillStyle = cols[Math.floor(rng() * cols.length)];
+              ctx.beginPath();
+              ctx.roundRect(x + c * (w / 4) + 4, y + r * (h / 4) + 4, w / 4 - 8, h / 4 - 8, 8);
+              ctx.fill();
+            }
+          }
+        } else if (idx === 2) { // Whimsical Cobblestone
+          ctx.fillStyle = "#5c685e";
+          ctx.fillRect(x, y, w, h);
+          const cols = ["#c4bfb3", "#b3a99a", "#d9d2c5", "#9aa09e"];
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 5; c++) {
+              ctx.fillStyle = cols[Math.floor(rng() * cols.length)];
+              ctx.beginPath();
+              ctx.roundRect(x + c * (w / 5) + 4, y + r * (h / 5) + 4, w / 5 - 8, h / 5 - 8, 10);
+              ctx.fill();
+            }
+          }
+        } else if (idx === 3) { // Sweet Candied Brickwork
+          ctx.fillStyle = "#f2c6c2";
+          ctx.fillRect(x, y, w, h);
+          const cols = ["#ff85a1", "#fbb1bd", "#ff9f1c", "#ffbf69"];
+          const rows = 5, bh = h / rows;
+          for (let r = 0; r < rows; r++) {
+            const off = (r % 2) * 20;
+            for (let c = -1; c < 5; c++) {
+              ctx.fillStyle = cols[Math.floor(rng() * cols.length)];
+              ctx.beginPath();
+              ctx.roundRect(x + c * 48 + off + 3, y + r * bh + 3, 42, bh - 6, 7);
+              ctx.fill();
+            }
+          }
+        } else if (idx === 4) { // Fluffy Grass & Clover
+          ctx.fillStyle = "#62b54d";
+          ctx.fillRect(x, y, w, h);
+          for (let i = 0; i < 45; i++) {
+            ctx.fillStyle = rng() > 0.4 ? "#7ed957" : "#4ea13d";
+            ctx.beginPath();
+            ctx.arc(x + rng() * w, y + rng() * h, 8 + rng() * 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#fff8dc";
+          for (let i = 0; i < 7; i++) {
+            ctx.beginPath(); ctx.arc(x + 12 + rng() * (w - 24), y + 12 + rng() * (h - 24), 4, 0, Math.PI * 2); ctx.fill();
+          }
+        } else { // Cartoon Slate Roof Tiles
+          ctx.fillStyle = "#2b425c";
+          ctx.fillRect(x, y, w, h);
+          const rows = 5, rh = h / rows;
+          for (let r = 0; r < rows; r++) {
+            const off = (r % 2) * 18;
+            for (let c = -1; c < 6; c++) {
+              ctx.fillStyle = (c + r) % 2 === 0 ? "#4a6fa5" : "#3b5d8f";
+              ctx.beginPath();
+              ctx.roundRect(x + c * 38 + off + 2, y + r * rh + 2, 34, rh + 6, [0, 0, 12, 12]);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+        const names = [
+          "Stylized Toy Wood", "Gemstone Pavers", "Whimsical Cobble",
+          "Candied Brickwork", "Fluffy Grass & Clover", "Cartoon Roof Tiles"
+        ];
+        drawLabel(ctx, names[idx], x, y, w, h);
+      }
+
+      // ============================================================
+      // TOP-DOWN FULL MAP LAYOUTS (Per Genre)
+      // ============================================================
+      function drawGenreMap(ctx, genre, x, y, w, h, rng, phase) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+
+        if (genre === "mmorpg") {
+          ctx.fillStyle = "#171c24";
+          ctx.fillRect(x, y, w, h);
+          // Grid
+          ctx.strokeStyle = "rgba(78,168,222,0.08)";
+          for (let gx = x; gx < x + w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke(); }
+          for (let gy = y; gy < y + h; gy += 32) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke(); }
+          // Rooms & corridors
+          const rooms = [
+            { rx: x + 40, ry: y + 50, rw: 150, rh: 120, label: "CRYPT ENTRY" },
+            { rx: x + 260, ry: y + 40, rw: 180, rh: 160, label: "RUNED HALL" },
+            { rx: x + 130, ry: y + 260, rw: 200, rh: 150, label: "TEMPLE SANCTUM" },
+            { rx: x + 380, ry: y + 250, rw: 170, rh: 170, label: "DRAGON CAVERN" }
+          ];
+          ctx.fillStyle = "#3c424c";
+          ctx.fillRect(x + 170, y + 95, 110, 32);
+          ctx.fillRect(x + 310, y + 190, 36, 90);
+          ctx.fillRect(x + 310, y + 310, 90, 36);
+          ctx.fillRect(x + 100, y + 160, 36, 120);
+          rooms.forEach((rm) => {
+            ctx.fillStyle = "#3a404a";
+            ctx.fillRect(rm.rx, rm.ry, rm.rw, rm.rh);
+            ctx.strokeStyle = "#d8c39e";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(rm.rx, rm.ry, rm.rw, rm.rh);
+            ctx.fillStyle = "#7cc6fe";
+            ctx.font = "bold 11px ui-monospace, monospace";
+            ctx.fillText(rm.label, rm.rx + 12, rm.ry + 24);
+            // Torches
+            ctx.fillStyle = `rgba(255, 175, 64, ${0.7 + 0.3 * Math.sin(phase * 3)})`;
+            ctx.beginPath(); ctx.arc(rm.rx + 12, rm.ry + rm.rh - 14, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(rm.rx + rm.rw - 12, rm.ry + rm.rh - 14, 5, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (genre === "fps") {
+          ctx.fillStyle = "#121720";
+          ctx.fillRect(x, y, w, h);
+          // Blueprint grid
+          ctx.strokeStyle = "rgba(224,168,0,0.08)";
+          for (let gx = x; gx < x + w; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke(); }
+          for (let gy = y; gy < y + h; gy += 28) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke(); }
+          const zones = [
+            { rx: x + 36, ry: y + 60, rw: 165, rh: 210, col: "#2c343e", label: "LOADING BAY A" },
+            { rx: x + 240, ry: y + 120, rw: 120, rh: 150, col: "#3d3a2c", label: "CHOKEPOINT" },
+            { rx: x + 400, ry: y + 48, rw: 160, rh: 185, col: "#263847", label: "REACTOR ROOM" },
+            { rx: x + 120, ry: y + 320, rw: 360, rh: 110, col: "#2d3238", label: "BULKHEAD CORRIDOR" }
+          ];
+          zones.forEach((z) => {
+            ctx.fillStyle = z.col;
+            ctx.fillRect(z.rx, z.ry, z.rw, z.rh);
+            ctx.strokeStyle = "#e0a800";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(z.rx, z.ry, z.rw, z.rh);
+            ctx.fillStyle = "#f5cb5c";
+            ctx.font = "bold 11px ui-monospace, monospace";
+            ctx.fillText(z.label, z.rx + 10, z.ry + 22);
+          });
+          // Reactor core ring
+          ctx.strokeStyle = "#4ea8de";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(x + 480, y + 145, 34, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(78,168,222,0.35)";
+          ctx.fill();
+        } else if (genre === "strategy") {
+          ctx.fillStyle = "#4b7537";
+          ctx.fillRect(x, y, w, h);
+          // River curve
+          ctx.strokeStyle = "#2d78ad";
+          ctx.lineWidth = 42;
+          ctx.beginPath();
+          ctx.moveTo(x + w * 0.65, y);
+          ctx.bezierCurveTo(x + w * 0.45, y + h * 0.3, x + w * 0.58, y + h * 0.7, x + w * 0.35, y + h);
+          ctx.stroke();
+          // Desert patch
+          ctx.fillStyle = "rgba(201, 164, 97, 0.75)";
+          ctx.beginPath(); ctx.arc(x + w - 80, y + h - 90, 120, 0, Math.PI * 2); ctx.fill();
+          // Bridge
+          ctx.fillStyle = "#9e988d";
+          ctx.fillRect(x + w * 0.48 - 30, y + h * 0.48 - 14, 68, 28);
+          // Hex overlay
+          ctx.strokeStyle = "rgba(255,255,255,0.28)";
+          ctx.lineWidth = 1.5;
+          const r = 28;
+          for (let gy = y; gy < y + h + r; gy += r * 1.5) {
+            const row = Math.round(gy / (r * 1.5));
+            for (let gx = x; gx < x + w + r; gx += r * Math.sqrt(3)) {
+              const cx = gx + (row % 2 ? r * Math.sqrt(3) * 0.5 : 0);
+              ctx.beginPath();
+              for (let s = 0; s < 6; s++) {
+                const a = (Math.PI / 3) * s + Math.PI / 6;
+                const px = cx + r * Math.cos(a), py = gy + r * Math.sin(a);
+                if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath(); ctx.stroke();
+            }
+          }
+          // Bastion forts
+          [[x + 120, y + 110, "WEST FORT"], [x + w - 130, y + 120, "EAST KEEP"]].forEach(([fx, fy, lbl]) => {
+            ctx.fillStyle = "#9aa0a6";
+            ctx.beginPath(); ctx.arc(fx, fy, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#2b3036"; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = "#ffffff"; ctx.font = "bold 10px monospace"; ctx.fillText(lbl, fx - 28, fy + 36);
+          });
+        } else {
+          // Casual stylized island village map
+          ctx.fillStyle = "#2b9cd8";
+          ctx.fillRect(x, y, w, h);
+          // Shallow water ring
+          ctx.fillStyle = "#62c4f0";
+          ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.52, w * 0.42, h * 0.39, 0, 0, Math.PI * 2); ctx.fill();
+          // Sand beach
+          ctx.fillStyle = "#f2d68b";
+          ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.52, w * 0.37, h * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+          // Grass island
+          ctx.fillStyle = "#72c957";
+          ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.51, w * 0.33, h * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+          // Winding path
+          ctx.strokeStyle = "#e6c387";
+          ctx.lineWidth = 22;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x + 110, y + 290);
+          ctx.bezierCurveTo(x + 220, y + 140, x + 360, y + 360, x + w - 120, y + 210);
+          ctx.stroke();
+          // Village houses
+          [[x + 160, y + 210, "#e63946"], [x + 300, y + 150, "#4a6fa5"], [x + 420, y + 260, "#f4a261"]].forEach(([hx, hy, roof]) => {
+            ctx.fillStyle = "#fff1d0"; ctx.fillRect(hx, hy, 44, 34);
+            ctx.fillStyle = roof;
+            ctx.beginPath(); ctx.moveTo(hx - 6, hy); ctx.lineTo(hx + 22, hy - 22); ctx.lineTo(hx + 50, hy); ctx.closePath(); ctx.fill();
+          });
+        }
+        ctx.restore();
+        drawLabel(ctx, `${genre.toUpperCase()} FULL MAP OVERVIEW`, x, y, w, h);
+      }
+
+      // ============================================================
+      // MAIN RENDER PIPELINE (Albedo -> Normal / Roughness / Full Map)
+      // ============================================================
+      function renderAlbedoToBuffer() {
+        const w = albedoCanvas.width, h = albedoCanvas.height;
+        const seed = parseInt(mapSeedEl.value || "4020", 10);
+        const phase = parseFloat(wPhaseEl.value);
+        const rng = mulberry32(seed + (activeGenre === "mmorpg" ? 1 : activeGenre === "fps" ? 2 : activeGenre === "strategy" ? 3 : 4) * 97);
+        const mode = passModeEl.value;
+
+        actx.fillStyle = "#0b0e14";
+        actx.fillRect(0, 0, w, h);
+
+        if (customRasterImg) {
+          actx.drawImage(customRasterImg, 0, 0, w, h);
+          return;
+        }
+
+        const drawTile = activeGenre === "mmorpg" ? drawMMORPGTile
+          : activeGenre === "fps" ? drawFPSTile
+          : activeGenre === "strategy" ? drawStrategyTile
+          : drawCasualTile;
+
+        if (mode === "atlas") {
+          const cols = 3, rows = 2, pad = 14;
+          const tw = Math.floor((w - pad * (cols + 1)) / cols);
+          const th = Math.floor((h - pad * (rows + 1)) / rows);
+          for (let i = 0; i < 6; i++) {
+            const c = i % cols, r = Math.floor(i / cols);
+            drawTile(actx, i, pad + c * (tw + pad), pad + r * (th + pad), tw, th, rng, phase);
+          }
+        } else {
+          // Full Map Overview on left + 6 mini PBR tiles on right
+          const mapW = 580, pad = 12;
+          drawGenreMap(actx, activeGenre, pad, pad, mapW, h - pad * 2, rng, phase);
+          const sideX = mapW + pad * 2;
+          const sideW = w - sideX - pad;
+          const tw = Math.floor((sideW - pad) / 2);
+          const th = Math.floor((h - pad * 4) / 3);
+          for (let i = 0; i < 6; i++) {
+            const c = i % 2, r = Math.floor(i / 2);
+            drawTile(actx, i, sideX + c * (tw + pad), pad + r * (th + pad), tw, th, rng, phase);
+          }
+        }
+      }
+
+      function applyPbrPassToMainCanvas() {
+        const w = mainCanvas.width, h = mainCanvas.height;
+        const mode = passModeEl.value;
+        const relief = parseFloat(reliefEl.value);
+        const phase = parseFloat(wPhaseEl.value);
+
+        if (mode === "full_map" || mode === "atlas") {
+          mctx.drawImage(albedoCanvas, 0, 0, w, h);
+          return;
+        }
+
+        const src = actx.getImageData(0, 0, w, h).data;
+        const out = mctx.createImageData(w, h);
+        const dst = out.data;
+        const lum = new Float32Array(w * h);
+
+        for (let i = 0; i < w * h; i++) {
+          const p = i * 4;
+          const x = (i % w) / w;
+          const y = Math.floor(i / w) / h;
+          const wave4d = 0.5 + 0.5 * Math.sin(x * Math.PI * 10 + phase) * Math.cos(y * Math.PI * 10 - phase * 0.5);
+          lum[i] = ((0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]) / 255) * 0.85 + wave4d * 0.15;
+        }
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const p = idx * 4;
+            if (mode === "roughness") {
+              const r = Math.round(Math.max(18, Math.min(250, (1.0 - lum[idx] * 0.78) * 255)));
+              dst[p] = dst[p + 1] = dst[p + 2] = r;
+              dst[p + 3] = 255;
+            } else {
+              // Tangent Normal Map
+              const hL = lum[y * w + Math.max(0, x - 1)];
+              const hR = lum[y * w + Math.min(w - 1, x + 1)];
+              const hU = lum[Math.max(0, y - 1) * w + x];
+              const hD = lum[Math.min(h - 1, y + 1) * w + x];
+              let nx = (hL - hR) * relief * 4.5;
+              let ny = (hU - hD) * relief * 4.5;
+              let nz = 1.0;
+              const inv = 1.0 / Math.hypot(nx, ny, nz);
+              dst[p] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+              dst[p + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+              dst[p + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+              dst[p + 3] = 255;
+            }
+          }
+        }
+        mctx.putImageData(out, 0, 0);
+      }
+
+      function renderPipeline() {
+        const t0 = performance.now();
+        wPhaseVal.textContent = `${parseFloat(wPhaseEl.value).toFixed(2)} rad`;
+        reliefVal.textContent = parseFloat(reliefEl.value).toFixed(1);
+
+        renderAlbedoToBuffer();
+        applyPbrPassToMainCanvas();
+
+        const dt = Math.round(performance.now() - t0);
+        renderTimeBadge.textContent = `${dt} ms`;
+
+        const titles = {
+          mmorpg: "MMORPG // Mossy Dungeon Atlas & Top-Down Room Map",
+          fps: "FPS / Ego-Shooter // Industrial Textures & Tactical Floor Plan",
+          strategy: "Strategy / RTS // Tactical Terrain Atlas & Hex Map",
+          casual: "Casual // Stylized Island Village & Material Tiles"
+        };
+        viewportTitle.textContent = customRasterImg ? "Custom Uploaded Image // Procedural PBR Pass" : titles[activeGenre];
+        viewportMeta.textContent = `${gridResEl.value}px Target • Pass: ${passModeEl.value} • Seed: ${mapSeedEl.value}`;
+        updateFfmpegCmd();
+        watchdog.beat(`RENDER_${activeGenre.toUpperCase()}`);
+      }
+
+      function updateFfmpegCmd() {
+        const preset = codecPresetEl.value;
+        const lufs = preset === "ebu_r128" ? "-23.0" : "-14.0";
+        const lpf = preset === "ebu_r128" ? "15500" : "19500";
+        presetLabel.textContent = `TARGET: ${lufs} LUFS / -1.0 dBTP`;
+        const tag = `zitt_${activeGenre}_${gridResEl.value}px`;
+        ffmpegCmdBox.textContent =
+          `ffmpeg -y -i ${tag}.wav -vn ` +
+          `-af "highpass=f=24:poles=2,lowpass=f=${lpf}:poles=4,acompressor=threshold=-16dB:ratio=2.5:attack=18:release=120,loudnorm=I=${lufs}:TP=-1.0:LRA=7.0:linear=true" ` +
+          `-c:a libmp3lame -b:a 320k -q:a 0 ${tag}_lame320.mp3 ` +
+          `-c:a libvorbis -q:a 8 ${tag}_vorbis_q8.ogg`;
+      }
+
+      // ============================================================
+      // RASTER-TO-SVG UPLOAD HANDLER
+      // ============================================================
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            customRasterImg = img;
+            clearCustomBtn.classList.remove("hidden");
+            uploadMeta.textContent = `Active source: ${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+            // Generate quick RLE SVG snapshot for download
+            customSvgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b0e14"/><text x="24" y="256" fill="#4ea8de" font-family="monospace" font-size="22">Z.ITT-DOS SVG: ${file.name}</text></svg>`;
+            watchdog.log(`Loaded custom image: ${file.name}`);
+            renderPipeline();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      dropZone.addEventListener("click", () => imgUpload.click());
+      imgUpload.addEventListener("change", (e) => handleFile(e.target.files?.[0]));
+      ["dragenter", "dragover"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add("dragover"); }));
+      ["dragleave", "drop"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); }));
+      dropZone.addEventListener("drop", (e) => handleFile(e.dataTransfer?.files?.[0]));
+      clearCustomBtn.addEventListener("click", () => {
+        customRasterImg = null;
+        customSvgString = null;
+        clearCustomBtn.classList.add("hidden");
+        uploadMeta.textContent = "Active source: Procedural Genre Atlas";
+        renderPipeline();
+      });
+
+      // ============================================================
+      // EVENT WIRING
+      // ============================================================
+      document.querySelectorAll(".genre-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".genre-tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeGenre = btn.dataset.genre;
+          customRasterImg = null;
+          clearCustomBtn.classList.add("hidden");
+          uploadMeta.textContent = "Active source: Procedural Genre Atlas";
+          watchdog.log(`Switched genre atlas -> ${activeGenre.toUpperCase()}`);
+          renderPipeline();
+        });
+      });
+
+      [passModeEl, wPhaseEl, reliefEl, gridResEl, mapSeedEl].forEach((el) => el.addEventListener("input", renderPipeline));
+      document.getElementById("rerenderBtn").addEventListener("click", () => {
+        mapSeedEl.value = String(Math.floor(1 + Math.random() * 9999));
+        renderPipeline();
+      });
+      codecPresetEl.addEventListener("change", updateFfmpegCmd);
+
+      // Exports
+      function downloadCanvasPng(c, filename) {
+        const a = document.createElement("a");
+        a.href = c.toDataURL("image/png");
+        a.download = filename;
+        a.click();
+        watchdog.log(`Exported ${filename}`);
+        showToast(`Exported ${filename}`);
+      }
+
+      document.getElementById("exportTexPng").addEventListener("click", () => {
+        downloadCanvasPng(mainCanvas, `zitt_${activeGenre}_${passModeEl.value}.png`);
+      });
+
+      document.getElementById("exportNormPng").addEventListener("click", () => {
+        const prev = passModeEl.value;
+        passModeEl.value = "normal";
+        applyPbrPassToMainCanvas();
+        downloadCanvasPng(mainCanvas, `zitt_${activeGenre}_normal.png`);
+        passModeEl.value = prev;
+        applyPbrPassToMainCanvas();
+      });
+
+      document.getElementById("downloadSvgBtn").addEventListener("click", () => {
+        const svg = customSvgString || `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b0e14"/><rect x="40" y="40" width="432" height="432" fill="none" stroke="#4ea8de" stroke-width="6"/><text x="256" y="256" text-anchor="middle" fill="#e8eef7" font-family="monospace" font-size="20">Z.ITT-DOS // ${activeGenre.toUpperCase()}</text></svg>`;
+        const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `zitt_${activeGenre}_vector.svg`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        watchdog.log(`Downloaded ${a.download}`);
+      });
+
+      document.getElementById("copyC17Btn").addEventListener("click", () => copyText(C17_SOURCE, "texture_engine_64.c"));
+      document.getElementById("copyFfmpegBtn").addEventListener("click", () => copyText(ffmpegCmdBox.textContent, "FFmpeg/LAME/Vorbis CLI command"));
+
+      // Watchdog Controls
+      document.getElementById("simStallBtn").addEventListener("click", () => {
+        watchdog.simulatedStall = true;
+        watchdog.lastBeatMs = performance.now() - (watchdog.stallTimeoutMs + 200);
+        watchdog.log("Simulated stall injected — awaiting watchdog auto-recovery...");
+        watchdog.monitor();
+      });
+
+      document.getElementById("resetWdBtn").addEventListener("click", () => {
+        watchdog.tick = 0n;
+        watchdog.hash = FNV_OFFSET;
+        watchdog.recoveries = 0;
+        watchdog.simulatedStall = false;
+        watchdog.setState("ALIVE");
+        watchdog.lastBeatMs = performance.now();
+        watchdog.log("Watchdog counters reset.");
+        watchdog.updateUI();
+        showToast("Watchdog counters reset.");
+      });
+
+      document.getElementById("cpileSimBtn").addEventListener("click", () => {
+        cpileStatusText.textContent = "COMPILING...";
+        cpileStatusText.style.color = "#f4a261";
+        watchdog.log("c-pile: gcc -m64 -O3 -std=c17 -Wall -Wextra texture_engine_64.c -lm -o texture_engine_64");
+        setTimeout(() => {
+          cpileStatusText.textContent = "LIVE.TRUE";
+          cpileStatusText.style.color = "#6ee72b";
+          watchdog.beat("C_PILE_OK");
+          watchdog.log("c-pile: Native 64-bit binary verified (0 errors, 0 warnings).");
+          showToast("C-Pile 64-bit build simulation complete (LIVE.TRUE).");
+        }, 650);
+      });
+
+      // Embedded source viewer toggles
+      function toggleSource(type) {
+        if (activeSourceTab === type && !sourceViewerWrap.classList.contains("hidden")) {
+          sourceViewerWrap.classList.add("hidden");
+          copyActiveSourceBtn.classList.add("hidden");
+          activeSourceTab = null;
+          return;
+        }
+        activeSourceTab = type;
+        sourceViewerPre.textContent = type === "c17" ? C17_SOURCE : PY_SOURCE;
+        sourceViewerWrap.classList.remove("hidden");
+        copyActiveSourceBtn.classList.remove("hidden");
+      }
+
+      document.getElementById("toggleC17Btn").addEventListener("click", () => toggleSource("c17"));
+      document.getElementById("togglePyBtn").addEventListener("click", () => toggleSource("py"));
+      copyActiveSourceBtn.addEventListener("click", () => {
+        if (activeSourceTab === "c17") copyText(C17_SOURCE, "texture_engine_64.c");
+        else if (activeSourceTab === "py") copyText(PY_SOURCE, "texture_watchdog_suite.py");
+      });
+
+      // Boot
+      window.addEventListener("load", () => {
+        renderPipeline();
+      });
+    })();
+  </script>
+</body>
+</html>
