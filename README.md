@@ -1,5 +1,5 @@
 #####
-updated  last.0002000120000260sulu..  . ./.
+updated  last.0002200120000260sulu..  . ./.
 #
 s u s e  start..  . ./.
 #
@@ -10,6 +10,9 @@ s u s e  start..  . ./.
 ##
 ##
 # game-engine(codename::street--striker)).experimental
+#
+# <img width="1728" height="2304" alt="zitt_streetstriker_gameengine_physics" src="https://github.com/user-attachments/assets/f5b66299-a233-428e-8c4e-ef4a257c55b8" />
+
 <img width="2688" height="1512" alt="1000625259" src="https://github.com/user-attachments/assets/b5342dfc-4924-4183-b397-b25bf91072a8" />
 
 
