@@ -28,6 +28,9 @@ s u s e  start..  . ./.
 #
 # n o t e s
 ::
+# {tomb} π÷2
+# <img width="640" height="360" alt="1000000323" src="https://github.com/user-attachments/assets/5ae10306-17cb-4513-ba24-b0a3a07b4e40" />
+
 # <img width="2816" height="1536" alt="1000069688" src="https://github.com/user-attachments/assets/42948544-bd7d-46f3-ade7-b13b63f80e1f" />
 #
 #
