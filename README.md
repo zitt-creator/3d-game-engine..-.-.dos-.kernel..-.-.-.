@@ -57,7 +57,7 @@ project==create 3d-game from 2d-vector graphics and pre  ///  post  /  -cache-co
 #
 replicate  ///  clone  /  .png textures
 ..  . ./.
-#
+# If possible create a {portable} game. For now html is good enough to test physics and simulations.
 /.
 ##
 ##
