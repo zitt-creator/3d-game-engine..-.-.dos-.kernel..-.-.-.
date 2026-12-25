@@ -11,6 +11,8 @@ s u s e  start..  . ./.
 ##
 # game-engine(codename::street--striker)).experimental
 # physics blueprints  ///  theory
+# 5++1  {++}.  (π÷2×√5))..  . ./.π==1<==>π=3,14
+::
 # <img width="1728" height="2304" alt="zitt_streetstriker_gameengine_physics" src="https://github.com/user-attachments/assets/f5b66299-a233-428e-8c4e-ef4a257c55b8" />
 #
 ::
@@ -29,7 +31,7 @@ s u s e  start..  . ./.
 #
 #
 #####
-# 5++1  {++}.  (π÷2×√5))...π==1<==>π==3,14..  . ./.
+#
 # c o r e  ----  gladiators. .
 # picture .created from .core-code..  . ./.
 # /.
