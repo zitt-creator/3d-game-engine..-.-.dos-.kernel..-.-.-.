@@ -13,6 +13,9 @@ s u s e  start..  . ./.
 # physics blueprints  ///  theory
 # 5++1  {++}.  (π÷2×√5))..  . ./.π==1<==>π=3,14
 ::
+# <img width="1344" height="756" alt="zitt_2d3d4d_texture_create_physics" src="https://github.com/user-attachments/assets/26e906f2-025e-4215-8fc8-1cc2e48a2125" />
+#
+::
 # <img width="1728" height="2304" alt="zitt_streetstriker_gameengine_physics" src="https://github.com/user-attachments/assets/f5b66299-a233-428e-8c4e-ef4a257c55b8" />
 #
 ::
