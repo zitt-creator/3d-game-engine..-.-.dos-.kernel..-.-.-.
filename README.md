@@ -1,5 +1,5 @@
 #####
-updated  last.0002500120000260sulu..  . ./.
+updated  last.0002600120000260sulu..  . ./.
 #
 s u s e  start..  . ./.
 #
@@ -20,6 +20,9 @@ s u s e  start..  . ./.
 #
 ::
 # <img width="2688" height="1512" alt="zitt_partikelreflektion_theory" src="https://github.com/user-attachments/assets/00b1873e-cae2-4447-b6c2-af8faaf298c0" />
+#
+::
+# <img width="2688" height="1512" alt="1000625334" src="https://github.com/user-attachments/assets/1868321a-df26-4d5c-a9eb-ff9381147e91" />
 #
 ##
 ##
