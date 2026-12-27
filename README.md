@@ -9,6 +9,13 @@ s u s e  start..  . ./.
 .
 ##
 ##
+# Free to use for anyone who can make a good game out of it..  . ./.
+#
+##
+##
+#
+#####
+#
 # game-engine(codename::street--striker)).experimental
 # physics blueprints  ///  theory
 # 5++1  {++}.  (π÷2×√5))..  . ./.π==1<==>π=3,14
