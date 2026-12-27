@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partikelreflektion</title>
+  <style>
+    :root {
+      --bg-void: #05080d;
+      --bg-panel: #0a1019;
+      --bg-panel-elev: #0f1724;
+      --border-dim: #1d2d44;
+      --cyan: #00e5ff;
+      --amber: #ffb300;
+      --green: #00e676;
+      --magenta: #e040fb;
+      --red: #ff5252;
+      --text-main: #d8e6f3;
+      --text-dim: #738aa6;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* ---- Top Status Bar ---- */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.6rem 1rem;
+      background: linear-gradient(90deg, #060b12 0%, #0d1624 50%, #060b12 100%);
+      border-bottom: 1px solid var(--border-dim);
+      box-shadow: 0 2px 18px rgba(0, 229, 255, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.8s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.82); }
+    }
+
+    .brand-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+
+    .top-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.66rem;
+    }
+
+    .badge {
+      padding: 0.22rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-dim);
+      background: rgba(15, 23, 36, 0.9);
+      color: var(--text-main);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .badge.ok { border-color: rgba(0, 230, 118, 0.45); color: var(--green); }
+    .badge.hv { border-color: rgba(255, 179, 0, 0.45); color: var(--amber); }
+    .badge.iso { border-color: rgba(0, 229, 255, 0.45); color: var(--cyan); }
+
+    /* ---- Navigation / View Tabs ---- */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 1rem;
+      background: #070c14;
+      border-bottom: 1px solid var(--border-dim);
+    }
+
+    .tab-group {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 0.38rem 0.85rem;
+      border-radius: 7px;
+      border: 1px solid var(--border-dim);
+      background: var(--bg-panel);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover { color: var(--text-main); border-color: var(--cyan); }
+    .tab-btn.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.1);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+    }
+
+    .tab-meta {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    .tab-meta strong { color: var(--amber); }
+
+    /* ---- Main Simulation Workspace ---- */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .viewport-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 540px;
+      box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.75), 0 0 24px rgba(0, 229, 255, 0.06);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 480px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .canvas-wrap:active { cursor: grabbing; }
+
+    canvas#simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Corner HUD Overlays inside Canvas */
+    .overlay-top-left {
+      position: absolute;
+      left: 0.75rem;
+      top: 0.75rem;
+      pointer-events: none;
+      background: rgba(5, 8, 13, 0.78);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      backdrop-filter: blur(4px);
+      line-height: 1.45;
+    }
+
+    .overlay-top-left strong { color: var(--cyan); }
+
+    .watchdog-box {
+      position: absolute;
+      left: 0.75rem;
+      bottom: 0.75rem;
+      pointer-events: none;
+      width: 248px;
+      max-width: calc(100% - 1.5rem);
+      background: rgba(5, 8, 13, 0.86);
+      border: 1px solid rgba(0, 230, 118, 0.35);
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.64rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .wd-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--green);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      letter-spacing: 0.05em;
+    }
+
+    .wd-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .wd-node {
+      border: 1px solid var(--border-dim);
+      border-radius: 4px;
+      padding: 0.16rem 0.35rem;
+      background: rgba(10, 16, 25, 0.9);
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-main);
+    }
+
+    .wd-node span.ok { color: var(--green); }
+    .wd-hash {
+      color: var(--amber);
+      font-size: 0.65rem;
+      letter-spacing: 0.03em;
+      word-break: break-all;
+    }
+
+    .formula-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.48rem 0.85rem;
+      background: #070b12;
+      border-top: 1px solid var(--border-dim);
+      font-size: 0.69rem;
+      color: var(--text-dim);
+    }
+
+    .formula-bar code {
+      color: var(--amber);
+      background: rgba(255, 179, 0, 0.08);
+      padding: 0.14rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 179, 0, 0.24);
+    }
+
+    /* ---- Sidebar Panels ---- */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 0.38rem;
+    }
+
+    .panel-title small { color: var(--text-dim); font-weight: 400; }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--text-main);
+    }
+
+    .control-label span.val { color: var(--amber); font-weight: 700; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #142033;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid var(--border-dim);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
+      cursor: pointer;
+      border: 2px solid var(--bg-void);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
+      cursor: pointer;
+      border: 2px solid var(--bg-void);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.42rem 0.6rem;
+      border-radius: 8px;
+      background: var(--bg-panel-elev);
+      border: 1px solid var(--border-dim);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-row label { font-size: 0.7rem; color: var(--text-main); cursor: pointer; }
+    .toggle-row label strong { color: var(--magenta); }
+
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 19px;
+      background: #1a2639;
+      border-radius: 999px;
+      border: 1px solid var(--border-dim);
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .toggle-row.active .switch {
+      background: rgba(224, 64, 251, 0.24);
+      border-color: var(--magenta);
+    }
+
+    .toggle-row.active .switch::after {
+      transform: translateX(19px);
+      background: var(--magenta);
+      box-shadow: 0 0 8px var(--magenta);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    button.btn {
+      padding: 0.5rem 0.45rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      border: 1px solid var(--border-dim);
+      background: var(--bg-panel-elev);
+      color: var(--text-main);
+      transition: all 0.15s ease;
+    }
+
+    button.btn:hover { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0, 229, 255, 0.22); }
+    button.btn.primary { background: rgba(0, 229, 255, 0.12); border-color: var(--cyan); color: var(--cyan); }
+    button.btn.amber { background: rgba(255, 179, 0, 0.12); border-color: var(--amber); color: var(--amber); }
+    button.btn.danger { background: rgba(255, 82, 82, 0.1); border-color: rgba(255, 82, 82, 0.5); color: var(--red); }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .stat-box {
+      background: var(--bg-panel-elev);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 0.42rem 0.52rem;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.12rem;
+    }
+
+    .stat-value { font-size: 0.82rem; font-weight: 700; color: var(--text-main); word-break: break-all; }
+    .stat-value.cyan { color: var(--cyan); }
+    .stat-value.amber { color: var(--amber); }
+    .stat-value.green { color: var(--green); }
+    .stat-value.magenta { color: var(--magenta); }
+
+    /* Clean DSP Oscilloscope Panel */
+    .scope-wrap {
+      width: 100%;
+      height: 112px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-dim);
+      background: #04070b;
+    }
+
+    canvas#scopeCanvas { display: block; width: 100%; height: 100%; }
+
+    /* ---- Dedicated Formulas & Mathematical Specification Section ---- */
+    .formulas-section {
+      padding: 0.75rem 0.75rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .formulas-section.hidden { display: none; }
+    .workspace.hidden { display: none; }
+
+    .section-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), rgba(224, 64, 251, 0.05), rgba(10, 16, 25, 0.95));
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+    }
+
+    .section-banner h2 {
+      font-size: 0.92rem;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+    }
+
+    .section-banner p { font-size: 0.7rem; color: var(--text-dim); }
+
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .f-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .f-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 0.38rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .f-card-head span.tag {
+      font-size: 0.62rem;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+    }
+
+    .eq-block {
+      background: #060a10;
+      border: 1px solid #162235;
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 0.52rem 0.68rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.24rem;
+    }
+
+    .eq-block.mag { border-left-color: var(--magenta); }
+    .eq-block.amb { border-left-color: var(--amber); }
+    .eq-block.grn { border-left-color: var(--green); }
+
+    .eq-name {
+      font-size: 0.67rem;
+      color: var(--text-main);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .eq-math {
+      font-size: 0.86rem;
+      color: #f0f6fc;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      word-break: break-word;
+    }
+
+    .eq-desc {
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      line-height: 1.42;
+    }
+
+    .eq-live {
+      font-size: 0.71rem;
+      color: var(--green);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      border-top: 1px dashed rgba(29, 45, 68, 0.7);
+      padding-top: 0.24rem;
+      margin-top: 0.12rem;
+    }
+
+    .eq-live strong { color: var(--amber); }
+  </style>
+</head>
+<body>
+  <!-- TOP STATUS BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="status-dot"></div>
+      <div>
+        <div class="brand-title">Partikelreflektion</div>
+        <div class="brand-sub">3D Quantum Swarm &amp; Partikelreflektion Physics &bull; 22.0m &times; 22.0m &times; 22.0m Boundary Cavity</div>
+      </div>
+    </div>
+    <div class="top-badges">
+      <div class="badge ok">WD-1 / WD-2 WATCHDOG: ACTIVE</div>
+      <div class="badge hv" id="topHashBadge">FNV-1A 64-BIT: 0xCBF29CE484222325</div>
+      <div class="badge iso">ZERO-DEP STANDALONE</div>
+    </div>
+  </header>
+
+  <!-- VIEW TABS -->
+  <nav class="tab-bar" aria-label="View Mode">
+    <div class="tab-group">
+      <button class="tab-btn active" id="tabSplit" type="button">SPLIT VIEW (CHAMBER + FORMULAS)</button>
+      <button class="tab-btn" id="tabSim" type="button">CHAMBER ONLY</button>
+      <button class="tab-btn" id="tabFormulas" type="button">FORMULAS &amp; SPEC</button>
+    </div>
+    <div class="tab-meta">
+      &pi;<sub>eff</sub>: <strong id="metaPiEff">3.14159265</strong> &bull;
+      &kappa; = <strong>1.42352509</strong> &bull;
+      &phi; = <strong>1.61803399</strong>
+    </div>
+  </nav>
+
+  <!-- MAIN SIMULATION WORKSPACE -->
+  <main class="workspace" id="simWorkspace">
+    <!-- Left: Interactive 3D-Projected Canvas Viewport -->
+    <section class="viewport-card">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="simCanvas"></canvas>
+
+        <div class="overlay-top-left">
+          <div><strong>[DRAG]</strong> Rotate 3D Camera &bull; <strong>[SCROLL]</strong> Zoom</div>
+          <div><strong>[DOUBLE-CLICK]</strong> Emit Quantum Burst &bull; Cage: <strong>22.0m&sup3;</strong></div>
+          <div id="camReadout">YAW: 38&deg; &bull; PITCH: 24&deg; &bull; ZOOM: 1.00&times;</div>
+        </div>
+
+        <div class="watchdog-box">
+          <div class="wd-header">
+            <span>WD-1 / WD-2 SUPERVISION</span>
+            <span>SYNC [OK]</span>
+          </div>
+          <div class="wd-grid">
+            <div class="wd-node"><span>WD-1</span><span class="ok" id="wd1Tick">T:0000</span></div>
+            <div class="wd-node"><span>WD-2</span><span class="ok" id="wd2Tick">OK</span></div>
+          </div>
+          <div class="wd-hash" id="wdHashText">0xCBF29CE484222325</div>
+        </div>
+      </div>
+
+      <div class="formula-bar">
+        <div>Specular Law: <code>v_r = v_i - 2(v_i &middot; n)n</code></div>
+        <div>Restitution / R<sub>0</sub>: <code><span id="barRest">0.88</span></code></div>
+        <div>Accretion Mass: <code>M&#9737; = <span id="barMass">4.2</span></code></div>
+        <div>Fresnel: <code>R(&theta;) = R_0 + (1 - R_0)(1 - cos &theta;)&sup5;</code></div>
+      </div>
+    </section>
+
+    <!-- Right: Control Matrix, Telemetry & DSP Oscilloscope -->
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Control Matrix</span>
+          <small>LIVE</small>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>HV Corona Voltage</span>
+            <span class="val" id="valVoltage">45.8 kV</span>
+          </div>
+          <input type="range" id="ctrlVoltage" min="5" max="60" step="0.2" value="45.8" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Restitution / Reflectance (e, R<sub>0</sub>)</span>
+            <span class="val" id="valRestitution">0.88</span>
+          </div>
+          <input type="range" id="ctrlRestitution" min="0.10" max="0.99" step="0.01" value="0.88" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Accretion Mass (M<sub>&#9737;</sub>)</span>
+            <span class="val" id="valMass">4.2 M&#9737;</span>
+          </div>
+          <input type="range" id="ctrlMass" min="0.5" max="10.0" step="0.1" value="4.2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Emission Rate</span>
+            <span class="val" id="valRate">18 /s</span>
+          </div>
+          <input type="range" id="ctrlRate" min="1" max="60" step="1" value="18" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Metric Interpolation (&alpha;)</span>
+            <span class="val" id="valAlpha">1.00 (&pi;=3.1416)</span>
+          </div>
+          <input type="range" id="ctrlAlpha" min="0.00" max="1.00" step="0.01" value="1.00" />
+        </div>
+
+        <div class="toggle-row active" id="toggleHarmonic" role="switch" aria-checked="true" tabindex="0">
+          <label><strong>Quadrature</strong> Phase Modulation</label>
+          <div class="switch"></div>
+        </div>
+
+        <div class="toggle-row active" id="toggleTesseract" role="switch" aria-checked="true" tabindex="0">
+          <label><strong>4D</strong> Tesseract Overlay (16V / 32E)</label>
+          <div class="switch"></div>
+        </div>
+
+        <div class="toggle-row active" id="toggleTrails" role="switch" aria-checked="true" tabindex="0">
+          <label><strong>Geodesic</strong> Trails &amp; Bounce Vectors</label>
+          <div class="switch"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btnPause" type="button">PAUSE</button>
+          <button class="btn amber" id="btnBurst" type="button">EMIT BURST</button>
+          <button class="btn danger" id="btnClear" type="button">CLEAR</button>
+        </div>
+      </div>
+
+      <!-- Live Telemetry HUD -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Telemetry HUD</span>
+          <small>64-BIT SIM</small>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="stat-box">
+            <div class="stat-label">Active Particles</div>
+            <div class="stat-value cyan" id="hudParticles">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Reflections</div>
+            <div class="stat-value amber" id="hudReflections">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Mean Fresnel R</div>
+            <div class="stat-value green" id="hudFresnel">0.880</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Scaling Ratio &kappa;</div>
+            <div class="stat-value cyan">1.42352509</div>
+          </div>
+          <div class="stat-box" style="grid-column: span 2;">
+            <div class="stat-label">Live FNV-1a 64-Bit State Hash</div>
+            <div class="stat-value amber" id="hudHash">0xCBF29CE484222325</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLEAN DSP SECTION: JUST THE OSCILLOSCOPE -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>DSP Oscilloscope</span>
+          <small id="scopeFreq">f = 65.2 Hz</small>
+        </div>
+        <div class="scope-wrap">
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- DEDICATED SECTION: ALL FORMULAS & MATHEMATICAL SPECIFICATION -->
+  <section class="formulas-section" id="formulasSection">
+    <div class="section-banner">
+      <div>
+        <h2>ALL FORMULAS &amp; MATHEMATICAL SPECIFICATION</h2>
+        <p>Standard mathematical definitions and textbook explanations synchronized live with the simulation controls.</p>
+      </div>
+      <div class="badge iso">LIVE PARAMETER SYNC</div>
+    </div>
+
+    <div class="formula-grid">
+      <!-- 1. Reference Constants & Dimensionless Scaling Ratios -->
+      <article class="f-card">
+        <div class="f-card-head">
+          <span>1. Reference Constants &amp; Dimensionless Scaling Ratios</span>
+          <span class="tag">CONSTANTS</span>
+        </div>
+
+        <div class="eq-block">
+          <div class="eq-name">Quarter-Cycle Phase Constant (&pi;/2) &amp; Radical &radic;5</div>
+          <div class="eq-math">&Delta;&phi; = &pi; / 2 &approx; 1.57079633 rad &nbsp;|&nbsp; &radic;5 &approx; 2.23606798</div>
+          <div class="eq-desc">&pi;/2 represents a 90&deg; orthogonal phase shift (quadrature) used in harmonic modulation, while &radic;5 is the diagonal of a 1&times;2 rectangle underlying the golden ratio.</div>
+          <div class="eq-live"><span>&pi;/2 = 1.57079633</span><strong>&radic;5 = 2.23606798</strong></div>
+        </div>
+
+        <div class="eq-block amb">
+          <div class="eq-name">Dimensionless Scaling Factor (&kappa;)</div>
+          <div class="eq-math">&kappa; = &radic;5 / (&pi; / 2)</div>
+          <div class="eq-desc">A dimensionless ratio coupling the algebraic constant &radic;5 with the quarter-turn angular constant &pi;/2 to scale modulation frequencies in the simulation.</div>
+          <div class="eq-live"><span>Exact Ratio</span><strong>&kappa; = 1.42352509</strong></div>
+        </div>
+
+        <div class="eq-block mag">
+          <div class="eq-name">Golden Ratio (&phi;)</div>
+          <div class="eq-math">&phi; = (1 + &radic;5) / 2</div>
+          <div class="eq-desc">The positive root of x&sup2; &minus; x &minus; 1 = 0, describing self-similar proportions and appearing in scaled impulse calculations.</div>
+          <div class="eq-live"><span>Algebraic Constant</span><strong>&phi; = 1.61803399</strong></div>
+        </div>
+      </article>
+
+      <!-- 2. Particle Reflection & Optics -->
+      <article class="f-card">
+        <div class="f-card-head">
+          <span>2. Particle Reflection &amp; Optics</span>
+          <span class="tag">OPTICS</span>
+        </div>
+
+        <div class="eq-block">
+          <div class="eq-name">3D Law of Specular Reflection</div>
+          <div class="eq-math">v<sub>r</sub> = v<sub>i</sub> &minus; 2 (v<sub>i</sub> &middot; n) n</div>
+          <div class="eq-desc">Reflects an incident velocity vector v<sub>i</sub> across a unit surface normal n by reversing its normal component while preserving the tangential component (angle of incidence equals angle of reflection).</div>
+          <div class="eq-live"><span>6-Wall Cage (22.0m&sup3;)</span><strong id="liveEqRefl">Bounces: 0</strong></div>
+        </div>
+
+        <div class="eq-block amb">
+          <div class="eq-name">Schlick-Fresnel Reflectance Approximation</div>
+          <div class="eq-math">R(&theta;) = R<sub>0</sub> + (1 &minus; R<sub>0</sub>)(1 &minus; cos &theta;)<sup>5</sup></div>
+          <div class="eq-desc">Approximates the fraction of energy reflected at incidence angle &theta; relative to normal-incidence reflectance R<sub>0</sub>, increasing smoothly toward 1 at grazing angles.</div>
+          <div class="eq-live"><span id="liveEqR0">R&#8320; = 0.88</span><strong id="liveEqFresnel">Mean R = 0.880</strong></div>
+        </div>
+
+        <div class="eq-block mag">
+          <div class="eq-name">Coefficient of Restitution &amp; Kinetic Energy Loss</div>
+          <div class="eq-math">v<sub>n</sub>&prime; = &minus;e &middot; v<sub>n</sub> &nbsp;|&nbsp; &Delta;E<sub>loss</sub> = 1 &minus; e<sup>2</sup></div>
+          <div class="eq-desc">The coefficient of restitution e &isin; [0, 1] measures collision elasticity: e = 1 is perfectly elastic (0% loss), while e &lt; 1 dissipates fraction 1 &minus; e&sup2; of normal kinetic energy.</div>
+          <div class="eq-live"><span id="liveEqE">e = 0.88</span><strong id="liveEqEloss">Loss = 22.56%</strong></div>
+        </div>
+
+        <div class="eq-block grn">
+          <div class="eq-name">Tangential Friction Loss</div>
+          <div class="eq-math">v<sub>t</sub>&prime; = &mu; &middot; v<sub>t</sub> &nbsp;|&nbsp; &Delta;E<sub>tang</sub> = 1 &minus; &mu;<sup>2</sup></div>
+          <div class="eq-desc">Models sliding energy dissipation along the surface plane; damping tangential speed by &mu; reduces tangential kinetic energy by the factor 1 &minus; &mu;&sup2;.</div>
+          <div class="eq-live"><span>Reference &mu; = 0.84</span><strong>Loss = 29.44%</strong></div>
+        </div>
+      </article>
+
+      <!-- 3. Metric Interpolation: L1 vs L2 -->
+      <article class="f-card">
+        <div class="f-card-head">
+          <span>3. Metric Interpolation: L&sup1; (Manhattan) vs. L&sup2; (Euclidean)</span>
+          <span class="tag">GEOMETRY</span>
+        </div>
+
+        <div class="eq-block">
+          <div class="eq-name">L&sup1; (Manhattan / Taxicab) Norm</div>
+          <div class="eq-math">d<sub>1</sub> = |&Delta;x| + |&Delta;y| + |&Delta;z| + |&Delta;w|</div>
+          <div class="eq-desc">Measures distance along axis-aligned grid segments. In a 4D unit hypercube lattice, the perimeter-to-diameter ratio yields a discrete metric factor of 1.0.</div>
+          <div class="eq-live"><span>Discrete Grid Factor</span><strong>1.00000000</strong></div>
+        </div>
+
+        <div class="eq-block amb">
+          <div class="eq-name">L&sup2; (Euclidean) Norm &amp; Circle Circumference</div>
+          <div class="eq-math">C = 2&pi;r &approx; 6.28318531 &middot; r</div>
+          <div class="eq-desc">Standard isotropic Euclidean geometry where distances are square roots of summed squares and the circumference-to-diameter ratio is &pi; &approx; 3.14159265.</div>
+          <div class="eq-live"><span>Standard Euclidean &pi;</span><strong>3.14159265</strong></div>
+        </div>
+
+        <div class="eq-block mag">
+          <div class="eq-name">Linear Metric Interpolation (&alpha; &isin; [0, 1])</div>
+          <div class="eq-math">&pi;<sub>eff</sub> = (1 &minus; &alpha;) &middot; 1.0 + &alpha; &middot; &pi;</div>
+          <div class="eq-desc">Smoothly blends the effective gravitational and geometric scaling parameter between the L&sup1; grid factor (at &alpha; = 0) and continuous Euclidean &pi; (at &alpha; = 1).</div>
+          <div class="eq-live"><span id="liveEqAlpha">&alpha; = 1.00</span><strong id="liveEqPiEff">&pi;_eff = 3.14159265</strong></div>
+        </div>
+      </article>
+
+      <!-- 4. Newtonian Dynamics & Linear Impulse -->
+      <article class="f-card">
+        <div class="f-card-head">
+          <span>4. Newtonian Dynamics &amp; Linear Impulse</span>
+          <span class="tag">MECHANICS</span>
+        </div>
+
+        <div class="eq-block">
+          <div class="eq-name">Newtonian Gravitational &amp; Parabolic Acceleration</div>
+          <div class="eq-math">d<sup>2</sup>r / dt<sup>2</sup> = &minus;G M<sub>&#9737;</sub> r / |r|<sup>3</sup> + [0, &minus;g, 0]<sup>T</sup></div>
+          <div class="eq-desc">Inverse-square central attraction toward the accretion core of mass M<sub>&#9737;</sub>, optionally superposed with uniform downward acceleration g = 9.81 m/s&sup2;.</div>
+          <div class="eq-live"><span id="liveEqMass">M&#9737; = 4.2</span><strong>g = 9.81 m/s&sup2;</strong></div>
+        </div>
+
+        <div class="eq-block amb">
+          <div class="eq-name">Translational Kinetic Energy</div>
+          <div class="eq-math">E<sub>k</sub> = &frac12; m v<sup>2</sup></div>
+          <div class="eq-desc">Energy of a body of mass m moving at speed v. Evaluated for the reference parameters m = 78.0 kg and v<sub>0</sub> = 14.5 m/s gives E<sub>k</sub> = 8200.50 J.</div>
+          <div class="eq-live"><span>m = 78.0 kg, v&#8320; = 14.5 m/s</span><strong>E_k = 8200.50 J</strong></div>
+        </div>
+
+        <div class="eq-block grn">
+          <div class="eq-name">Scaled Linear Impulse</div>
+          <div class="eq-math">J<sub>&phi;</sub> = (m &middot; v<sub>0</sub>) &middot; &phi; &nbsp;|&nbsp; Scale = &phi; &middot; (1 + e)</div>
+          <div class="eq-desc">Linear momentum p = m&middot;v<sub>0</sub> scaled by the golden ratio &phi;, together with the restitution-dependent displacement multiplier &phi;&middot;(1 + e).</div>
+          <div class="eq-live"><span>P = 1131.0 kg&middot;m/s</span><strong id="liveEqImpulse">J_&phi; = 1830.00 N&middot;s | 3.042&times;</strong></div>
+        </div>
+      </article>
+
+      <!-- 5. 2D Riesz Transform & Hilbert Phase Quadrature Operators -->
+      <article class="f-card">
+        <div class="f-card-head">
+          <span>5. 2D Riesz Transform &amp; Hilbert Phase Quadrature Operators</span>
+          <span class="tag">ANALYSIS</span>
+        </div>
+
+        <div class="eq-block">
+          <div class="eq-name">Frequency-Domain Riesz Transform</div>
+          <div class="eq-math">H<sub>x</sub>(u,v) = &minus;i u / &radic;(u<sup>2</sup>+v<sup>2</sup>+&epsilon;)<br/>H<sub>y</sub>(u,v) = &minus;i v / &radic;(u<sup>2</sup>+v<sup>2</sup>+&epsilon;)</div>
+          <div class="eq-desc">The 2D isotropic generalization of the 1D Hilbert transform. Multiplying a signal's Fourier spectrum by these transfer functions applies a 90&deg; (&pi;/2) phase shift for isotropic edge and analytic-signal extraction, with &epsilon; &gt; 0 preventing division by zero at DC.</div>
+          <div class="eq-live"><span>Isotropic Phase Shift</span><strong>&Delta;&phi; = &pi;/2 (90&deg;)</strong></div>
+        </div>
+
+        <div class="eq-block mag">
+          <div class="eq-name">Monogenic Signal Local Amplitude</div>
+          <div class="eq-math">A(x,y) = &radic;(I<sup>2</sup> + R<sub>x</sub><sup>2</sup> + R<sub>y</sub><sup>2</sup>) &middot; (&radic;5 / 2)</div>
+          <div class="eq-desc">Computes the instantaneous local envelope magnitude from the original signal I and its orthogonal Riesz components R<sub>x</sub>, R<sub>y</sub>, scaled here by &radic;5/2.</div>
+          <div class="eq-live"><span id="liveEqVolt">HV = 45.8 kV</span><strong id="liveEqEnergy">A_norm = 0.854</strong></div>
+        </div>
+
+        <div class="eq-block grn">
+          <div class="eq-name">Box-Counting Fractal Dimension (Minkowski-Bouligand)</div>
+          <div class="eq-math">D<sub>f</sub> = &minus;lim<sub>&delta;&rarr;0</sub> (log N(&delta;) / log &delta;)</div>
+          <div class="eq-desc">Quantifies geometric complexity by counting the minimum number of boxes N(&delta;) of side length &delta; needed to cover a discharge or filament pattern as &delta; approaches zero.</div>
+          <div class="eq-live"><span>Reference Filament D<sub>f</sub></span><strong>D_f &approx; 1.6842</strong></div>
+        </div>
+      </article>
+
+      <!-- 6. FNV-1a 64-Bit Non-Cryptographic Hash -->
+      <article class="f-card">
+        <div class="f-card-head">
+          <span>6. FNV-1a 64-Bit Hash Function</span>
+          <span class="tag">INTEGRITY</span>
+        </div>
+
+        <div class="eq-block grn">
+          <div class="eq-name">Fowler-Noll-Vo (FNV-1a) 64-Bit State Checksum</div>
+          <div class="eq-math">h<sub>n+1</sub> = rotl<sub>64</sub>((h<sub>n</sub> &oplus; byte) &times; 0x100000001b3, 7)</div>
+          <div class="eq-desc">A fast, deterministic non-cryptographic hash that initializes with offset basis 0xCBF29CE484222325, XORs each incoming byte, multiplies modulo 2<sup>64</sup> by the FNV prime 0x100000001B3, and rotates left by 7 bits to avalanche simulation state changes for watchdog verification.</div>
+          <div class="eq-live"><span>Offset Basis: 0xCBF29CE484222325</span><strong id="liveEqHash">0xCBF29CE484222325</strong></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---- Mathematical Constants ---- */
+      const PI_EUCLID = 3.141592653589793;
+      const PI_DIV_2 = Math.PI / 2.0;
+      const SQRT_5 = Math.sqrt(5.0);
+      const PHI = (1.0 + SQRT_5) / 2.0;
+      const COUPLING_RATIO = SQRT_5 / PI_DIV_2; // 1.42352509...
+      const FNV_OFFSET = 0xcbf29ce484222325n;
+      const FNV_PRIME = 0x100000001b3n;
+      const MASK_64 = 0xffffffffffffffffn;
+
+      /* ---- Chamber Geometry (22.0m x 22.0m x 22.0m => half = 11.0) ---- */
+      const HALF_CAGE = 11.0;
+      const MAX_PARTICLES = 400;
+
+      /* ---- 4D Tesseract Vertices (16) & Edges (32) ---- */
+      const TESSERACT_VERTS = [];
+      for (let i = 0; i < 16; i++) {
+        TESSERACT_VERTS.push([
+          (i & 1) ? 1 : -1,
+          (i & 2) ? 1 : -1,
+          (i & 4) ? 1 : -1,
+          (i & 8) ? 1 : -1
+        ]);
+      }
+      const TESSERACT_EDGES = [];
+      for (let i = 0; i < 16; i++) {
+        for (let bit = 0; bit < 4; bit++) {
+          const j = i ^ (1 << bit);
+          if (i < j) TESSERACT_EDGES.push([i, j]);
+        }
+      }
+
+      /* ---- DOM References ---- */
+      const simCanvas = document.getElementById("simCanvas");
+      const simCtx = simCanvas.getContext("2d");
+      const canvasWrap = document.getElementById("canvasWrap");
+      const scopeCanvas = document.getElementById("scopeCanvas");
+      const scopeCtx = scopeCanvas.getContext("2d");
+
+      const tabSplit = document.getElementById("tabSplit");
+      const tabSim = document.getElementById("tabSim");
+      const tabFormulas = document.getElementById("tabFormulas");
+      const simWorkspace = document.getElementById("simWorkspace");
+      const formulasSection = document.getElementById("formulasSection");
+
+      const ctrlVoltage = document.getElementById("ctrlVoltage");
+      const ctrlRestitution = document.getElementById("ctrlRestitution");
+      const ctrlMass = document.getElementById("ctrlMass");
+      const ctrlRate = document.getElementById("ctrlRate");
+      const ctrlAlpha = document.getElementById("ctrlAlpha");
+
+      const toggleHarmonic = document.getElementById("toggleHarmonic");
+      const toggleTesseract = document.getElementById("toggleTesseract");
+      const toggleTrails = document.getElementById("toggleTrails");
+
+      const btnPause = document.getElementById("btnPause");
+      const btnBurst = document.getElementById("btnBurst");
+      const btnClear = document.getElementById("btnClear");
+
+      const valVoltage = document.getElementById("valVoltage");
+      const valRestitution = document.getElementById("valRestitution");
+      const valMass = document.getElementById("valMass");
+      const valRate = document.getElementById("valRate");
+      const valAlpha = document.getElementById("valAlpha");
+
+      const barRest = document.getElementById("barRest");
+      const barMass = document.getElementById("barMass");
+      const metaPiEff = document.getElementById("metaPiEff");
+      const camReadout = document.getElementById("camReadout");
+
+      const topHashBadge = document.getElementById("topHashBadge");
+      const wdHashText = document.getElementById("wdHashText");
+      const wd1Tick = document.getElementById("wd1Tick");
+      const wd2Tick = document.getElementById("wd2Tick");
+
+      const hudParticles = document.getElementById("hudParticles");
+      const hudReflections = document.getElementById("hudReflections");
+      const hudFresnel = document.getElementById("hudFresnel");
+      const hudHash = document.getElementById("hudHash");
+      const scopeFreq = document.getElementById("scopeFreq");
+
+      const liveEqHash = document.getElementById("liveEqHash");
+      const liveEqRefl = document.getElementById("liveEqRefl");
+      const liveEqR0 = document.getElementById("liveEqR0");
+      const liveEqFresnel = document.getElementById("liveEqFresnel");
+      const liveEqE = document.getElementById("liveEqE");
+      const liveEqEloss = document.getElementById("liveEqEloss");
+      const liveEqAlpha = document.getElementById("liveEqAlpha");
+      const liveEqPiEff = document.getElementById("liveEqPiEff");
+      const liveEqMass = document.getElementById("liveEqMass");
+      const liveEqImpulse = document.getElementById("liveEqImpulse");
+      const liveEqVolt = document.getElementById("liveEqVolt");
+      const liveEqEnergy = document.getElementById("liveEqEnergy");
+
+      /* ---- Simulation State ---- */
+      const state = {
+        voltage: 45.8,
+        restitution: 0.88,
+        mass: 4.2,
+        emissionRate: 18,
+        alpha: 1.0,
+        harmonicOn: true,
+        showTesseract: true,
+        showTrails: true,
+        paused: false,
+        simTime: 0,
+        tickCount: 0,
+        emitAccum: 0,
+        totalReflections: 0,
+        fresnelAccum: 0,
+        fresnelSamples: 0,
+        stateHash: FNV_OFFSET,
+        particles: [],
+        bounceVectors: [],
+        scopeHistory: new Float32Array(200),
+        scopeIndex: 0,
+        width: 800,
+        height: 520,
+        cam: { yaw: 0.66, pitch: 0.42, zoom: 1.0, dragging: false, lastX: 0, lastY: 0 }
+      };
+
+      /* ---- FNV-1a 64-Bit Hash Step ---- */
+      function fnv1aStep(h, val) {
+        const b = BigInt(Math.floor(Math.abs(val) * 1000) & 0xff);
+        h = (h ^ b) * FNV_PRIME;
+        h &= MASK_64;
+        return ((h << 7n) | (h >> 57n)) & MASK_64;
+      }
+
+      function formatHash(h) {
+        return "0x" + h.toString(16).toUpperCase().padStart(16, "0");
+      }
+
+      /* ---- 3D Perspective Projection ---- */
+      function project3D(x, y, z) {
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+
+        const fov = Math.min(state.width, state.height) * 0.85 * state.cam.zoom;
+        const dist = 36.0;
+        const persp = fov / (dist + z2);
+        return {
+          sx: state.width * 0.5 + x1 * persp,
+          sy: state.height * 0.5 - y2 * persp,
+          depth: z2,
+          scale: persp
+        };
+      }
+
+      /* ---- Responsive Canvas Sizing ---- */
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvasWrap.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          state.width = rect.width;
+          state.height = rect.height;
+          simCanvas.width = Math.floor(rect.width * dpr);
+          simCanvas.height = Math.floor(rect.height * dpr);
+          simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        const sRect = scopeCanvas.parentElement.getBoundingClientRect();
+        if (sRect.width > 0 && sRect.height > 0) {
+          scopeCanvas.width = Math.floor(sRect.width * dpr);
+          scopeCanvas.height = Math.floor(sRect.height * dpr);
+          scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      /* ---- Spawn Particle ---- */
+      function emitParticle(isBurst) {
+        if (state.particles.length >= MAX_PARTICLES) state.particles.shift();
+        const theta = Math.random() * Math.PI * 2;
+        const phi = (Math.random() - 0.5) * Math.PI * 0.85;
+        const r = 3.2 + Math.random() * 6.5;
+
+        const px = Math.cos(theta) * Math.cos(phi) * r;
+        const py = Math.sin(phi) * r * 0.8;
+        const pz = Math.sin(theta) * Math.cos(phi) * r;
+
+        const speed = (isBurst ? 11.5 : 7.0) + (state.voltage / 60) * 6.0;
+        const tx = -Math.sin(theta);
+        const tz = Math.cos(theta);
+        const ty = (Math.random() - 0.5) * 0.7;
+        const norm = Math.hypot(tx, ty, tz) || 1;
+
+        const hue = isBurst
+          ? 40
+          : (state.harmonicOn
+              ? (190 + Math.sin(state.simTime * PI_DIV_2 * COUPLING_RATIO) * 55 + 360) % 360
+              : 192);
+
+        state.particles.push({
+          x: px, y: py, z: pz,
+          vx: (tx / norm) * speed,
+          vy: (ty / norm) * speed,
+          vz: (tz / norm) * speed,
+          life: 1.0,
+          energy: 0.65 + Math.random() * 0.35,
+          hue,
+          trail: [{ x: px, y: py, z: pz }]
+        });
+      }
+
+      function emitBurst(count) {
+        for (let i = 0; i < count; i++) emitParticle(true);
+      }
+
+      /* ---- Physics Integration Step ---- */
+      function update(dt) {
+        if (state.paused) return;
+        state.simTime += dt;
+        state.tickCount += 1;
+
+        const piEff = (1 - state.alpha) * 1.0 + state.alpha * PI_EUCLID;
+        const modFactor = state.harmonicOn
+          ? 0.74 + 0.26 * Math.sin(state.simTime * PI_DIV_2 * COUPLING_RATIO * 2.2)
+          : 1.0;
+
+        const rate = state.emissionRate * (state.voltage / 35) * modFactor;
+        state.emitAccum += dt * rate;
+        while (state.emitAccum >= 1) {
+          emitParticle(false);
+          state.emitAccum -= 1;
+        }
+
+        const G_eff = state.mass * 24.0 * (piEff / PI_EUCLID);
+        const e = state.restitution;
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          const rSq = p.x * p.x + p.y * p.y + p.z * p.z + 2.6;
+          const r = Math.sqrt(rSq);
+          const accel = -G_eff / rSq;
+
+          p.vx += (p.x / r) * accel * dt;
+          p.vy += (p.y / r) * accel * dt;
+          p.vz += (p.z / r) * accel * dt;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+
+          if (r < 1.55) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+
+          let bounced = false;
+          let nx = 0, ny = 0, nz = 0;
+
+          if (Math.abs(p.x) >= HALF_CAGE) {
+            nx = p.x > 0 ? -1 : 1;
+            p.x = Math.sign(p.x) * (HALF_CAGE - 0.05);
+            p.vx = -p.vx * e;
+            bounced = true;
+          }
+          if (Math.abs(p.y) >= HALF_CAGE) {
+            ny = p.y > 0 ? -1 : 1;
+            p.y = Math.sign(p.y) * (HALF_CAGE - 0.05);
+            p.vy = -p.vy * e;
+            bounced = true;
+          }
+          if (Math.abs(p.z) >= HALF_CAGE) {
+            nz = p.z > 0 ? -1 : 1;
+            p.z = Math.sign(p.z) * (HALF_CAGE - 0.05);
+            p.vz = -p.vz * e;
+            bounced = true;
+          }
+
+          if (bounced) {
+            const speed = Math.hypot(p.vx, p.vy, p.vz) || 1;
+            const cosTheta = Math.min(1, Math.abs(p.vx * nx + p.vy * ny + p.vz * nz) / speed);
+            const fresnelR = e + (1 - e) * Math.pow(1 - cosTheta, 5);
+            p.energy *= Math.max(0.45, fresnelR);
+            p.life *= Math.max(0.55, fresnelR);
+            state.totalReflections += 1;
+            state.fresnelAccum += fresnelR;
+            state.fresnelSamples += 1;
+            state.stateHash = fnv1aStep(state.stateHash, p.x + p.y + p.z + fresnelR);
+
+            if (state.showTrails && state.bounceVectors.length < 48) {
+              state.bounceVectors.push({ x: p.x, y: p.y, z: p.z, nx, ny, nz, life: 1.0 });
+            }
+          }
+
+          p.life -= dt * 0.095;
+          p.trail.push({ x: p.x, y: p.y, z: p.z });
+          if (p.trail.length > 14) p.trail.shift();
+
+          if (p.life <= 0.04 || p.energy <= 0.05) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        for (let i = state.bounceVectors.length - 1; i >= 0; i--) {
+          state.bounceVectors[i].life -= dt * 1.3;
+          if (state.bounceVectors[i].life <= 0) state.bounceVectors.splice(i, 1);
+        }
+
+        // Clean oscilloscope waveform sample
+        const lum = (state.voltage / 60) * 0.55 * modFactor + Math.min(0.45, state.particles.length / 260);
+        state.scopeHistory[state.scopeIndex] = Math.min(1, lum);
+        state.scopeIndex = (state.scopeIndex + 1) % state.scopeHistory.length;
+
+        if (state.tickCount % 6 === 0) {
+          state.stateHash = fnv1aStep(state.stateHash, state.tickCount + state.particles.length);
+        }
+      }
+
+      /* ---- Drawing Functions ---- */
+      function drawCage(ctx) {
+        const s = HALF_CAGE;
+        const corners = [
+          [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],
+          [-s, -s,  s], [s, -s,  s], [s, s,  s], [-s, s,  s]
+        ].map(c => project3D(c[0], c[1], c[2]));
+
+        const edges = [
+          [0,1],[1,2],[2,3],[3,0],
+          [4,5],[5,6],[6,7],[7,4],
+          [0,4],[1,5],[2,6],[3,7]
+        ];
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(0, 229, 255, 0.38)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (const [a, b] of edges) {
+          ctx.moveTo(corners[a].sx, corners[a].sy);
+          ctx.lineTo(corners[b].sx, corners[b].sy);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(29, 45, 68, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let g = -s; g <= s; g += 4.4) {
+          const p1 = project3D(g, -s, -s);
+          const p2 = project3D(g, -s,  s);
+          ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+          const p3 = project3D(-s, -s, g);
+          const p4 = project3D( s, -s, g);
+          ctx.moveTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTesseract(ctx) {
+        if (!state.showTesseract) return;
+        const t = state.simTime * 0.55;
+        const cw = Math.cos(t), sw = Math.sin(t);
+        const scale = 5.4;
+
+        const projected = TESSERACT_VERTS.map(v => {
+          const xw = v[0] * cw - v[3] * sw;
+          const ww = v[0] * sw + v[3] * cw;
+          const zw = v[2] * cw - ww * sw;
+          const wFinal = v[2] * sw + ww * cw;
+          const wDist = 3.2;
+          const s4 = 1.0 / (wDist - wFinal * 0.48);
+          return project3D(xw * s4 * scale, v[1] * s4 * scale, zw * s4 * scale);
+        });
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(224, 64, 251, 0.42)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        for (const [a, b] of TESSERACT_EDGES) {
+          ctx.moveTo(projected[a].sx, projected[a].sy);
+          ctx.lineTo(projected[b].sx, projected[b].sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawEventHorizonAndPulsar(ctx) {
+        const center = project3D(0, 0, 0);
+        const bhRadius = (1.35 + state.mass * 0.08) * center.scale;
+        const topBeam = project3D(0, HALF_CAGE * 1.05, 0);
+        const botBeam = project3D(0, -HALF_CAGE * 1.05, 0);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const tip of [topBeam, botBeam]) {
+          const grad = ctx.createLinearGradient(center.sx, center.sy, tip.sx, tip.sy);
+          grad.addColorStop(0, "rgba(0, 229, 255, 0.85)");
+          grad.addColorStop(0.55, "rgba(0, 229, 255, 0.28)");
+          grad.addColorStop(1, "rgba(0, 229, 255, 0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 4 + (state.voltage / 60) * 5;
+          ctx.beginPath();
+          ctx.moveTo(center.sx, center.sy);
+          ctx.lineTo(tip.sx, tip.sy);
+          ctx.stroke();
+        }
+
+        for (let r = 1.9; r <= 4.6; r += 0.55) {
+          ctx.beginPath();
+          const steps = 42;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2 + state.simTime * (1.6 / r);
+            const pt = project3D(Math.cos(a) * r, Math.sin(a * 2) * 0.08, Math.sin(a) * r);
+            if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+            else ctx.lineTo(pt.sx, pt.sy);
+          }
+          const alpha = 0.55 - (r - 1.9) * 0.14;
+          ctx.strokeStyle = r < 3.1
+            ? `rgba(255, 179, 0, ${alpha})`
+            : `rgba(0, 229, 255, ${alpha * 0.85})`;
+          ctx.lineWidth = 2.4 - (r - 1.9) * 0.35;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        const halo = ctx.createRadialGradient(center.sx, center.sy, bhRadius * 0.6, center.sx, center.sy, bhRadius * 2.1);
+        halo.addColorStop(0, "rgba(255, 179, 0, 0.6)");
+        halo.addColorStop(0.5, "rgba(0, 229, 255, 0.18)");
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(center.sx, center.sy, bhRadius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#020305";
+        ctx.strokeStyle = "#ffb300";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(center.sx, center.sy, Math.max(8, bhRadius), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawParticlesAndVectors(ctx) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const p of state.particles) {
+          if (state.showTrails && p.trail.length > 1) {
+            ctx.beginPath();
+            for (let i = 0; i < p.trail.length; i++) {
+              const pt = project3D(p.trail[i].x, p.trail[i].y, p.trail[i].z);
+              if (i === 0) ctx.moveTo(pt.sx, pt.sy);
+              else ctx.lineTo(pt.sx, pt.sy);
+            }
+            ctx.strokeStyle = `hsla(${p.hue}, 100%, 62%, ${p.life * 0.45})`;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+          const pt = project3D(p.x, p.y, p.z);
+          ctx.fillStyle = `hsla(${p.hue}, 100%, 78%, ${Math.min(1, p.life)})`;
+          ctx.beginPath();
+          ctx.arc(pt.sx, pt.sy, Math.max(1.6, 2.2 * p.energy), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (state.showTrails) {
+          for (const v of state.bounceVectors) {
+            const p0 = project3D(v.x, v.y, v.z);
+            const p1 = project3D(v.x + v.nx * 2.2, v.y + v.ny * 2.2, v.z + v.nz * 2.2);
+            ctx.strokeStyle = `rgba(255, 179, 0, ${v.life * 0.85})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(p1.sx, p1.sy);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawScope() {
+        const w = scopeCanvas.clientWidth;
+        const h = scopeCanvas.clientHeight;
+        if (!w || !h) return;
+        scopeCtx.clearRect(0, 0, w, h);
+
+        // Subtle graticule grid
+        scopeCtx.strokeStyle = "rgba(29, 45, 68, 0.55)";
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, h * 0.25); scopeCtx.lineTo(w, h * 0.25);
+        scopeCtx.moveTo(0, h * 0.50); scopeCtx.lineTo(w, h * 0.50);
+        scopeCtx.moveTo(0, h * 0.75); scopeCtx.lineTo(w, h * 0.75);
+        scopeCtx.stroke();
+
+        // Live signal trace
+        scopeCtx.beginPath();
+        const len = state.scopeHistory.length;
+        for (let i = 0; i < len; i++) {
+          const idx = (state.scopeIndex + i) % len;
+          const v = state.scopeHistory[idx];
+          const x = (i / (len - 1)) * w;
+          const y = h - 8 - v * (h - 16);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.strokeStyle = state.harmonicOn ? "#e040fb" : "#00e5ff";
+        scopeCtx.lineWidth = 2;
+        scopeCtx.shadowColor = state.harmonicOn ? "#e040fb" : "#00e5ff";
+        scopeCtx.shadowBlur = 8;
+        scopeCtx.stroke();
+        scopeCtx.shadowBlur = 0;
+      }
+
+      function render() {
+        simCtx.clearRect(0, 0, state.width, state.height);
+        drawCage(simCtx);
+        drawTesseract(simCtx);
+        drawEventHorizonAndPulsar(simCtx);
+        drawParticlesAndVectors(simCtx);
+        drawScope();
+      }
+
+      /* ---- Sync HUD & Formula Cards ---- */
+      function updateHUD() {
+        const hashStr = formatHash(state.stateHash);
+        const meanR = state.fresnelSamples > 0 ? state.fresnelAccum / state.fresnelSamples : state.restitution;
+        const piEff = (1 - state.alpha) * 1.0 + state.alpha * PI_EUCLID;
+        const eLoss = (1 - state.restitution * state.restitution) * 100;
+        const scalePhi = PHI * (1 + state.restitution);
+
+        topHashBadge.textContent = `FNV-1A 64-BIT: ${hashStr}`;
+        wdHashText.textContent = hashStr;
+        wd1Tick.textContent = `T:${String(state.tickCount % 10000).padStart(4, "0")}`;
+        wd2Tick.textContent = state.paused ? "HOLD" : "OK";
+
+        hudParticles.textContent = String(state.particles.length);
+        hudReflections.textContent = String(state.totalReflections);
+        hudFresnel.textContent = meanR.toFixed(3);
+        hudHash.textContent = hashStr;
+        scopeFreq.textContent = `f = ${(state.voltage * (state.harmonicOn ? COUPLING_RATIO : 1)).toFixed(1)} Hz`;
+
+        metaPiEff.textContent = piEff.toFixed(8);
+        barRest.textContent = state.restitution.toFixed(2);
+        barMass.textContent = state.mass.toFixed(1);
+
+        liveEqHash.textContent = hashStr;
+        liveEqRefl.textContent = `Bounces: ${state.totalReflections}`;
+        liveEqR0.textContent = `R₀ = ${state.restitution.toFixed(2)}`;
+        liveEqFresnel.textContent = `Mean R = ${meanR.toFixed(3)}`;
+        liveEqE.textContent = `e = ${state.restitution.toFixed(2)}`;
+        liveEqEloss.textContent = `Loss = ${eLoss.toFixed(2)}%`;
+        liveEqAlpha.textContent = `α = ${state.alpha.toFixed(2)}`;
+        liveEqPiEff.textContent = `π_eff = ${piEff.toFixed(8)}`;
+        liveEqMass.textContent = `M☉ = ${state.mass.toFixed(1)}`;
+        liveEqImpulse.textContent = `J_φ = 1830.00 N·s | ${scalePhi.toFixed(3)}×`;
+        liveEqVolt.textContent = `HV = ${state.voltage.toFixed(1)} kV`;
+        liveEqEnergy.textContent = `A_norm = ${((state.voltage / 60) * (SQRT_5 / 2)).toFixed(3)}`;
+      }
+
+      /* ---- Main Animation Loop ---- */
+      let lastTime = performance.now();
+      let hudAccum = 0;
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        hudAccum += dt;
+        if (hudAccum >= 0.08) {
+          updateHUD();
+          hudAccum = 0;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* ---- View Tabs ---- */
+      function setView(mode) {
+        tabSplit.classList.toggle("active", mode === "split");
+        tabSim.classList.toggle("active", mode === "sim");
+        tabFormulas.classList.toggle("active", mode === "formulas");
+
+        simWorkspace.classList.toggle("hidden", mode === "formulas");
+        formulasSection.classList.toggle("hidden", mode === "sim");
+        if (mode !== "formulas") resizeCanvases();
+      }
+
+      tabSplit.addEventListener("click", () => setView("split"));
+      tabSim.addEventListener("click", () => setView("sim"));
+      tabFormulas.addEventListener("click", () => setView("formulas"));
+
+      /* ---- Controls ---- */
+      ctrlVoltage.addEventListener("input", () => {
+        state.voltage = parseFloat(ctrlVoltage.value);
+        valVoltage.textContent = state.voltage.toFixed(1) + " kV";
+      });
+      ctrlRestitution.addEventListener("input", () => {
+        state.restitution = parseFloat(ctrlRestitution.value);
+        valRestitution.textContent = state.restitution.toFixed(2);
+      });
+      ctrlMass.addEventListener("input", () => {
+        state.mass = parseFloat(ctrlMass.value);
+        valMass.textContent = state.mass.toFixed(1) + " M☉";
+      });
+      ctrlRate.addEventListener("input", () => {
+        state.emissionRate = parseInt(ctrlRate.value, 10);
+        valRate.textContent = state.emissionRate + " /s";
+      });
+      ctrlAlpha.addEventListener("input", () => {
+        state.alpha = parseFloat(ctrlAlpha.value);
+        const piEff = (1 - state.alpha) * 1.0 + state.alpha * PI_EUCLID;
+        valAlpha.textContent = `${state.alpha.toFixed(2)} (π=${piEff.toFixed(4)})`;
+      });
+
+      function bindToggle(el, key) {
+        const flip = () => {
+          state[key] = !state[key];
+          el.classList.toggle("active", state[key]);
+          el.setAttribute("aria-checked", String(state[key]));
+        };
+        el.addEventListener("click", flip);
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+        });
+      }
+
+      bindToggle(toggleHarmonic, "harmonicOn");
+      bindToggle(toggleTesseract, "showTesseract");
+      bindToggle(toggleTrails, "showTrails");
+
+      btnPause.addEventListener("click", () => {
+        state.paused = !state.paused;
+        btnPause.textContent = state.paused ? "RESUME" : "PAUSE";
+      });
+      btnBurst.addEventListener("click", () => emitBurst(28));
+      btnClear.addEventListener("click", () => {
+        state.particles = [];
+        state.bounceVectors = [];
+        state.totalReflections = 0;
+        state.fresnelAccum = 0;
+        state.fresnelSamples = 0;
+        state.stateHash = FNV_OFFSET;
+        state.scopeHistory.fill(0);
+        updateHUD();
+      });
+
+      /* ---- Camera Interaction ---- */
+      function updateCamLabel() {
+        const yawDeg = Math.round(((state.cam.yaw * 180) / Math.PI) % 360);
+        const pitchDeg = Math.round((state.cam.pitch * 180) / Math.PI);
+        camReadout.textContent = `YAW: ${yawDeg}° • PITCH: ${pitchDeg}° • ZOOM: ${state.cam.zoom.toFixed(2)}×`;
+      }
+
+      simCanvas.addEventListener("pointerdown", (e) => {
+        state.cam.dragging = true;
+        state.cam.lastX = e.clientX;
+        state.cam.lastY = e.clientY;
+        simCanvas.setPointerCapture(e.pointerId);
+      });
+
+      simCanvas.addEventListener("pointermove", (e) => {
+        if (!state.cam.dragging) return;
+        const dx = e.clientX - state.cam.lastX;
+        const dy = e.clientY - state.cam.lastY;
+        state.cam.lastX = e.clientX;
+        state.cam.lastY = e.clientY;
+        state.cam.yaw += dx * 0.008;
+        state.cam.pitch = Math.max(-1.25, Math.min(1.25, state.cam.pitch + dy * 0.008));
+        updateCamLabel();
+      });
+
+      simCanvas.addEventListener("pointerup", () => { state.cam.dragging = false; });
+      simCanvas.addEventListener("dblclick", () => emitBurst(28));
+
+      simCanvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        state.cam.zoom = Math.max(0.55, Math.min(2.2, state.cam.zoom - e.deltaY * 0.001));
+        updateCamLabel();
+      }, { passive: false });
+
+      window.addEventListener("resize", resizeCanvases);
+
+      /* ---- Boot ---- */
+      window.addEventListener("load", () => {
+        resizeCanvases();
+        emitBurst(65);
+        updateHUD();
+        updateCamLabel();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
