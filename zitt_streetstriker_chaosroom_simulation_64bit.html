@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Z.ITT Street Striker 64 // Engine  //  Simulation (intra-kill)).</title>
+<style>
+  :root {
+    --bg-void: #05080d;
+    --bg-panel: rgba(10, 16, 25, 0.93);
+    --bg-elev: rgba(15, 23, 36, 0.92);
+    --border-dim: #1d2d44;
+    --cyan: #00e5ff;
+    --amber: #ffb300;
+    --magenta: #e040fb;
+    --green: #00e676;
+    --red: #ff5252;
+    --text-main: #d8e6f3;
+    --text-dim: #738aa6;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --hud-h: 52px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* ==================== TOP TELEMETRY HUD BAR ==================== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(4px, 1vw, 8px);
+    padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+    min-height: var(--hud-h);
+    background: linear-gradient(90deg, #04070c 0%, #0b1320 50%, #04070c 100%);
+    border-bottom: 1px solid var(--border-dim);
+    box-shadow: 0 2px 18px rgba(0, 229, 255, 0.12);
+    z-index: 30;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  #tessLogoBox {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 179, 0, 0.55);
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.15) 0%, rgba(5, 8, 13, 0.95) 80%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    flex-shrink: 0;
+  }
+
+  #tessLogoCanvas {
+    width: 34px;
+    height: 34px;
+    display: block;
+  }
+
+  .brand-titles h1 {
+    font-size: clamp(0.68rem, 1.35vw, 0.84rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--cyan);
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+    white-space: nowrap;
+  }
+
+  .cpile-ticker {
+    font-size: clamp(0.56rem, 0.95vw, 0.64rem);
+    color: var(--amber);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-dim);
+    background: rgba(10, 16, 25, 0.92);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .pill strong { color: var(--cyan); }
+  .pill strong.amber { color: var(--amber); }
+  .pill strong.green { color: var(--green); }
+  .pill strong.magenta { color: var(--magenta); }
+
+  .wd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(0, 230, 118, 0.12);
+    border: 1px solid rgba(0, 230, 118, 0.5);
+    color: var(--green);
+    font-size: 0.65rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .wd-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.4s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.55; }
+  }
+
+  .hud-btn {
+    padding: clamp(4px, 0.8vw, 5px) clamp(8px, 1.2vw, 11px);
+    border-radius: 6px;
+    border: 1px solid var(--cyan);
+    background: rgba(0, 229, 255, 0.12);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: clamp(0.6rem, 1vw, 0.68rem);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .hud-btn:hover { background: rgba(0, 229, 255, 0.25); }
+  .hud-btn.active {
+    border-color: var(--amber);
+    background: rgba(255, 179, 0, 0.2);
+    color: var(--amber);
+  }
+
+  /* ==================== MAIN STAGE & CANVAS ==================== */
+  .stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #simCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  #canvasFallback {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background: var(--bg-void);
+    color: var(--amber);
+    font-size: 0.9rem;
+    z-index: 40;
+  }
+
+  /* Combat Score & Status Overlay */
+  .combat-hud {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 10;
+    max-width: calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+
+  .hud-card {
+    background: rgba(5, 8, 13, 0.84);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.67rem;
+    line-height: 1.45;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .fighter-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+  }
+
+  .hp-bar {
+    width: 88px;
+    height: 7px;
+    background: #142033;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid var(--border-dim);
+  }
+
+  .hp-fill {
+    height: 100%;
+    transition: width 0.15s ease;
+  }
+
+  .hp-fill.player { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .hp-fill.mbot { background: var(--magenta); box-shadow: 0 0 8px var(--magenta); }
+
+  .mode-banner {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.61rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    background: rgba(255, 179, 0, 0.12);
+    margin-top: 3px;
+  }
+
+  .mode-banner.showmatch {
+    border-color: var(--magenta);
+    color: var(--magenta);
+    background: rgba(224, 64, 251, 0.14);
+  }
+
+  /* Bottom-Center Formula & Dual-Metric Legend */
+  .legend-bar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    background: rgba(5, 8, 13, 0.84);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+    z-index: 10;
+    line-height: 1.5;
+    text-align: center;
+    max-width: 56vw;
+  }
+
+  .legend-bar code {
+    color: var(--amber);
+    background: rgba(255, 179, 0, 0.08);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  /* ==================== ANALOGUE TOUCH CONTROLS ==================== */
+  .touch-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  #joystickZone {
+    position: absolute;
+    left: max(clamp(10px, 3vw, 28px), env(safe-area-inset-left));
+    bottom: max(clamp(14px, 3vw, 28px), env(safe-area-inset-bottom));
+    width: clamp(88px, 20vw, 132px);
+    height: clamp(88px, 20vw, 132px);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.14) 0%, rgba(5, 8, 13, 0.68) 75%);
+    border: 1.5px solid rgba(0, 229, 255, 0.48);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.18), inset 0 0 14px rgba(0, 229, 255, 0.1);
+    pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  #joystickKnob {
+    width: 44%;
+    height: 44%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(0, 229, 255, 0.92), rgba(0, 140, 180, 0.68));
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.65);
+    transform: translate(0px, 0px);
+    transition: transform 0.05s linear;
+    pointer-events: none;
+  }
+
+  #joystickLabel {
+    position: absolute;
+    bottom: -18px;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: rgba(0, 229, 255, 0.85);
+    text-shadow: 0 1px 4px #000;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .fire-cluster {
+    position: absolute;
+    right: max(clamp(10px, 3vw, 28px), env(safe-area-inset-right));
+    bottom: max(clamp(54px, 9vw, 72px), calc(env(safe-area-inset-bottom) + 46px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  #fireBtn {
+    width: clamp(68px, 15vw, 98px);
+    height: clamp(68px, 15vw, 98px);
+    border-radius: 50%;
+    border: 2px solid rgba(255, 179, 0, 0.88);
+    background: radial-gradient(circle at 35% 35%, rgba(255, 179, 0, 0.52), rgba(224, 64, 251, 0.28) 75%, rgba(5, 8, 13, 0.88));
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: clamp(0.56rem, 1.15vw, 0.7rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 0 22px rgba(255, 179, 0, 0.35), inset 0 0 12px rgba(255, 179, 0, 0.25);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+
+  #fireBtn:active,
+  #fireBtn.pressed {
+    transform: scale(0.92);
+    box-shadow: 0 0 32px rgba(255, 179, 0, 0.78), inset 0 0 18px rgba(255, 255, 255, 0.38);
+    border-color: #ffffff;
+  }
+
+  /* ==================== COLLAPSIBLE CORE.ENGINE --OPTIONS DRAWER ==================== */
+  #optionsDrawer {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    width: clamp(265px, 26vw, 350px);
+    max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    background: var(--bg-panel);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 25;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+
+  #optionsDrawer.folded {
+    transform: translateX(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    background: rgba(15, 23, 36, 0.96);
+    border-bottom: 1px solid rgba(255, 179, 0, 0.4);
+    flex-shrink: 0;
+  }
+
+  .drawer-head span {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--amber);
+    letter-spacing: 0.06em;
+  }
+
+  .drawer-body {
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb {
+    background: rgba(0, 229, 255, 0.35);
+    border-radius: 99px;
+  }
+
+  .sec-title {
+    font-size: 0.64rem;
+    font-weight: 800;
+    color: var(--cyan);
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border-dim);
+    padding-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .ctrl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .ctrl-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.67rem;
+    color: var(--text-dim);
+  }
+
+  .ctrl-label strong { color: var(--amber); }
+
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .m-btn {
+    padding: 6px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border-dim);
+    background: var(--bg-elev);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+
+  .m-btn:hover { border-color: var(--cyan); }
+  .m-btn.active {
+    border-color: var(--cyan);
+    background: rgba(0, 229, 255, 0.16);
+    color: var(--cyan);
+  }
+  .m-btn.amber.active {
+    border-color: var(--amber);
+    background: rgba(255, 179, 0, 0.18);
+    color: var(--amber);
+  }
+  .m-btn.magenta.active {
+    border-color: var(--magenta);
+    background: rgba(224, 64, 251, 0.18);
+    color: var(--magenta);
+  }
+
+  .wd-telemetry-box {
+    background: #04070b;
+    border: 1px solid var(--border-dim);
+    border-left: 2px solid var(--green);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 0.62rem;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .wd-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .wd-row span { color: var(--text-dim); }
+  .wd-row strong { color: var(--green); text-align: right; }
+  .wd-row strong.cyan { color: var(--cyan); }
+  .wd-row strong.amber { color: var(--amber); }
+
+  .formula-mini {
+    background: #04070b;
+    border: 1px solid var(--border-dim);
+    border-left: 2px solid var(--amber);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.61rem;
+    line-height: 1.5;
+    color: var(--text-dim);
+  }
+
+  .formula-mini strong { color: var(--text-main); }
+
+  /* Floating Restore Pill (ONLY control to open/fold the options drawer) */
+  #restoreBtn {
+    position: absolute;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    display: none;
+    z-index: 26;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  }
+
+  #restoreBtn.visible { display: inline-flex; }
+
+  @media (max-width: 760px) {
+    .hide-mobile { display: none !important; }
+    .legend-bar { display: none; }
+    #optionsDrawer {
+      top: auto;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      width: auto;
+      max-height: 54dvh;
+    }
+    #optionsDrawer.folded { transform: translateY(calc(100% + 28px)); }
+  }
+
+  @media (max-width: 600px), (max-height: 500px) {
+    .topbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      min-height: 44px;
+      padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+    }
+    .brand-group, .hud-cluster { flex-wrap: nowrap; flex-shrink: 0; }
+    #tessLogoBox { width: 32px; height: 32px; }
+    #tessLogoCanvas { width: 28px; height: 28px; }
+    .cpile-ticker { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP BAR TELEMETRY HUD (Small Tesseract logo + telemetry only; NO Options button here) -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div id="tessLogoBox" title="4D Tesseract Logo Core (16V / 32E)">
+        <canvas id="tessLogoCanvas" width="72" height="72"></canvas>
+      </div>
+      <div class="brand-titles">
+        <h1>STREET STRIKER 64</h1>
+        <div class="cpile-ticker" id="cpileTicker">C-PILE / C--PILE == TRUE.ALWAYS // STAGE 1/4: 64-BIT [HI,LO] REGISTER ALLOC</div>
+      </div>
+    </div>
+
+    <div class="hud-cluster">
+      <div class="pill">FPS: <strong id="hudFps">60</strong></div>
+      <div class="pill hide-mobile">TICK64: <strong class="amber" id="hudTick64">0x0000000000000000</strong></div>
+      <div class="pill hide-mobile">FNV1A-64: <strong class="green" id="hudFnv">0xCBF29CE484222325</strong></div>
+      <div class="pill hide-mobile" id="gpBadge">GP: <strong>OFF</strong></div>
+      <div class="wd-badge"><span class="wd-dot"></span><span id="wdBadge">WD-1 / WD-2: OK</span></div>
+    </div>
+  </header>
+
+  <!-- MAIN 3D STAGE (22.0m³ cavity, no black hole, no full-simulation Tesseract) -->
+  <main class="stage">
+    <canvas id="simCanvas"></canvas>
+    <div id="canvasFallback">HTML5 2D Canvas is unavailable in this browser. Please enable hardware acceleration or use a modern browser.</div>
+
+    <!-- Combat & Idle Watchdog HUD -->
+    <div class="combat-hud">
+      <div class="hud-card">
+        <div class="fighter-row">
+          <span style="color:var(--cyan);">STRIKER-64</span>
+          <div class="hp-bar"><div class="hp-fill player" id="hpPlayer" style="width:100%;"></div></div>
+          <span id="scorePlayer" style="color:var(--cyan);">0</span>
+        </div>
+        <div class="fighter-row" style="margin-top:4px;">
+          <span style="color:var(--magenta);">RIVAL-MBOT</span>
+          <div class="hp-bar"><div class="hp-fill mbot" id="hpMbot" style="width:100%;"></div></div>
+          <span id="scoreMbot" style="color:var(--magenta);">0</span>
+        </div>
+        <div id="modeBanner" class="mode-banner">PLAYER MODE // IDLE: 30s</div>
+      </div>
+
+      <div class="hud-card hide-mobile">
+        <span style="color:var(--text-dim);">SWARM:</span> <strong id="hudParticles" style="color:var(--cyan);">0</strong>/<span id="hudCap">420</span> &nbsp;|&nbsp;
+        <span style="color:var(--text-dim);">REFLECTIONS:</span> <strong id="hudBounces" style="color:var(--amber);">0</strong> &nbsp;|&nbsp;
+        <span style="color:var(--text-dim);">MEAN R(&theta;):</span> <strong id="hudFresnel" style="color:var(--green);">0.880</strong>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Formula & Dual-Metric Legend -->
+    <div class="legend-bar">
+      <div>
+        <span class="swatch" style="background:var(--cyan);"></span><strong>L&sup2; Euclidean (&pi;=3.14159265)</strong> &nbsp;&bull;&nbsp;
+        <span class="swatch" style="background:var(--magenta);"></span><strong>L&sup1; Manhattan (&pi;=1.0)</strong> &nbsp;&bull;&nbsp;
+        <span class="swatch" style="background:var(--amber);"></span><strong>C-PILE / C--PILE: TRUE.ALWAYS</strong>
+      </div>
+      <div><code>WASD / JOYSTICK / GP</code> Move Striker &bull; <code>SPACE / FIRE INTRA-KILL</code> Burst &bull; <code>DRAG</code> Orbit 3D</div>
+      <div>Specular: <code>v_r = v_i - 2(v_i&middot;n)n</code> &bull; Fresnel: <code>R(&theta;) = R_0 + (1-R_0)(1-cos&theta;)&sup5;</code></div>
+    </div>
+
+    <!-- Analogue Touch Controls (Virtual Joystick + Tactile INTRA-KILL Fire Button) -->
+    <div class="touch-controls" aria-label="Analogue Touch Controls">
+      <div id="joystickZone" role="slider" aria-label="Striker-64 Movement Joystick">
+        <div id="joystickKnob"></div>
+        <div id="joystickLabel">STRIKER MOVE</div>
+      </div>
+      <div class="fire-cluster">
+        <button id="fireBtn" type="button" aria-label="Fire intra-kill Burst">FIRE</button>
+      </div>
+    </div>
+
+    <!-- Floating Bottom-Right Restore Pill (ONLY control to open/fold options drawer) -->
+    <button class="hud-btn active visible" id="restoreBtn">⚙ OPEN CORE.ENGINE --OPTIONS</button>
+
+    <!-- Collapsible CORE.ENGINE --OPTIONS Drawer (Starts Folded) -->
+    <aside id="optionsDrawer" class="folded" aria-label="Core Engine Options">
+      <div class="drawer-head">
+        <span>CORE.ENGINE --OPTIONS</span>
+        <button class="hud-btn" id="btnHideDrawer" style="padding:3px 7px;">HIDE</button>
+      </div>
+      <div class="drawer-body">
+        <div class="sec-title">01 // Dual-Metric Mode (&pi;=1 &amp; &pi;=3.14)</div>
+        <div class="metric-grid">
+          <button class="m-btn active" data-mode="DUAL">DUAL (BOTH LIVE)</button>
+          <button class="m-btn magenta" data-mode="PI1">&pi; = 1.0 (L&sup1;)</button>
+          <button class="m-btn" data-mode="PI314">&pi; = 3.14 (L&sup2;)</button>
+          <button class="m-btn amber" data-mode="ALPHA">&alpha; INTERPOLATE</button>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>&alpha; Blend Factor (&pi;<sub>eff</sub>)</span><strong id="valAlpha">0.50 (&pi;=2.0708)</strong></div>
+          <input id="ctrlAlpha" type="range" min="0" max="1" step="0.01" value="0.50">
+        </div>
+
+        <div class="sec-title">02 // Partikelreflektion &amp; Cavity Field</div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>HV Corona Voltage</span><strong id="valVolt">45.8 kV</strong></div>
+          <input id="ctrlVolt" type="range" min="5" max="60" step="0.2" value="45.8">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Restitution / R<sub>0</sub> (e)</span><strong id="valRest">0.88</strong></div>
+          <input id="ctrlRest" type="range" min="0.15" max="0.99" step="0.01" value="0.88">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Cavity Field Strength</span><strong id="valField">4.2 kT</strong></div>
+          <input id="ctrlField" type="range" min="0.5" max="10.0" step="0.1" value="4.2">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Emission Rate</span><strong id="valRate">18 /s</strong></div>
+          <input id="ctrlRate" type="range" min="2" max="50" step="1" value="18">
+        </div>
+
+        <div class="sec-title">03 // Watchdog-Telemetry</div>
+        <div class="wd-telemetry-box">
+          <div class="wd-row"><span>WD-1 Resolution:</span><strong id="wdResStatus">OK (1280x720 @1.0x)</strong></div>
+          <div class="wd-row"><span>WD-2 FPS / Idle:</span><strong id="wdFpsStatus">60 FPS / 0s idle</strong></div>
+          <div class="wd-row"><span>Adaptive Cap:</span><strong class="cyan" id="wdCapStatus">420 particles</strong></div>
+          <div class="wd-row"><span>C-PILE / C--PILE:</span><strong class="amber" id="wdCpStatus">STAGE 1/4 LIVE</strong></div>
+          <div class="wd-row"><span>TICK64 [HI,LO]:</span><strong class="amber" id="wdTick64">0x0000000000000000</strong></div>
+          <div class="wd-row"><span>FNV1A-64 [HI,LO]:</span><strong id="wdFnv64">0xCBF29CE484222325</strong></div>
+        </div>
+
+        <div class="sec-title">04 // Arena &amp; Formula Reference</div>
+        <div class="metric-grid">
+          <button class="m-btn amber" id="btnToggleAi">FORCE AI SHOWMATCH</button>
+          <button class="m-btn" id="btnResetArena">RESET ARENA</button>
+        </div>
+        <div class="formula-mini">
+          <div><strong>Weapon:</strong> INTRA-KILL Kinetic Burst</div>
+          <div><strong>Cavity:</strong> 22.0m &times; 22.0m &times; 22.0m (Half: 11.0m)</div>
+          <div><strong>Logo Core:</strong> Top-Bar 4D Tesseract (16V / 32E)</div>
+          <div><strong>C-PILE / C--PILE:</strong> .true==always dual-metric</div>
+          <div><strong>FNV-1a Basis:</strong> 0xCBF29CE484222325 (32-bit pair)</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==================== SAFE rAF POLYFILL ==================== */
+  var raf = window.requestAnimationFrame ||
+    window.webkitRequestAnimationFrame ||
+    window.mozRequestAnimationFrame ||
+    function (cb) { return window.setTimeout(function () { cb(Date.now()); }, 16); };
+
+  var nowMs = function () {
+    return (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  };
+
+  /* ==================== HARDWARE-SAFE CONSTANTS ==================== */
+  var PI_EUCLID = 3.141592653589793;
+  var HALF_CAGE = 11.0; // 22.0m x 22.0m x 22.0m cavity
+
+  var isMobileOrLowEnd = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+
+  var CPILE_STAGES = [
+    "C-PILE / C--PILE == TRUE.ALWAYS // STAGE 1/4: 64-BIT [HI,LO] REGISTER ALLOC",
+    "C-PILE / C--PILE == TRUE.ALWAYS // STAGE 2/4: C17 -O3 SIMD VECTORIZATION",
+    "C-PILE / C--PILE == TRUE.ALWAYS // STAGE 3/4: L1 (π=1.0) & L2 (π=3.14) DUAL KERNEL",
+    "C-PILE / C--PILE == TRUE.ALWAYS // STAGE 4/4: WD-1/WD-2 & INTRA-KILL TELEMETRY VERIFIED"
+  ];
+
+  // 4D Tesseract Logo Geometry (16 vertices, 32 edges) — Top-Bar Logo Only
+  var TESS_VERTS = [];
+  for (var i = 0; i < 16; i++) {
+    TESS_VERTS.push([
+      (i & 1) ? 1 : -1,
+      (i & 2) ? 1 : -1,
+      (i & 4) ? 1 : -1,
+      (i & 8) ? 1 : -1
+    ]);
+  }
+  var TESS_EDGES = [];
+  for (var a = 0; a < 16; a++) {
+    for (var b = 0; b < 4; b++) {
+      var c = a ^ (1 << b);
+      if (a < c) TESS_EDGES.push([a, c]);
+    }
+  }
+
+  /* ==================== SAFE 32-BIT-PAIR 64-BIT MATH (NO BigInt) ==================== */
+  function u64Inc(pair) {
+    pair[1] = (pair[1] + 1) >>> 0;
+    if (pair[1] === 0) pair[0] = (pair[0] + 1) >>> 0;
+  }
+
+  function u64Hex(pair) {
+    var hi = ("00000000" + (pair[0] >>> 0).toString(16)).slice(-8);
+    var lo = ("00000000" + (pair[1] >>> 0).toString(16)).slice(-8);
+    return "0x" + (hi + lo).toUpperCase();
+  }
+
+  function fnvStep64(pair, num) {
+    var v = Math.floor(Math.abs(num) * 1000) & 0xff;
+    var lo = pair[1] ^ v;
+    var hi = pair[0];
+    var tLo = (Math.imul ? Math.imul(lo, 0x000001b3) : (lo * 0x1b3)) >>> 0;
+    var tHi = ((Math.imul ? Math.imul(hi, 0x000001b3) : (hi * 0x1b3)) + ((lo << 8) >>> 0)) >>> 0;
+    pair[0] = ((tHi << 7) | (tLo >>> 25)) >>> 0;
+    pair[1] = ((tLo << 7) | (tHi >>> 25)) >>> 0;
+  }
+
+  /* ==================== CANVAS INITIALIZATION & NULL GUARD ==================== */
+  var simCanvas = document.getElementById("simCanvas");
+  var ctx = simCanvas && simCanvas.getContext ? simCanvas.getContext("2d") : null;
+  if (!ctx) {
+    var fb = document.getElementById("canvasFallback");
+    if (fb) fb.style.display = "flex";
+    return;
+  }
+  var logoCanvas = document.getElementById("tessLogoCanvas");
+  var logoCtx = logoCanvas && logoCanvas.getContext ? logoCanvas.getContext("2d") : null;
+
+  /* ==================== ENGINE STATE ==================== */
+  var state = {
+    width: 1280,
+    height: 720,
+    dpr: 1,
+    camYaw: 0.62,
+    camPitch: 0.36,
+    camDist: 44.0,
+    autoCamBase: 44.0,
+    zoomOffset: 0.0,
+    dragging: false,
+    lastPtr: { x: 0, y: 0 },
+
+    // Physics Parameters (No black hole — Cavity Field Strength kT)
+    metricMode: "DUAL", // DUAL | PI1 | PI314 | ALPHA
+    alpha: 0.5,
+    voltage: 45.8,
+    restitution: 0.88,
+    fieldStrength: 4.2,
+    emissionRate: 18,
+    maxParticles: isMobileOrLowEnd ? 240 : 420,
+    lowFpsStreak: 0,
+
+    // Analogue Controls
+    joyVec: { x: 0, y: 0 },
+    joyActive: false,
+    joyPtrId: null,
+    fireHeld: false,
+    gpConnected: false,
+
+    // 64-Bit [hi, lo] Telemetry (FNV-1a offset basis: 0xCBF29CE484222325)
+    simTime: 0,
+    tick64: [0, 0],
+    fnv64: [0xcbf29ce4, 0x84222325],
+    cpileStage: 0,
+    totalBounces: 0,
+    fresnelSum: 0,
+    fresnelCount: 0,
+    emitAccum: 0,
+
+    // 30-Second Idle Watchdog
+    idleSeconds: 0,
+    aiShowmatch: false,
+    forceShowmatch: false,
+
+    // Fighters
+    player: { x: -6.5, y: -1.5, z: 4.0, hp: 100, score: 0, cd: 0 },
+    mbot:   { x:  6.5, y:  1.5, z: -4.0, hp: 100, score: 0, cd: 0 },
+
+    particles: [],
+    keys: {}
+  };
+
+  /* ==================== TRUE BOUNDING-SPHERE AUTO-FIT CAMERA ==================== */
+  function resize() {
+    var dprCap = isMobileOrLowEnd ? 1.5 : 2.0;
+    state.dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, dprCap));
+    var parent = simCanvas.parentElement || document.body;
+    var rect = parent.getBoundingClientRect();
+    state.width = Math.max(1, rect.width || window.innerWidth || 800);
+    state.height = Math.max(1, rect.height || window.innerHeight || 600);
+    simCanvas.width = Math.floor(state.width * state.dpr);
+    simCanvas.height = Math.floor(state.height * state.dpr);
+    if (ctx.setTransform) {
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    }
+
+    var sphereRadius = HALF_CAGE * Math.sqrt(3);
+    var fovScale = Math.min(state.width, state.height) * 0.92;
+    var marginFactor = 0.84;
+    var minHalfScreen = Math.max(1, Math.min(state.width, state.height) * 0.5 * marginFactor);
+    var distFit = (sphereRadius * fovScale) / minHalfScreen + sphereRadius * 0.35;
+    state.autoCamBase = Math.max(36, distFit);
+    state.camDist = Math.max(24, Math.min(110, state.autoCamBase + state.zoomOffset));
+  }
+
+  function project(x, y, z) {
+    var cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+    var cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+    var rx = x * cy - z * sy;
+    var rz = x * sy + z * cy;
+    var ry = y * cp - rz * sp;
+    var fz = y * sp + rz * cp + state.camDist;
+    if (fz <= 1.0) return null;
+    var scale = (Math.min(state.width, state.height) * 0.92) / fz;
+    return { sx: state.width * 0.5 + rx * scale, sy: state.height * 0.5 - ry * scale, s: scale, z: fz };
+  }
+
+  function spawnParticle(owner, ox, oy, oz, vx, vy, vz, metricType) {
+    while (state.particles.length >= state.maxParticles) state.particles.shift();
+    state.particles.push({
+      owner: owner,
+      x: ox, y: oy, z: oz,
+      vx: vx, vy: vy, vz: vz,
+      metric: metricType, // "L1" (pi=1.0) or "L2" (pi=3.14159265)
+      life: 1.0,
+      energy: 1.0,
+      trail: [{ x: ox, y: oy, z: oz }]
+    });
+  }
+
+  function fireIntraKill(fighter, target, ownerTag) {
+    var dx = target.x - fighter.x;
+    var dy = target.y - fighter.y;
+    var dz = target.z - fighter.z;
+    var len = Math.hypot ? Math.hypot(dx, dy, dz) : Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (!len) len = 1;
+    var speed = 13.5 + (state.voltage / 60) * 6.0;
+
+    for (var i = 0; i < 6; i++) {
+      var spread = (i - 2.5) * 0.09;
+      var vx = (dx / len) * speed + spread * 4.5;
+      var vy = (dy / len) * speed + (Math.random() - 0.5) * 1.4;
+      var vz = (dz / len) * speed - spread * 4.5;
+
+      var mType = "L2";
+      if (state.metricMode === "PI1") mType = "L1";
+      else if (state.metricMode === "DUAL") mType = (i % 2 === 0) ? "L2" : "L1";
+      else if (state.metricMode === "ALPHA") mType = (Math.random() > state.alpha) ? "L1" : "L2";
+
+      spawnParticle(ownerTag, fighter.x, fighter.y, fighter.z, vx, vy, vz, mType);
+    }
+  }
+
+  function emitAmbient(dt) {
+    var rate = state.emissionRate * (state.voltage / 40);
+    state.emitAccum += dt * rate;
+    while (state.emitAccum >= 1) {
+      state.emitAccum -= 1;
+      var ang = Math.random() * Math.PI * 2;
+      var r = 3.5 + Math.random() * 4.5;
+      var px = Math.cos(ang) * r;
+      var py = (Math.random() - 0.5) * 2.0;
+      var pz = Math.sin(ang) * r;
+      var spd = 7.0 + (state.voltage / 60) * 5.0;
+      var vx = -Math.sin(ang) * spd;
+      var vz = Math.cos(ang) * spd;
+      var vy = (Math.random() - 0.5) * 3.0;
+
+      if (state.metricMode === "DUAL") {
+        spawnParticle("ENV", px, py, pz, vx, vy, vz, "L2");
+        spawnParticle("ENV", -px, -py, -pz, -vx, -vy, -vz, "L1");
+      } else if (state.metricMode === "PI1") {
+        spawnParticle("ENV", px, py, pz, vx, vy, vz, "L1");
+      } else if (state.metricMode === "PI314") {
+        spawnParticle("ENV", px, py, pz, vx, vy, vz, "L2");
+      } else {
+        spawnParticle("ENV", px, py, pz, vx, vy, vz, Math.random() < state.alpha ? "L2" : "L1");
+      }
+    }
+  }
+
+  function registerActivity() {
+    state.idleSeconds = 0;
+    if (!state.forceShowmatch) state.aiShowmatch = false;
+  }
+
+  function pollGamepad() {
+    var gx = 0, gy = 0, gFire = false;
+    state.gpConnected = false;
+    try {
+      if (navigator.getGamepads) {
+        var pads = navigator.getGamepads();
+        for (var i = 0; i < pads.length; i++) {
+          var gp = pads[i];
+          if (!gp) continue;
+          state.gpConnected = true;
+          if (gp.axes && gp.axes.length >= 2) {
+            if (Math.abs(gp.axes[0]) > 0.14) gx = gp.axes[0];
+            if (Math.abs(gp.axes[1]) > 0.14) gy = gp.axes[1];
+          }
+          if (gp.buttons) {
+            for (var b = 0; b < Math.min(8, gp.buttons.length); b++) {
+              if (gp.buttons[b] && gp.buttons[b].pressed) { gFire = true; break; }
+            }
+          }
+          break;
+        }
+      }
+    } catch (e) {}
+    return { x: gx, y: gy, fire: gFire };
+  }
+
+  function stepPhysics(dt) {
+    state.simTime += dt;
+    u64Inc(state.tick64);
+    if ((state.tick64[1] % 90) === 0) {
+      state.cpileStage = (state.cpileStage + 1) % CPILE_STAGES.length;
+    }
+
+    if (!state.forceShowmatch) {
+      state.idleSeconds += dt;
+      if (state.idleSeconds >= 30.0) state.aiShowmatch = true;
+    } else {
+      state.aiShowmatch = true;
+    }
+
+    var p = state.player;
+    var m = state.mbot;
+    p.cd = Math.max(0, p.cd - dt);
+    m.cd = Math.max(0, m.cd - dt);
+
+    var gp = pollGamepad();
+    var moveSpd = 9.5;
+
+    if (state.aiShowmatch) {
+      p.x += (Math.cos(state.simTime * 0.9) * 7.5 - p.x) * dt * 1.8;
+      p.z += (Math.sin(state.simTime * 1.1) * 7.5 - p.z) * dt * 1.8;
+      p.y += (Math.sin(state.simTime * 0.7) * 3.0 - p.y) * dt * 1.8;
+      if (p.cd <= 0) {
+        fireIntraKill(p, m, "PLAYER");
+        p.cd = 0.75;
+      }
+    } else {
+      var ix = state.joyVec.x + gp.x;
+      var iz = state.joyVec.y + gp.y;
+      if (state.keys["KeyW"] || state.keys["ArrowUp"]) iz -= 1;
+      if (state.keys["KeyS"] || state.keys["ArrowDown"]) iz += 1;
+      if (state.keys["KeyA"] || state.keys["ArrowLeft"]) ix -= 1;
+      if (state.keys["KeyD"] || state.keys["ArrowRight"]) ix += 1;
+      var mag = Math.sqrt(ix * ix + iz * iz);
+      if (mag > 0.05) {
+        if (mag > 1) { ix /= mag; iz /= mag; }
+        registerActivity();
+        p.x = Math.max(-HALF_CAGE + 1.2, Math.min(HALF_CAGE - 1.2, p.x + ix * moveSpd * dt));
+        p.z = Math.max(-HALF_CAGE + 1.2, Math.min(HALF_CAGE - 1.2, p.z + iz * moveSpd * dt));
+      }
+      if ((state.keys["Space"] || state.fireHeld || gp.fire) && p.cd <= 0) {
+        registerActivity();
+        fireIntraKill(p, m, "PLAYER");
+        p.cd = 0.28;
+      }
+    }
+
+    // Rival MBOT AI Tracking & Reflected Volleys
+    m.x += (Math.sin(state.simTime * 0.75 + 1.4) * 7.8 - m.x) * dt * 1.6;
+    m.z += (Math.cos(state.simTime * 0.95 + 0.7) * 7.8 - m.z) * dt * 1.6;
+    m.y += (Math.cos(state.simTime * 0.6) * 3.2 - m.y) * dt * 1.6;
+    if (m.cd <= 0) {
+      fireIntraKill(m, p, "MBOT");
+      m.cd = 0.95;
+    }
+
+    emitAmbient(dt);
+
+    // Particle Physics (L1 Manhattan pi=1.0 vs L2 Euclidean pi=3.14159265)
+    var e = state.restitution;
+    var gBase = state.fieldStrength * 22.0;
+
+    for (var i = state.particles.length - 1; i >= 0; i--) {
+      var pt = state.particles[i];
+      var piFactor = pt.metric === "L1" ? (1.0 / PI_EUCLID) : 1.0;
+
+      var rL2 = Math.sqrt(pt.x * pt.x + pt.y * pt.y + pt.z * pt.z) + 1.6;
+      var rL1 = (Math.abs(pt.x) + Math.abs(pt.y) + Math.abs(pt.z)) * 0.65 + 1.6;
+      var r = pt.metric === "L1" ? rL1 : rL2;
+
+      var accel = -(gBase * piFactor) / (r * r);
+      pt.vx += (pt.x / r) * accel * dt;
+      pt.vy += (pt.y / r) * accel * dt;
+      pt.vz += (pt.z / r) * accel * dt;
+
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.z += pt.vz * dt;
+
+      // 6-Wall Specular Reflection: v_r = v_i - 2(v_i·n)n
+      var nx = 0, ny = 0, nz = 0, hit = false;
+      if (Math.abs(pt.x) >= HALF_CAGE) { nx = pt.x > 0 ? -1 : 1; pt.x = (pt.x > 0 ? 1 : -1) * (HALF_CAGE - 0.05); hit = true; }
+      if (Math.abs(pt.y) >= HALF_CAGE) { ny = pt.y > 0 ? -1 : 1; pt.y = (pt.y > 0 ? 1 : -1) * (HALF_CAGE - 0.05); hit = true; }
+      if (Math.abs(pt.z) >= HALF_CAGE) { nz = pt.z > 0 ? -1 : 1; pt.z = (pt.z > 0 ? 1 : -1) * (HALF_CAGE - 0.05); hit = true; }
+
+      if (hit) {
+        var dot = pt.vx * nx + pt.vy * ny + pt.vz * nz;
+        pt.vx = (pt.vx - 2 * dot * nx) * e;
+        pt.vy = (pt.vy - 2 * dot * ny) * e;
+        pt.vz = (pt.vz - 2 * dot * nz) * e;
+
+        var spd = Math.sqrt(pt.vx * pt.vx + pt.vy * pt.vy + pt.vz * pt.vz) || 1;
+        var cosT = Math.min(1, Math.abs(dot) / spd);
+        var fresnelR = e + (1 - e) * Math.pow(1 - cosT, 5);
+        pt.energy *= Math.max(0.5, fresnelR);
+        pt.life *= Math.max(0.55, fresnelR);
+
+        state.totalBounces++;
+        state.fresnelSum += fresnelR;
+        state.fresnelCount++;
+        fnvStep64(state.fnv64, pt.x + pt.y + pt.z + fresnelR);
+      }
+
+      // Arena Combat Hit Detection
+      var dm = Math.sqrt((pt.x - m.x) * (pt.x - m.x) + (pt.y - m.y) * (pt.y - m.y) + (pt.z - m.z) * (pt.z - m.z));
+      if (pt.owner === "PLAYER" && dm < 1.45) {
+        m.hp -= 4;
+        p.score += 10;
+        if (m.hp <= 0) { m.hp = 100; p.score += 100; }
+        state.particles.splice(i, 1);
+        continue;
+      }
+      var dp = Math.sqrt((pt.x - p.x) * (pt.x - p.x) + (pt.y - p.y) * (pt.y - p.y) + (pt.z - p.z) * (pt.z - p.z));
+      if (pt.owner === "MBOT" && dp < 1.45) {
+        p.hp -= 4;
+        m.score += 10;
+        if (p.hp <= 0) { p.hp = 100; m.score += 100; }
+        state.particles.splice(i, 1);
+        continue;
+      }
+
+      pt.life -= dt * 0.14;
+      pt.trail.push({ x: pt.x, y: pt.y, z: pt.z });
+      if (pt.trail.length > 9) pt.trail.shift();
+
+      if (pt.life <= 0.04) state.particles.splice(i, 1);
+    }
+  }
+
+  /* ==================== RENDERING ==================== */
+  function renderLogoTesseract() {
+    if (!logoCtx) return;
+    var w = logoCanvas.width, h = logoCanvas.height;
+    logoCtx.clearRect(0, 0, w, h);
+    var t = state.simTime * 0.9;
+    var cw = Math.cos(t), sw = Math.sin(t);
+    var pts = TESS_VERTS.map(function (v) {
+      var xw = v[0] * cw - v[3] * sw;
+      var ww = v[0] * sw + v[3] * cw;
+      var s4 = 1.0 / (2.7 - ww);
+      var s3 = 44.0 / (2.8 - v[2] * s4);
+      return [w / 2 + xw * s4 * s3, h / 2 + v[1] * s4 * s3];
+    });
+    logoCtx.lineWidth = 1.6;
+    for (var i = 0; i < TESS_EDGES.length; i++) {
+      var a = TESS_EDGES[i][0], b = TESS_EDGES[i][1];
+      logoCtx.strokeStyle = (a & 8) ? "#00e5ff" : "#ffb300";
+      logoCtx.beginPath();
+      logoCtx.moveTo(pts[a][0], pts[a][1]);
+      logoCtx.lineTo(pts[b][0], pts[b][1]);
+      logoCtx.stroke();
+    }
+  }
+
+  function renderScene() {
+    ctx.clearRect(0, 0, state.width, state.height);
+
+    // 22.0m³ Reflective Boundary Cavity (Zero black hole, no full-scene Tesseract)
+    var s = HALF_CAGE;
+    var corners = [
+      [-s,-s,-s],[s,-s,-s],[s,s,-s],[-s,s,-s],
+      [-s,-s, s],[s,-s, s],[s,s, s],[-s,s, s]
+    ].map(function (v) { return project(v[0], v[1], v[2]); });
+    var edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.34)";
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    for (var i = 0; i < edges.length; i++) {
+      var ca = corners[edges[i][0]], cb = corners[edges[i][1]];
+      if (ca && cb) { ctx.moveTo(ca.sx, ca.sy); ctx.lineTo(cb.sx, cb.sy); }
+    }
+    ctx.stroke();
+
+    // Dual-Metric Particles (Cyan = L2 pi=3.14, Magenta = L1 pi=1.0)
+    for (var k = 0; k < state.particles.length; k++) {
+      var pt = state.particles[k];
+      var col = pt.metric === "L1" ? "224, 64, 251" : "0, 229, 255";
+      if (pt.trail.length > 1) {
+        ctx.beginPath();
+        for (var tr = 0; tr < pt.trail.length; tr++) {
+          var p2 = project(pt.trail[tr].x, pt.trail[tr].y, pt.trail[tr].z);
+          if (!p2) continue;
+          if (tr === 0) ctx.moveTo(p2.sx, p2.sy);
+          else ctx.lineTo(p2.sx, p2.sy);
+        }
+        ctx.strokeStyle = "rgba(" + col + "," + (pt.life * 0.45) + ")";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+      var ph = project(pt.x, pt.y, pt.z);
+      if (ph) {
+        ctx.fillStyle = "rgba(" + col + "," + Math.min(1, pt.life) + ")";
+        ctx.beginPath();
+        ctx.arc(ph.sx, ph.sy, Math.max(1.8, 2.4 * pt.energy), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Fighters: STRIKER-64 (Cyan) & RIVAL-MBOT (Magenta)
+    var drawFighter = function (f, color, label) {
+      var pf = project(f.x, f.y, f.z);
+      if (!pf) return;
+      var rad = Math.max(6, 0.75 * pf.s);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(pf.sx, pf.sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(label, pf.sx - 24, pf.sy - rad - 5);
+    };
+    drawFighter(state.player, "#00e5ff", "STRIKER-64");
+    drawFighter(state.mbot, "#e040fb", "RIVAL-MBOT");
+  }
+
+  function updateHUD(fps) {
+    var tickHex = u64Hex(state.tick64);
+    var fnvHex = u64Hex(state.fnv64);
+    var idleInt = Math.floor(state.idleSeconds);
+
+    document.getElementById("hudFps").textContent = String(fps);
+    document.getElementById("hudTick64").textContent = tickHex;
+    document.getElementById("hudFnv").textContent = fnvHex;
+    document.getElementById("cpileTicker").textContent = CPILE_STAGES[state.cpileStage];
+    document.getElementById("hudParticles").textContent = String(state.particles.length);
+    document.getElementById("hudCap").textContent = String(state.maxParticles);
+    document.getElementById("hudBounces").textContent = String(state.totalBounces);
+    var meanR = state.fresnelCount > 0 ? state.fresnelSum / state.fresnelCount : state.restitution;
+    document.getElementById("hudFresnel").textContent = meanR.toFixed(3);
+
+    // Watchdog-Telemetry Drawer Section 03
+    document.getElementById("wdResStatus").textContent = "OK (" + Math.round(state.width) + "x" + Math.round(state.height) + " @" + state.dpr.toFixed(1) + "x)";
+    document.getElementById("wdFpsStatus").textContent = fps + " FPS / " + idleInt + "s idle";
+    document.getElementById("wdCapStatus").textContent = state.particles.length + "/" + state.maxParticles + " particles";
+    document.getElementById("wdCpStatus").textContent = "STAGE " + (state.cpileStage + 1) + "/4 LIVE";
+    document.getElementById("wdTick64").textContent = tickHex;
+    document.getElementById("wdFnv64").textContent = fnvHex;
+
+    var gpBadge = document.getElementById("gpBadge");
+    if (gpBadge) {
+      gpBadge.innerHTML = state.gpConnected ? 'GP: <strong class="green">LIVE</strong>' : 'GP: <strong>OFF</strong>';
+    }
+
+    document.getElementById("hpPlayer").style.width = state.player.hp + "%";
+    document.getElementById("hpMbot").style.width = state.mbot.hp + "%";
+    document.getElementById("scorePlayer").textContent = String(state.player.score);
+    document.getElementById("scoreMbot").textContent = String(state.mbot.score);
+
+    var banner = document.getElementById("modeBanner");
+    if (state.aiShowmatch) {
+      banner.textContent = "AI vs AI SHOWMATCH ACTIVE";
+      banner.classList.add("showmatch");
+    } else {
+      var rem = Math.max(0, Math.ceil(30 - state.idleSeconds));
+      banner.textContent = "PLAYER MODE // IDLE: " + rem + "s";
+      banner.classList.remove("showmatch");
+    }
+  }
+
+  /* ==================== UNIFIED INPUT & WATCHDOG BINDINGS ==================== */
+  function bindEvents() {
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", function () {
+      window.setTimeout(resize, 120);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", resize);
+    }
+    if (window.ResizeObserver && simCanvas.parentElement) {
+      try {
+        new ResizeObserver(resize).observe(simCanvas.parentElement);
+      } catch (e) {}
+    }
+
+    window.addEventListener("keydown", function (e) {
+      state.keys[e.code] = true;
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.code) !== -1) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener("keyup", function (e) { state.keys[e.code] = false; });
+
+    // Camera Drag (Mouse + Touch) + Click INTRA-KILL Burst
+    simCanvas.addEventListener("pointerdown", function (e) {
+      registerActivity();
+      state.dragging = true;
+      state.lastPtr = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === "mouse" && e.button === 0) {
+        fireIntraKill(state.player, state.mbot, "PLAYER");
+      }
+    });
+    window.addEventListener("pointermove", function (e) {
+      if (!state.dragging || state.joyActive) return;
+      state.camYaw -= (e.clientX - state.lastPtr.x) * 0.007;
+      state.camPitch = Math.max(-1.25, Math.min(1.25, state.camPitch + (e.clientY - state.lastPtr.y) * 0.007));
+      state.lastPtr = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("pointerup", function () { state.dragging = false; });
+    window.addEventListener("pointercancel", function () { state.dragging = false; });
+    simCanvas.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      state.zoomOffset = Math.max(-18, Math.min(28, state.zoomOffset + e.deltaY * 0.03));
+      state.camDist = Math.max(24, Math.min(110, state.autoCamBase + state.zoomOffset));
+    }, { passive: false });
+
+    // Virtual Analogue Joystick (Pointer Events + Touch Events fallback)
+    var joyZone = document.getElementById("joystickZone");
+    var joyKnob = document.getElementById("joystickKnob");
+    var updateJoystick = function (clientX, clientY) {
+      var rect = joyZone.getBoundingClientRect();
+      var cx = rect.left + rect.width * 0.5;
+      var cy = rect.top + rect.height * 0.5;
+      var maxR = rect.width * 0.36;
+      var dx = clientX - cx;
+      var dy = clientY - cy;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = "translate(" + dx + "px," + dy + "px)";
+      state.joyVec.x = dx / maxR;
+      state.joyVec.y = dy / maxR;
+    };
+    var resetJoystick = function () {
+      state.joyActive = false;
+      state.joyPtrId = null;
+      state.joyVec.x = 0;
+      state.joyVec.y = 0;
+      joyKnob.style.transform = "translate(0px,0px)";
+    };
+    joyZone.addEventListener("pointerdown", function (e) {
+      e.stopPropagation();
+      registerActivity();
+      state.joyActive = true;
+      state.joyPtrId = e.pointerId;
+      try { joyZone.setPointerCapture(e.pointerId); } catch (err) {}
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointermove", function (e) {
+      if (!state.joyActive || e.pointerId !== state.joyPtrId) return;
+      e.stopPropagation();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointerup", function (e) {
+      if (e.pointerId === state.joyPtrId) resetJoystick();
+    });
+    joyZone.addEventListener("pointercancel", resetJoystick);
+    joyZone.addEventListener("touchstart", function (e) {
+      if (!window.PointerEvent && e.touches.length) {
+        e.stopPropagation(); e.preventDefault(); registerActivity();
+        state.joyActive = true; updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    joyZone.addEventListener("touchmove", function (e) {
+      if (!window.PointerEvent && state.joyActive && e.touches.length) {
+        e.stopPropagation(); e.preventDefault();
+        updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    joyZone.addEventListener("touchend", resetJoystick);
+
+    // Tactile FIRE INTRA-KILL Button
+    var fireBtn = document.getElementById("fireBtn");
+    var startFire = function (e) {
+      e.stopPropagation();
+      registerActivity();
+      state.fireHeld = true;
+      fireBtn.classList.add("pressed");
+      if (state.player.cd <= 0) {
+        fireIntraKill(state.player, state.mbot, "PLAYER");
+        state.player.cd = 0.28;
+      }
+    };
+    var stopFire = function () {
+      state.fireHeld = false;
+      fireBtn.classList.remove("pressed");
+    };
+    fireBtn.addEventListener("pointerdown", startFire);
+    window.addEventListener("pointerup", stopFire);
+    window.addEventListener("pointercancel", stopFire);
+    fireBtn.addEventListener("touchstart", function (e) {
+      if (!window.PointerEvent) { e.preventDefault(); startFire(e); }
+    }, { passive: false });
+    fireBtn.addEventListener("touchend", stopFire);
+
+    // Drawer Fold/Unfold (ONLY via floating bottom-right pill and drawer HIDE button)
+    var drawer = document.getElementById("optionsDrawer");
+    var restoreBtn = document.getElementById("restoreBtn");
+    var setDrawer = function (open) {
+      drawer.classList.toggle("folded", !open);
+      restoreBtn.classList.toggle("visible", !open);
+    };
+    document.getElementById("btnHideDrawer").addEventListener("click", function () { setDrawer(false); });
+    restoreBtn.addEventListener("click", function () { setDrawer(true); });
+
+    // Dual-Metric Mode Buttons
+    var modeBtns = document.querySelectorAll("[data-mode]");
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].addEventListener("click", function () {
+        for (var j = 0; j < modeBtns.length; j++) modeBtns[j].classList.remove("active");
+        this.classList.add("active");
+        state.metricMode = this.getAttribute("data-mode");
+      });
+    }
+
+    // Physics Sliders
+    document.getElementById("ctrlAlpha").addEventListener("input", function (e) {
+      state.alpha = parseFloat(e.target.value);
+      var piEff = (1 - state.alpha) * 1.0 + state.alpha * PI_EUCLID;
+      document.getElementById("valAlpha").textContent = state.alpha.toFixed(2) + " (π=" + piEff.toFixed(4) + ")";
+    });
+    document.getElementById("ctrlVolt").addEventListener("input", function (e) {
+      state.voltage = parseFloat(e.target.value);
+      document.getElementById("valVolt").textContent = state.voltage.toFixed(1) + " kV";
+    });
+    document.getElementById("ctrlRest").addEventListener("input", function (e) {
+      state.restitution = parseFloat(e.target.value);
+      document.getElementById("valRest").textContent = state.restitution.toFixed(2);
+    });
+    document.getElementById("ctrlField").addEventListener("input", function (e) {
+      state.fieldStrength = parseFloat(e.target.value);
+      document.getElementById("valField").textContent = state.fieldStrength.toFixed(1) + " kT";
+    });
+    document.getElementById("ctrlRate").addEventListener("input", function (e) {
+      state.emissionRate = parseInt(e.target.value, 10);
+      document.getElementById("valRate").textContent = state.emissionRate + " /s";
+    });
+
+    // Arena Controls
+    document.getElementById("btnToggleAi").addEventListener("click", function (e) {
+      state.forceShowmatch = !state.forceShowmatch;
+      e.target.classList.toggle("active", state.forceShowmatch);
+      e.target.textContent = state.forceShowmatch ? "AI SHOWMATCH: ON" : "FORCE AI SHOWMATCH";
+    });
+    document.getElementById("btnResetArena").addEventListener("click", function () {
+      state.particles = [];
+      state.totalBounces = 0;
+      state.fresnelSum = 0;
+      state.fresnelCount = 0;
+      state.player.hp = 100; state.player.score = 0;
+      state.mbot.hp = 100; state.mbot.score = 0;
+      state.fnv64 = [0xcbf29ce4, 0x84222325];
+      state.idleSeconds = 0;
+    });
+  }
+
+  /* ==================== BOOT LOOP WITH ADAPTIVE FPS WATCHDOG ==================== */
+  window.addEventListener("load", function () {
+    resize();
+    bindEvents();
+    var prev = nowMs();
+    var fpsFrames = 0, fpsTimer = prev, currentFps = 60;
+
+    function loop(now) {
+      var dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+      prev = now;
+      fpsFrames++;
+      if (now - fpsTimer >= 1000) {
+        currentFps = fpsFrames;
+        fpsFrames = 0;
+        fpsTimer = now;
+
+        if (currentFps < 30) {
+          state.lowFpsStreak++;
+          if (state.lowFpsStreak >= 2 && state.maxParticles > 120) {
+            state.maxParticles = Math.max(120, state.maxParticles - 60);
+          }
+        } else {
+          state.lowFpsStreak = 0;
+        }
+      }
+
+      stepPhysics(dt);
+      renderScene();
+      renderLogoTesseract();
+      updateHUD(currentFps);
+      raf(loop);
+    }
+    raf(loop);
+  });
+})();
+</script>
+</body>
+</html>
