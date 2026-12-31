@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>PARTICLE-REFLECTION CLOCKWORK ENGINE  //  DUAL-METRICS</title>
+<style>
+  :root {
+    --bg-void: #05080d;
+    --bg-panel: rgba(8, 13, 21, 0.94);
+    --bg-elev: rgba(14, 21, 34, 0.92);
+    --border-dim: #1e2d42;
+    --brass: #d4a44a;
+    --brass-bright: #ffb300;
+    --cyan: #00e5ff;
+    --emerald: #00e676;
+    --magenta: #e040fb;
+    --text-main: #e2ecf7;
+    --text-dim: #7f95b0;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(circle at 50% 52%, rgba(0, 229, 255, 0.05) 0%, rgba(224, 64, 251, 0.03) 34%, rgba(5, 8, 13, 0.98) 70%, #030508 100%),
+      linear-gradient(rgba(0, 229, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 36px 36px, 36px 36px;
+  }
+
+  /* ==================== TOP TELEMETRY HUD BAR ==================== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+    min-height: 52px;
+    background: linear-gradient(90deg, #04070c 0%, #0d1522 50%, #04070c 100%);
+    border-bottom: 1px solid rgba(255, 179, 0, 0.35);
+    z-index: 30;
+    flex-shrink: 0;
+  }
+
+  .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+  #tessLogoBox {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 179, 0, 0.65);
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.14) 0%, #05080d 85%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.22);
+  }
+
+  #tessLogoCanvas { width: 34px; height: 34px; display: block; }
+
+  .brand-titles h1 {
+    font-size: clamp(0.68rem, 1.3vw, 0.86rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--brass-bright);
+    white-space: nowrap;
+  }
+
+  .cpile-ticker {
+    font-size: clamp(0.55rem, 0.88vw, 0.63rem);
+    color: var(--cyan);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-cluster { display: flex; align-items: center; gap: 6px; }
+
+  .pill {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-dim);
+    background: rgba(8, 13, 20, 0.92);
+    font-size: 0.63rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .pill strong { color: var(--cyan); }
+  .pill strong.amber { color: var(--brass-bright); }
+  .pill strong.emerald { color: var(--emerald); }
+
+  .wd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(0, 230, 118, 0.12);
+    border: 1px solid rgba(0, 230, 118, 0.55);
+    color: var(--emerald);
+    font-size: 0.63rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .wd-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+    animation: pulse 1.4s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.32); opacity: 0.55; }
+  }
+
+  /* ==================== MAIN STAGE & CANVAS ==================== */
+  .stage { position: relative; flex: 1; width: 100%; height: 100%; overflow: hidden; }
+  #clockCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #clockCanvas:active { cursor: grabbing; }
+
+  .stage-hud {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  .hud-card {
+    background: rgba(6, 10, 16, 0.84);
+    border: 1px solid rgba(0, 229, 255, 0.32);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 0.62rem;
+    line-height: 1.55;
+    backdrop-filter: blur(6px);
+  }
+
+  .hud-card strong { color: var(--brass-bright); }
+  .hud-card span.cyan { color: var(--cyan); }
+  .hud-card span.magenta { color: var(--magenta); }
+  .hud-card span.emerald { color: var(--emerald); }
+
+  /* ==================== FLOATING BOTTOM-RIGHT CONTROLS ==================== */
+  .floating-controls {
+    position: absolute;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 26;
+  }
+
+  .hud-btn {
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--brass-bright);
+    background: rgba(255, 179, 0, 0.16);
+    color: var(--brass-bright);
+    font-family: var(--font-mono);
+    font-size: 0.67rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(6px);
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .hud-btn:hover { background: rgba(255, 179, 0, 0.28); }
+  .hud-btn.sound-off { border-color: var(--border-dim); background: rgba(15, 22, 34, 0.9); color: var(--text-dim); }
+  .hud-btn.sound-on { border-color: var(--emerald); background: rgba(0, 230, 118, 0.18); color: var(--emerald); }
+
+  /* ==================== COLLAPSIBLE OPTIONS DRAWER ==================== */
+  #optionsDrawer {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    width: clamp(278px, 27vw, 360px);
+    max-height: calc(100% - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    background: var(--bg-panel);
+    border: 1px solid rgba(255, 179, 0, 0.42);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 25;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+
+  #optionsDrawer.folded { transform: translateX(calc(100% + 28px)); opacity: 0; pointer-events: none; }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    background: rgba(16, 22, 34, 0.96);
+    border-bottom: 1px solid rgba(255, 179, 0, 0.35);
+    flex-shrink: 0;
+  }
+
+  .drawer-head span { font-size: 0.71rem; font-weight: 800; color: var(--brass-bright); letter-spacing: 0.04em; }
+
+  .drawer-body { overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 11px; }
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: rgba(255, 179, 0, 0.35); border-radius: 99px; }
+
+  .sec-title {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--cyan);
+    border-bottom: 1px solid var(--border-dim);
+    padding-bottom: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+
+  .m-btn {
+    padding: 7px 5px;
+    border-radius: 6px;
+    border: 1px solid var(--border-dim);
+    background: var(--bg-elev);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 0.61rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+
+  .m-btn:hover { border-color: var(--brass-bright); }
+  .m-btn.active { border-color: var(--brass-bright); background: rgba(255, 179, 0, 0.2); color: var(--brass-bright); }
+  .m-btn.cyan.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.18); color: var(--cyan); }
+  .m-btn.magenta.active { border-color: var(--magenta); background: rgba(224, 64, 251, 0.18); color: var(--magenta); }
+  .m-btn.emerald { border-color: rgba(0, 230, 118, 0.55); color: var(--emerald); background: rgba(0, 230, 118, 0.08); }
+
+  .ctrl-row { display: flex; flex-direction: column; gap: 3px; }
+  .ctrl-label { display: flex; justify-content: space-between; font-size: 0.63rem; color: var(--text-dim); }
+  .ctrl-label strong { color: var(--brass-bright); }
+  input[type="range"] { width: 100%; height: 6px; accent-color: var(--brass-bright); cursor: pointer; }
+
+  .telemetry-box {
+    background: #04070b;
+    border: 1px solid var(--border-dim);
+    border-left: 2px solid var(--emerald);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 0.61rem;
+    line-height: 1.55;
+  }
+
+  .t-row { display: flex; justify-content: space-between; gap: 8px; }
+  .t-row span { color: var(--text-dim); }
+  .t-row strong { color: var(--emerald); }
+  .t-row strong.amber { color: var(--brass-bright); }
+  .t-row strong.cyan { color: var(--cyan); }
+
+  #toast {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: rgba(10, 16, 26, 0.95);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-size: 0.67rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 40;
+    white-space: nowrap;
+  }
+
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 760px) {
+    .hide-mobile { display: none !important; }
+    #optionsDrawer {
+      top: auto;
+      bottom: max(56px, calc(46px + env(safe-area-inset-bottom)));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      width: auto;
+      max-height: 55dvh;
+    }
+    #optionsDrawer.folded { transform: translateY(calc(100% + 28px)); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP TELEMETRY HUD BAR -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div id="tessLogoBox" title="4D Tesseract Core (16V / 32E)">
+        <canvas id="tessLogoCanvas" width="72" height="72"></canvas>
+      </div>
+      <div class="brand-titles">
+        <h1>PARTICLE-REFLECTION CLOCKWORK</h1>
+        <div class="cpile-ticker" id="cpileTicker">C.PILE // STAGE 1/4: 64-BIT [HI,LO] ALLOC</div>
+      </div>
+    </div>
+
+    <div class="hud-cluster">
+      <div class="pill">FPS: <strong id="hudFps">60</strong></div>
+      <div class="pill hide-mobile">TICK64: <strong class="amber" id="hudTick64">0x0000000000000000</strong></div>
+      <div class="pill hide-mobile">FNV1A-64: <strong class="emerald" id="hudFnv">0xCBF29CE484222325</strong></div>
+      <div class="wd-badge"><span class="wd-dot"></span><span>WD-1 / WD-2: OK</span></div>
+    </div>
+  </header>
+
+  <!-- MAIN STAGE -->
+  <main class="stage" id="stageContainer">
+    <canvas id="clockCanvas"></canvas>
+
+    <!-- Minimal Top-Left Floating Telemetry Card -->
+    <div class="stage-hud">
+      <div class="hud-card">
+        <div>VIEW: <strong id="hudViewMode">2D FLAT</strong> &nbsp;|&nbsp; METRIC: <span class="cyan" id="hudMetricLabel">DUAL (&pi;=1.0 &amp; &pi;=3.14)</span></div>
+        <div>KEY: <strong id="hudKey">C Major / Am</strong> &nbsp;|&nbsp; &pi;/2 &harr; &radic;5: <span class="emerald" id="hudRes">3.512407</span></div>
+        <div>PARTICLES: <span class="cyan" id="hudParticles">0</span>/480</div>
+        <div>TIME: <strong id="hudTime">00:00:00</strong> &nbsp;|&nbsp; R(&theta;): <span class="emerald" id="hudFresnel">0.880</span></div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- Bottom-Right Floating Controls -->
+    <div class="floating-controls">
+      <button class="hud-btn sound-off" id="btnSoundToggle" aria-pressed="false">&#128263; SOUND: OFF</button>
+      <button class="hud-btn" id="restoreBtn">&#9881; OPTIONS</button>
+    </div>
+
+    <!-- Collapsible CORE.ENGINE --OPTIONS Drawer (Starts Folded) -->
+    <aside id="optionsDrawer" class="folded" aria-label="Core Engine Options">
+      <div class="drawer-head">
+        <span>CORE.ENGINE --OPTIONS</span>
+        <button class="m-btn" id="btnHideDrawer" style="padding:3px 8px;">HIDE</button>
+      </div>
+      <div class="drawer-body">
+        <div class="sec-title">01 // Projection Mode (2D / 3D / 4D)</div>
+        <div class="btn-grid-3">
+          <button class="m-btn active" data-view="2D">2D FLAT</button>
+          <button class="m-btn cyan" data-view="3D">3D ORBIT</button>
+          <button class="m-btn magenta" data-view="4D">4D WARP</button>
+        </div>
+
+        <div class="sec-title">02 // Dual-Metric Drive Physics</div>
+        <div class="btn-grid-3">
+          <button class="m-btn active" data-metric="DUAL">DUAL</button>
+          <button class="m-btn magenta" data-metric="L1">L1 &pi;=1.0</button>
+          <button class="m-btn cyan" data-metric="L2">L2 &pi;=3.14</button>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Mainspring Voltage</span><strong id="valVolt">45.8 kV</strong></div>
+          <input id="ctrlVolt" type="range" min="10" max="60" step="0.2" value="45.8">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Restitution / R<sub>0</sub> (e)</span><strong id="valRest">0.88</strong></div>
+          <input id="ctrlRest" type="range" min="0.25" max="0.99" step="0.01" value="0.88">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Impulse / Emission Rate</span><strong id="valRate">28 /s</strong></div>
+          <input id="ctrlRate" type="range" min="4" max="50" step="1" value="28">
+        </div>
+
+        <div class="sec-title">03 // Time Control &amp; Auto-Sync</div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Hour Offset</span><strong id="valOffH">0 h</strong></div>
+          <input id="ctrlOffH" type="range" min="-12" max="12" step="1" value="0">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Minute Offset</span><strong id="valOffM">0 m</strong></div>
+          <input id="ctrlOffM" type="range" min="-59" max="59" step="1" value="0">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Second Offset</span><strong id="valOffS">0 s</strong></div>
+          <input id="ctrlOffS" type="range" min="-59" max="59" step="1" value="0">
+        </div>
+        <div class="btn-grid-2">
+          <button class="m-btn active" id="btnSetTime">SET TIME</button>
+          <button class="m-btn" id="btnResetTime">RESET TO NOW</button>
+        </div>
+        <button class="m-btn emerald" id="btnAutoSync" style="width:100%;">AUTO SYNC (TIME SERVER)</button>
+
+        <div class="sec-title">04 // Watchdog Telemetry</div>
+        <div class="telemetry-box">
+          <div class="t-row"><span>TICK64 [HI,LO]:</span><strong class="amber" id="drawerTick64">0x0000000000000000</strong></div>
+          <div class="t-row"><span>FNV1A-64:</span><strong id="drawerFnv64">0xCBF29CE484222325</strong></div>
+          <div class="t-row"><span>Sync Source:</span><strong id="syncSource">Browser Clock</strong></div>
+          <div class="t-row"><span>Timezone:</span><strong class="cyan" id="syncTz">Europe/Berlin</strong></div>
+          <div class="t-row"><span>Status:</span><strong class="amber" id="syncLatency">READY</strong></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const PI_EUCLID = 3.141592653589793;
+  const PI_DIV_2 = Math.PI / 2;
+  const SQRT_5 = Math.sqrt(5);
+  const MAJOR_KEYS = ["C", "G", "D", "A", "E", "B", "F#/Gb", "Db/C#", "Ab", "Eb", "Bb", "F"];
+  const MINOR_KEYS = ["Am", "Em", "Bm", "F#m", "C#m", "G#m", "D#m/Ebm", "Bbm", "Fm", "Cm", "Gm", "Dm"];
+
+  const CPILE_STAGES = [
+    "C.PILE // STAGE 1/4: 64-BIT [HI,LO] ALLOC",
+    "C.PILE // STAGE 2/4: C17 -O3 SIMD VECTORIZATION",
+    "C.PILE // STAGE 3/4: L1 (π=1.0) & L2 (π=3.14) DUAL KERNEL",
+    "C.PILE // STAGE 4/4: WD-1/WD-2 & PARTICLE CLOCKWORK OK"
+  ];
+
+  // 4D Tesseract Wireframe Logo Geometry (16 vertices / 32 edges)
+  const TESS_VERTS = [];
+  for (let i = 0; i < 16; i++) {
+    TESS_VERTS.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1]);
+  }
+  const TESS_EDGES = [];
+  for (let a = 0; a < 16; a++) {
+    for (let b = 0; b < 4; b++) {
+      const c = a ^ (1 << b);
+      if (a < c) TESS_EDGES.push([a, c]);
+    }
+  }
+
+  // Safe 32-bit-pair 64-bit Arithmetic (No BigInt dependency)
+  function u64Inc(pair) {
+    pair[1] = (pair[1] + 1) >>> 0;
+    if (pair[1] === 0) pair[0] = (pair[0] + 1) >>> 0;
+  }
+
+  function u64Hex(pair) {
+    const hi = ("00000000" + (pair[0] >>> 0).toString(16)).slice(-8);
+    const lo = ("00000000" + (pair[1] >>> 0).toString(16)).slice(-8);
+    return "0x" + (hi + lo).toUpperCase();
+  }
+
+  function fnvStep64(pair, num) {
+    const v = Math.floor(Math.abs(num) * 1000) & 0xff;
+    const lo = pair[1] ^ v;
+    const hi = pair[0];
+    const tLo = Math.imul(lo, 0x000001b3) >>> 0;
+    const tHi = (Math.imul(hi, 0x000001b3) + ((lo << 8) >>> 0)) >>> 0;
+    pair[0] = ((tHi << 7) | (tLo >>> 25)) >>> 0;
+    pair[1] = ((tLo << 7) | (tHi >>> 25)) >>> 0;
+  }
+
+  const canvas = document.getElementById("clockCanvas");
+  const ctx = canvas.getContext("2d");
+  const logoCanvas = document.getElementById("tessLogoCanvas");
+  const logoCtx = logoCanvas.getContext("2d");
+  const stageEl = document.getElementById("stageContainer");
+
+  const state = {
+    width: 1280,
+    height: 720,
+    dpr: 1,
+    viewMode: "2D",
+    metricMode: "DUAL", // DUAL | L1 | L2
+    tiltX: 0.22,
+    tiltY: -0.18,
+    dragging: false,
+    lastPtr: { x: 0, y: 0 },
+
+    // Live Particle-Reflection Clockwork Engine
+    voltage: 45.8,
+    restitution: 0.88,
+    emissionRate: 28,
+    emitAccum: 0,
+    maxParticles: 480,
+    particles: [],
+    sparks: [],
+    bezelNodes: new Float32Array(72),
+
+    // Momentum-driven clockwork dynamics
+    driveImpulseL1: 0,
+    driveImpulseL2: 0,
+    escapementTorque: 0,
+    l1GearPhase: 0,
+    l2GearPhase: 0,
+    balanceAngle: 0,
+    fresnelSum: 0,
+    fresnelCount: 0,
+
+    // Time & Sync
+    serverOffsetMs: 0,
+    manualOffsetMs: 0,
+    pendingH: 0,
+    pendingM: 0,
+    pendingS: 0,
+    lastSecondTick: -1,
+    syncSource: "Browser Clock",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin",
+
+    // Telemetry
+    simTime: 0,
+    tick64: [0, 0],
+    fnv64: [0xcbf29ce4, 0x84222325],
+    cpileStage: 0,
+
+    // Audio
+    soundEnabled: false,
+    audioCtx: null
+  };
+
+  function ensureAudio() {
+    if (!state.audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) state.audioCtx = new AC();
+    }
+    if (state.audioCtx && state.audioCtx.state === "suspended") {
+      state.audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playMechanicalTick(secondVal) {
+    if (!state.soundEnabled) return;
+    ensureAudio();
+    if (!state.audioCtx) return;
+    const now = state.audioCtx.currentTime;
+
+    // Crisp mechanical escapement tick
+    const osc = state.audioCtx.createOscillator();
+    const gain = state.audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(secondVal % 5 === 0 ? 1850 : 1450, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.026);
+    gain.gain.setValueAtTime(0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.034);
+    osc.connect(gain);
+    gain.connect(state.audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.038);
+
+    // Subtle harmonic chime every 15 seconds
+    if (secondVal % 15 === 0) {
+      const ch = state.audioCtx.createOscillator();
+      const chG = state.audioCtx.createGain();
+      ch.type = "sine";
+      ch.frequency.setValueAtTime(secondVal === 0 ? 880 : 659.25, now);
+      chG.gain.setValueAtTime(0.035, now);
+      chG.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      ch.connect(chG);
+      chG.connect(state.audioCtx.destination);
+      ch.start(now);
+      ch.stop(now + 0.46);
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function resize() {
+    const rect = stageEl.getBoundingClientRect();
+    state.dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+    state.width = Math.max(1, rect.width);
+    state.height = Math.max(1, rect.height);
+    canvas.width = Math.floor(state.width * state.dpr);
+    canvas.height = Math.floor(state.height * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  }
+
+  /* ==================== PARTICLE-REFLECTION ENGINE ==================== */
+  function spawnParticle(radius, angleHint = null) {
+    while (state.particles.length >= state.maxParticles) state.particles.shift();
+    const ang = angleHint !== null ? angleHint : Math.random() * Math.PI * 2;
+    const spd = (radius * 0.62) * (0.52 + (state.voltage / 60) * 0.85);
+    let metric = "L2";
+    if (state.metricMode === "L1") metric = "L1";
+    else if (state.metricMode === "DUAL") metric = Math.random() < 0.5 ? "L2" : "L1";
+
+    const rStart = radius * (0.12 + Math.random() * 0.25);
+    const x = Math.cos(ang) * rStart;
+    const y = Math.sin(ang) * rStart;
+    const dir = ang + (Math.random() - 0.5) * 0.7;
+
+    state.particles.push({
+      x, y,
+      vx: Math.cos(dir) * spd,
+      vy: Math.sin(dir) * spd,
+      metric,
+      life: 1.0,
+      energy: 1.0,
+      trail: [{ x, y }]
+    });
+  }
+
+  function spawnSpark(x, y, metric, strength) {
+    if (state.sparks.length > 260) state.sparks.shift();
+    state.sparks.push({
+      x, y,
+      metric,
+      r: 2.0 + strength * 4.5,
+      life: 1.0
+    });
+  }
+
+  function reflectOffCircle(p, cx, cy, rad, e, isOuter, impulseGain) {
+    const dx = p.x - cx;
+    const dy = p.y - cy;
+    const dist = Math.hypot(dx, dy) || 1;
+    const hit = isOuter ? (dist >= rad) : (dist <= rad);
+    if (!hit) return false;
+
+    const nx = isOuter ? (-dx / dist) : (dx / dist);
+    const ny = isOuter ? (-dy / dist) : (dy / dist);
+    const pad = isOuter ? (rad - 1.5) : (rad + 1.5);
+    p.x = cx + (dx / dist) * pad;
+    p.y = cy + (dy / dist) * pad;
+
+    const dot = p.vx * nx + p.vy * ny;
+    p.vx = (p.vx - 2 * dot * nx) * e;
+    p.vy = (p.vy - 2 * dot * ny) * e;
+
+    const spd = Math.hypot(p.vx, p.vy) || 1;
+    const cosT = Math.min(1, Math.abs(dot) / spd);
+    const fresnelR = e + (1 - e) * Math.pow(1 - cosT, 5);
+    p.energy = Math.min(1.4, p.energy * Math.max(0.68, fresnelR));
+
+    state.fresnelSum += fresnelR;
+    state.fresnelCount++;
+
+    const imp = fresnelR * impulseGain * (state.voltage / 45.8);
+    if (p.metric === "L1") state.driveImpulseL1 = Math.min(1.8, state.driveImpulseL1 + imp);
+    else state.driveImpulseL2 = Math.min(1.8, state.driveImpulseL2 + imp);
+    state.escapementTorque = Math.min(2.4, state.escapementTorque + imp * 0.75);
+
+    if (isOuter) {
+      const idx = Math.floor((((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * state.bezelNodes.length)) % state.bezelNodes.length;
+      state.bezelNodes[idx] = Math.min(1.0, state.bezelNodes[idx] + 0.55);
+    }
+
+    spawnSpark(p.x, p.y, p.metric, fresnelR);
+    fnvStep64(state.fnv64, p.x + p.y + fresnelR);
+    return true;
+  }
+
+  function stepParticleClockwork(dt, R) {
+    state.emitAccum += dt * state.emissionRate * (state.voltage / 45.8);
+    while (state.emitAccum >= 1) {
+      state.emitAccum -= 1;
+      spawnParticle(R * 0.94);
+    }
+
+    const damping = Math.pow(0.18, dt);
+    state.driveImpulseL1 *= damping;
+    state.driveImpulseL2 *= damping;
+    state.escapementTorque *= damping;
+
+    for (let i = 0; i < state.bezelNodes.length; i++) {
+      state.bezelNodes[i] *= Math.pow(0.12, dt);
+    }
+
+    const cavityR = R * 0.95;
+    const e = state.restitution;
+
+    // Gear centers in local clock coordinates
+    const g2x = -R * 0.34, g2y = -R * 0.24, g2r = R * 0.23;
+    const g3x = R * 0.35,  g3y = -R * 0.20, g3r = R * 0.21;
+    const bwx = 0,         bwy = R * 0.36,  bwr = R * 0.14;
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      const piScale = p.metric === "L1" ? (1.0 / PI_EUCLID) * 2.25 : 1.0;
+
+      p.x += p.vx * dt * piScale;
+      p.y += p.vy * dt * piScale;
+
+      // Specular reflection off outer bezel cavity
+      reflectOffCircle(p, 0, 0, cavityR, e, true, 0.04);
+      // Specular reflection off secondary gears & balance wheel
+      reflectOffCircle(p, g2x, g2y, g2r, e, false, 0.06);
+      reflectOffCircle(p, g3x, g3y, g3r, e, false, 0.06);
+      reflectOffCircle(p, bwx, bwy, bwr, e, false, 0.08);
+
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > 8) p.trail.shift();
+
+      p.life -= dt * 0.14;
+      if (p.life <= 0.04) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.sparks.length - 1; i >= 0; i--) {
+      state.sparks[i].life -= dt * 2.6;
+      state.sparks[i].r += dt * 16;
+      if (state.sparks[i].life <= 0) state.sparks.splice(i, 1);
+    }
+
+    // Momentum impulses visibly drive gears and balance wheel
+    state.l2GearPhase += dt * (0.18 + state.driveImpulseL2 * 0.24);
+    state.l1GearPhase += dt * (0.14 + state.driveImpulseL1 * 0.30);
+    state.balanceAngle = Math.sin(state.simTime * (4.2 + state.escapementTorque * 2.2)) * (0.45 + state.escapementTorque * 0.25);
+  }
+
+  /* ==================== LUMINOUS PARTICLE-FORGED DRAWING ==================== */
+  function drawParticleGear(cx, cy, radius, teeth, toothDepth, angle, strokeColor, glowColor) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    const innerR = radius - toothDepth;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = (i / teeth) * Math.PI * 2;
+      const step = (Math.PI * 2) / teeth;
+      const a1 = a0 + step * 0.22, a2 = a0 + step * 0.34, a3 = a0 + step * 0.66, a4 = a0 + step * 0.78;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+      ctx.lineTo(Math.cos(a2) * radius, Math.sin(a2) * radius);
+      ctx.lineTo(Math.cos(a3) * radius, Math.sin(a3) * radius);
+      ctx.lineTo(Math.cos(a4) * innerR, Math.sin(a4) * innerR);
+    }
+    ctx.closePath();
+
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Inner energy hub & spokes
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR * 0.36, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * innerR * 0.36, Math.sin(a) * innerR * 0.36);
+      ctx.lineTo(Math.cos(a) * innerR * 0.92, Math.sin(a) * innerR * 0.92);
+      ctx.stroke();
+    }
+
+    // Glowing particle-node vertices on teeth
+    ctx.fillStyle = strokeColor;
+    for (let i = 0; i < teeth; i += 2) {
+      const a = ((i + 0.5) / teeth) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * radius, Math.sin(a) * radius, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawParticleBalanceWheel(cx, cy, radius, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.shadowColor = "#00e676";
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = "#00e676";
+    ctx.lineWidth = 2.0;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      ctx.stroke();
+    }
+
+    // Spiral hairspring glow
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.7)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let t = 0; t < Math.PI * 6; t += 0.25) {
+      const r = (t / (Math.PI * 6)) * radius * 0.62;
+      const px = Math.cos(t) * r;
+      const py = Math.sin(t) * r;
+      if (t === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffb300";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEnergyHand(length, width, angle, color, isSecond = false) {
+    ctx.save();
+    ctx.rotate(angle - Math.PI / 2);
+    ctx.shadowColor = color;
+    ctx.shadowBlur = isSecond ? 14 : 10;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+
+    if (isSecond) {
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(-length * 0.24, 0);
+      ctx.lineTo(length, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(length, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-length * 0.14, 0);
+      ctx.lineTo(0, -width);
+      ctx.lineTo(length, 0);
+      ctx.lineTo(0, width);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(0, 229, 255, 0.18)";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function renderLogoTesseract() {
+    const w = logoCanvas.width, h = logoCanvas.height;
+    logoCtx.clearRect(0, 0, w, h);
+    const t = state.simTime * 0.85;
+    const cw = Math.cos(t), sw = Math.sin(t);
+    const pts = TESS_VERTS.map(v => {
+      const xw = v[0] * cw - v[3] * sw;
+      const ww = v[0] * sw + v[3] * cw;
+      const s4 = 1.0 / (2.7 - ww);
+      const s3 = 44.0 / (2.8 - v[2] * s4);
+      return [w / 2 + xw * s4 * s3, h / 2 + v[1] * s4 * s3];
+    });
+    logoCtx.lineWidth = 1.6;
+    for (const [a, b] of TESS_EDGES) {
+      logoCtx.strokeStyle = (a & 8) ? "#00e5ff" : "#ffb300";
+      logoCtx.beginPath();
+      logoCtx.moveTo(pts[a][0], pts[a][1]);
+      logoCtx.lineTo(pts[b][0], pts[b][1]);
+      logoCtx.stroke();
+    }
+  }
+
+  function renderClockwork(dt) {
+    const w = state.width, h = state.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const now = new Date(Date.now() + state.serverOffsetMs + state.manualOffsetMs);
+    const hours = now.getHours() % 12;
+    const mins = now.getMinutes();
+    const secs = now.getSeconds();
+    const ms = now.getMilliseconds();
+    const secFloat = secs + ms / 1000;
+    const minFloat = mins + secFloat / 60;
+    const hrFloat = hours + minFloat / 60;
+
+    if (secs !== state.lastSecondTick) {
+      state.lastSecondTick = secs;
+      playMechanicalTick(secs);
+      fnvStep64(state.fnv64, secs + mins * 60 + hours * 3600);
+    }
+
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.42;
+
+    stepParticleClockwork(dt, R);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (state.viewMode === "3D") {
+      ctx.transform(1 - Math.abs(state.tiltY) * 0.25, state.tiltX * 0.16, state.tiltY * 0.16, 1 - Math.abs(state.tiltX) * 0.28, 0, 0);
+    } else if (state.viewMode === "4D") {
+      const warp = Math.sin(state.simTime * 1.4) * 0.08;
+      const pulse = 1 + Math.cos(state.simTime * 0.9) * 0.03;
+      ctx.transform(pulse, warp, -warp, pulse, 0, 0);
+    }
+
+    // 1. Reflective Outer Bezel forged from illuminated impact nodes
+    const bezelR = R * 0.96;
+    for (let i = 0; i < state.bezelNodes.length; i++) {
+      const a0 = (i / state.bezelNodes.length) * Math.PI * 2 - Math.PI;
+      const a1 = ((i + 1) / state.bezelNodes.length) * Math.PI * 2 - Math.PI;
+      const glow = state.bezelNodes[i];
+      ctx.strokeStyle = glow > 0.2 ? `rgba(0, 229, 255, ${0.45 + glow * 0.55})` : "rgba(255, 179, 0, 0.35)";
+      ctx.lineWidth = 2.0 + glow * 4.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, bezelR, a0, a1);
+      ctx.stroke();
+    }
+
+    // 2. Luminous Particle-Formed Gears & Balance Wheel
+    drawParticleGear(0, 0, R * 0.48, 28, R * 0.034, state.l2GearPhase, "#ffb300", "#ffb300");
+    drawParticleGear(-R * 0.34, -R * 0.24, R * 0.23, 18, R * 0.028, -state.l1GearPhase * 1.45, "#e040fb", "#e040fb");
+    drawParticleGear(R * 0.35, -R * 0.20, R * 0.21, 16, R * 0.026, -state.l2GearPhase * 1.65, "#00e5ff", "#00e5ff");
+    drawParticleBalanceWheel(0, R * 0.36, R * 0.14, state.balanceAngle);
+
+    // 3. Live Dual-Metric Particles & Photon Trails
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of state.particles) {
+      const rgb = p.metric === "L1" ? "224, 64, 251" : "0, 229, 255";
+      if (p.trail.length > 1) {
+        ctx.beginPath();
+        for (let i = 0; i < p.trail.length; i++) {
+          if (i === 0) ctx.moveTo(p.trail[i].x, p.trail[i].y);
+          else ctx.lineTo(p.trail[i].x, p.trail[i].y);
+        }
+        ctx.strokeStyle = `rgba(${rgb}, ${p.life * 0.42})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(${rgb}, ${Math.min(1, p.life)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.8 * p.energy, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Impact Reflection Spark Rings
+    for (const s of state.sparks) {
+      const rgb = s.metric === "L1" ? "224, 64, 251" : "0, 229, 255";
+      ctx.strokeStyle = `rgba(${rgb}, ${s.life * 0.65})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. Circle of Fifths Outer Major & Inner Minor Dial Markers
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      const isActive = i === hours;
+      ctx.fillStyle = isActive ? "#00e5ff" : "#f5d78e";
+      ctx.shadowColor = isActive ? "#00e5ff" : "rgba(255, 179, 0, 0.5)";
+      ctx.shadowBlur = isActive ? 14 : 6;
+      ctx.font = `bold ${Math.max(10, Math.round(R * 0.088))}px Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(MAJOR_KEYS[i], Math.cos(ang) * R * 0.84, Math.sin(ang) * R * 0.84);
+
+      ctx.fillStyle = isActive ? "#e040fb" : "#a8b8cc";
+      ctx.font = `bold ${Math.max(8, Math.round(R * 0.056))}px Georgia, serif`;
+      ctx.fillText(MINOR_KEYS[i], Math.cos(ang) * R * 0.68, Math.sin(ang) * R * 0.68);
+    }
+    ctx.shadowBlur = 0;
+
+    // 5. Particle-Forged Luminous Clock Hands
+    const torqueJit = (state.escapementTorque - 0.15) * 0.005;
+    drawEnergyHand(R * 0.49, R * 0.036, (hrFloat / 12) * Math.PI * 2, "#ffb300");
+    drawEnergyHand(R * 0.72, R * 0.025, (minFloat / 60) * Math.PI * 2, "#00e5ff");
+    drawEnergyHand(R * 0.85, Math.max(1.6, R * 0.009), (secFloat / 60) * Math.PI * 2 + torqueJit, "#e040fb", true);
+
+    // Center Jewel Core
+    ctx.fillStyle = "#ffb300";
+    ctx.shadowColor = "#ffb300";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(4.5, R * 0.026), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+
+    // Update HUD readouts
+    const pad = n => String(n).padStart(2, "0");
+    const meanR = state.fresnelCount > 0 ? state.fresnelSum / state.fresnelCount : state.restitution;
+    document.getElementById("hudKey").textContent = `${MAJOR_KEYS[hours]} Major / ${MINOR_KEYS[hours]}`;
+    document.getElementById("hudRes").textContent = ((PI_DIV_2 * SQRT_5) + Math.sin(state.simTime * 0.8) * 0.0042).toFixed(6);
+    document.getElementById("hudParticles").textContent = String(state.particles.length);
+    document.getElementById("hudFresnel").textContent = meanR.toFixed(3);
+    document.getElementById("hudTime").textContent = `${pad(now.getHours())}:${pad(mins)}:${pad(secs)}`;
+  }
+
+  async function autoSyncTimeServer() {
+    const latEl = document.getElementById("syncLatency");
+    latEl.textContent = "SYNCING...";
+    const t0 = performance.now();
+    try {
+      const resp = await fetch("https://worldtimeapi.org/api/ip", { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const rtt = Math.round(performance.now() - t0);
+      state.serverOffsetMs = new Date(data.datetime).getTime() - Date.now();
+      state.manualOffsetMs = 0;
+      state.syncSource = "worldtimeapi.org";
+      state.timezone = data.timezone || state.timezone;
+      document.getElementById("syncSource").textContent = state.syncSource;
+      document.getElementById("syncTz").textContent = state.timezone;
+      latEl.textContent = `SYNCED (${rtt} ms)`;
+      showToast(`Time synced via worldtimeapi.org (${rtt} ms)`);
+    } catch (_) {
+      state.serverOffsetMs = 0;
+      latEl.textContent = "OFFLINE / FALLBACK";
+      showToast("Time server unreachable — using local browser clock");
+    }
+  }
+
+  function bindEvents() {
+    window.addEventListener("resize", resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stageEl);
+
+    canvas.addEventListener("pointerdown", e => {
+      state.dragging = true;
+      state.lastPtr = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("pointermove", e => {
+      if (!state.dragging) return;
+      state.tiltY = Math.max(-0.9, Math.min(0.9, state.tiltY + (e.clientX - state.lastPtr.x) * 0.005));
+      state.tiltX = Math.max(-0.9, Math.min(0.9, state.tiltX + (e.clientY - state.lastPtr.y) * 0.005));
+      state.lastPtr = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("pointerup", () => { state.dragging = false; });
+
+    // Sound Toggle
+    const soundBtn = document.getElementById("btnSoundToggle");
+    soundBtn.addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle("sound-on", state.soundEnabled);
+      soundBtn.classList.toggle("sound-off", !state.soundEnabled);
+      soundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+      soundBtn.innerHTML = state.soundEnabled ? "&#128266; SOUND: ON" : "&#128263; SOUND: OFF";
+      if (state.soundEnabled) {
+        ensureAudio();
+        showToast("Sound ON — mechanical escapement tick active");
+      } else {
+        showToast("Sound OFF — muted");
+      }
+    });
+
+    // Collapsible Options Drawer
+    const drawer = document.getElementById("optionsDrawer");
+    const restoreBtn = document.getElementById("restoreBtn");
+    const setDrawer = open => {
+      drawer.classList.toggle("folded", !open);
+      restoreBtn.textContent = open ? "✕ CLOSE" : "⚙ OPTIONS";
+    };
+    document.getElementById("btnHideDrawer").addEventListener("click", () => setDrawer(false));
+    restoreBtn.addEventListener("click", () => setDrawer(drawer.classList.contains("folded")));
+
+    // Projection Mode Buttons
+    document.querySelectorAll("[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-view]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.viewMode = btn.getAttribute("data-view");
+        document.getElementById("hudViewMode").textContent =
+          state.viewMode === "2D" ? "2D FLAT" : state.viewMode === "3D" ? "3D ORBIT" : "4D WARP";
+      });
+    });
+
+    // Dual-Metric Buttons
+    document.querySelectorAll("[data-metric]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-metric]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.metricMode = btn.getAttribute("data-metric");
+        document.getElementById("hudMetricLabel").textContent =
+          state.metricMode === "DUAL" ? "DUAL (π=1.0 & π=3.14)" :
+          state.metricMode === "L1" ? "L1 MANHATTAN (π=1.0)" : "L2 EUCLIDEAN (π=3.14)";
+      });
+    });
+
+    // Sliders
+    document.getElementById("ctrlVolt").addEventListener("input", e => {
+      state.voltage = parseFloat(e.target.value);
+      document.getElementById("valVolt").textContent = `${state.voltage.toFixed(1)} kV`;
+    });
+    document.getElementById("ctrlRest").addEventListener("input", e => {
+      state.restitution = parseFloat(e.target.value);
+      document.getElementById("valRest").textContent = state.restitution.toFixed(2);
+    });
+    document.getElementById("ctrlRate").addEventListener("input", e => {
+      state.emissionRate = parseInt(e.target.value, 10);
+      document.getElementById("valRate").textContent = `${state.emissionRate} /s`;
+    });
+
+    // Time Controls
+    document.getElementById("ctrlOffH").addEventListener("input", e => {
+      state.pendingH = parseInt(e.target.value, 10);
+      document.getElementById("valOffH").textContent = `${state.pendingH} h`;
+    });
+    document.getElementById("ctrlOffM").addEventListener("input", e => {
+      state.pendingM = parseInt(e.target.value, 10);
+      document.getElementById("valOffM").textContent = `${state.pendingM} m`;
+    });
+    document.getElementById("ctrlOffS").addEventListener("input", e => {
+      state.pendingS = parseInt(e.target.value, 10);
+      document.getElementById("valOffS").textContent = `${state.pendingS} s`;
+    });
+
+    document.getElementById("btnSetTime").addEventListener("click", () => {
+      state.manualOffsetMs = (state.pendingH * 3600 + state.pendingM * 60 + state.pendingS) * 1000;
+      showToast("Manual time offset applied");
+    });
+
+    document.getElementById("btnResetTime").addEventListener("click", () => {
+      state.manualOffsetMs = 0;
+      state.pendingH = state.pendingM = state.pendingS = 0;
+      ["ctrlOffH", "ctrlOffM", "ctrlOffS"].forEach(id => { document.getElementById(id).value = "0"; });
+      document.getElementById("valOffH").textContent = "0 h";
+      document.getElementById("valOffM").textContent = "0 m";
+      document.getElementById("valOffS").textContent = "0 s";
+      showToast("Clock reset to live current time");
+    });
+
+    document.getElementById("btnAutoSync").addEventListener("click", autoSyncTimeServer);
+  }
+
+  window.addEventListener("load", () => {
+    resize();
+    bindEvents();
+    document.getElementById("syncTz").textContent = state.timezone;
+
+    // Seed initial particle burst so the clockwork lights up immediately
+    const initR = Math.min(state.width, state.height) * 0.42;
+    for (let i = 0; i < 140; i++) {
+      spawnParticle(initR * 0.94, (i / 140) * Math.PI * 2);
+    }
+
+    let prev = performance.now(), fpsFrames = 0, fpsTimer = prev;
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+      prev = now;
+      state.simTime += dt;
+      u64Inc(state.tick64);
+
+      if ((state.tick64[1] % 90) === 0) {
+        state.cpileStage = (state.cpileStage + 1) % CPILE_STAGES.length;
+        document.getElementById("cpileTicker").textContent = CPILE_STAGES[state.cpileStage];
+      }
+
+      fpsFrames++;
+      if (now - fpsTimer >= 1000) {
+        document.getElementById("hudFps").textContent = String(fpsFrames);
+        fpsFrames = 0;
+        fpsTimer = now;
+      }
+
+      const tickHex = u64Hex(state.tick64);
+      const fnvHex = u64Hex(state.fnv64);
+      document.getElementById("hudTick64").textContent = tickHex;
+      document.getElementById("hudFnv").textContent = fnvHex;
+      document.getElementById("drawerTick64").textContent = tickHex;
+      document.getElementById("drawerFnv64").textContent = fnvHex;
+
+      renderClockwork(dt);
+      renderLogoTesseract();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
